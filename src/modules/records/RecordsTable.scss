@@ -1,0 +1,21 @@
+.records-table {
+  .ant-table {
+    background: transparent;
+  }
+
+  .ant-table-thead > tr > th {
+    color: #b8c4d8;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: uppercase;
+  }
+
+  .ant-table-tbody > tr > td {
+    border-bottom-color: #22304a;
+  }
+}
+
+.records-table__status-select {
+  width: 100%;
+}
