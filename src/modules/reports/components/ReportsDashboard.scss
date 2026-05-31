@@ -1,0 +1,50 @@
+.reports-stack {
+  width: 100%;
+}
+
+.reports-metric {
+  border: 1px solid rgba(145, 161, 186, 0.18);
+}
+
+.reports-metric--blue {
+  border-top: 3px solid #4f8cff;
+}
+
+.reports-metric--green {
+  border-top: 3px solid #20c997;
+}
+
+.reports-metric--orange {
+  border-top: 3px solid #f59f00;
+}
+
+.reports-metric--red {
+  border-top: 3px solid #ff6b6b;
+}
+
+.reports-chart-card__canvas {
+  height: 320px;
+}
+
+.reports-chart-card__compact {
+  height: 260px;
+}
+
+.reports-chart-card__legend {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.reports-chart-card__legend-item {
+  display: grid;
+  grid-template-columns: 12px 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.reports-chart-card__legend-item span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}

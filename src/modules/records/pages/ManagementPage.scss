@@ -1,0 +1,41 @@
+.management-card {
+  .ant-card-body {
+    padding: 18px;
+  }
+}
+
+.management-toolbar {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  width: 100%;
+
+  .ant-input-search {
+    max-width: 460px;
+    min-width: 280px;
+  }
+}
+
+.management-toolbar__status {
+  min-width: 190px;
+}
+
+@media (max-width: 640px) {
+  .management-card {
+    .ant-card-body {
+      padding: 14px;
+    }
+  }
+
+  .management-toolbar {
+    align-items: stretch;
+
+    .ant-input-search,
+    .management-toolbar__status {
+      max-width: none;
+      min-width: 100%;
+      width: 100%;
+    }
+  }
+}

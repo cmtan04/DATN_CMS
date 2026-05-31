@@ -1,0 +1,111 @@
+import { useEffect, useRef } from 'react'
+import L, { type LatLngExpression, type LeafletMouseEvent, type Map as LeafletMap } from 'leaflet'
+import 'leaflet/dist/leaflet.css'
+
+interface RoomLocationMapProps {
+  open: boolean
+  disabled?: boolean
+  position?: {
+    lat: number
+    lng: number
+  }
+  onSelect: (position: { lat: number; lng: number }) => void
+}
+
+const defaultCenter: LatLngExpression = [10.762622, 106.660172]
+
+const selectedLocationIcon = L.divIcon({
+  className: 'create-room-modal__map-marker',
+  html: '<span></span>',
+  iconAnchor: [10, 28],
+  iconSize: [20, 28],
+})
+
+export function RoomLocationMap({ open, disabled, position, onSelect }: RoomLocationMapProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null)
+  const mapRef = useRef<LeafletMap | null>(null)
+  const markerRef = useRef<L.Marker | null>(null)
+
+  useEffect(() => {
+    if (!containerRef.current || mapRef.current) {
+      return
+    }
+
+    const map = L.map(containerRef.current, {
+      scrollWheelZoom: true,
+      zoomControl: true,
+    }).setView(defaultCenter, 12)
+
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19,
+    }).addTo(map)
+
+    mapRef.current = map
+
+    return () => {
+      map.remove()
+      mapRef.current = null
+      markerRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    const map = mapRef.current
+
+    if (!map) {
+      return
+    }
+
+    const handleMapClick = (event: LeafletMouseEvent) => {
+      if (disabled) {
+        return
+      }
+
+      onSelect({
+        lat: event.latlng.lat,
+        lng: event.latlng.lng,
+      })
+    }
+
+    map.on('click', handleMapClick)
+
+    return () => {
+      map.off('click', handleMapClick)
+    }
+  }, [disabled, onSelect])
+
+  useEffect(() => {
+    if (!open || !mapRef.current) {
+      return
+    }
+
+    window.setTimeout(() => {
+      mapRef.current?.invalidateSize()
+    }, 0)
+  }, [open])
+
+  useEffect(() => {
+    if (!mapRef.current || !position) {
+      return
+    }
+
+    const nextPosition: LatLngExpression = [position.lat, position.lng]
+
+    if (!markerRef.current) {
+      markerRef.current = L.marker(nextPosition, { icon: selectedLocationIcon }).addTo(mapRef.current)
+    } else {
+      markerRef.current.setLatLng(nextPosition)
+    }
+
+    mapRef.current.setView(nextPosition, Math.max(mapRef.current.getZoom(), 15))
+  }, [position])
+
+  return (
+    <div
+      className="create-room-modal__map"
+      ref={containerRef}
+      aria-label="Ban do chon vi tri phong"
+    />
+  )
+}

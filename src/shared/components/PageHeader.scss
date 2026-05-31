@@ -1,0 +1,26 @@
+.page-header {
+  align-items: flex-start;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  margin-bottom: 22px;
+
+  h2.ant-typography {
+    color: #f8fbff;
+    font-size: 28px;
+    letter-spacing: 0;
+    line-height: 1.2;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .ant-typography-secondary {
+    color: #91a1ba;
+  }
+}
+
+@media (max-width: 768px) {
+  .page-header {
+    flex-direction: column;
+  }
+}
