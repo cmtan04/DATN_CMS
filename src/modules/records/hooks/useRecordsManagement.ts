@@ -1,13 +1,17 @@
-import { useMemo, useState } from 'react'
-import type { ListRecordsParams, RecordStatus, UserRole } from '../../../shared/types'
-import { isRouteKeyAllowedForRole } from '../../auth/utils/role'
-import { getSectionMeta, isCmsSection } from '../constants/sections'
-import { useCmsRecords, useUpdateRecordStatus } from './useRecordsQueries'
+import { useMemo, useState } from "react";
+import type {
+  ListRecordsParams,
+  RecordStatus,
+  UserRole,
+} from "@shared/types";
+import { isRouteKeyAllowedForRole } from "@modules/auth/utils/role";
+import { getSectionMeta, isCmsSection } from "../constants/sections";
+import { useCmsRecords, useUpdateRecordStatus } from "./useRecordsQueries";
 
 interface UseRecordsManagementParams {
-  section?: string
-  role: UserRole
-  hostId?: string
+  section?: string;
+  role: UserRole;
+  hostId?: string;
 }
 
 export const useRecordsManagement = ({
@@ -15,30 +19,30 @@ export const useRecordsManagement = ({
   role,
   hostId,
 }: UseRecordsManagementParams) => {
-  const [search, setSearch] = useState('')
-  const [status, setStatus] = useState<RecordStatus | undefined>()
-  const cmsSection = isCmsSection(section) ? section : undefined
-  const meta = cmsSection ? getSectionMeta(cmsSection) : undefined
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<RecordStatus | undefined>();
+  const cmsSection = isCmsSection(section) ? section : undefined;
+  const meta = cmsSection ? getSectionMeta(cmsSection) : undefined;
   const isAllowedSection = cmsSection
     ? isRouteKeyAllowedForRole(role, cmsSection)
-    : false
+    : false;
 
   const queryParams = useMemo<ListRecordsParams>(
     () => ({
-      section: cmsSection ?? 'rooms',
+      section: cmsSection ?? "locations",
       role,
       hostId,
       search,
       status,
     }),
     [cmsSection, hostId, role, search, status],
-  )
+  );
 
   const recordsQuery = useCmsRecords(
     queryParams,
     Boolean(cmsSection && meta && isAllowedSection),
-  )
-  const updateStatus = useUpdateRecordStatus(cmsSection ?? 'rooms')
+  );
+  const updateStatus = useUpdateRecordStatus(cmsSection ?? "locations");
 
   return {
     section: cmsSection,
@@ -50,5 +54,5 @@ export const useRecordsManagement = ({
     isAllowedSection,
     recordsQuery,
     updateStatus,
-  }
-}
+  };
+};

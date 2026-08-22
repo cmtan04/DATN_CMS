@@ -1,143 +1,295 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App } from 'antd'
-import type { CmsSection, ListRecordsParams, RecordStatus, UserRole } from '../../../shared/types'
-import type { CreateRoomRequest, RoomListItem } from '../api'
-import { cmsService, roomsApi } from '../api'
-import { recordsQueryKeys } from './queryKeys'
-
-export const useDashboard = (role: UserRole, hostId?: string) =>
-  useQuery({
-    queryKey: recordsQueryKeys.dashboard(role, hostId),
-    queryFn: () => cmsService.getDashboard(role, hostId),
-  })
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { App } from "antd";
+import type {
+  CmsSection,
+  ListRecordsParams,
+  RecordStatus,
+  UserRole,
+} from "@shared/types";
+import type {
+  AdminHost,
+  AdminHostStatusQuery,
+  CreateLocationRequest,
+  LocationListItem,
+} from "../types";
+import { hostsApi, locationsApi, recordsApi } from "../api";
+import { recordsQueryKeys } from "./queryKeys";
 
 export const useCmsRecords = (params: ListRecordsParams, enabled = true) =>
   useQuery({
     queryKey:
-      params.section === 'rooms'
-        ? recordsQueryKeys.rooms(params.role)
-        : recordsQueryKeys.records(params),
+      params.section === "locations"
+        ? recordsQueryKeys.locations(params.role)
+        : params.section === "hosts"
+          ? recordsQueryKeys.hosts(mapRecordStatusToHostQuery(params.status))
+          : recordsQueryKeys.records(params),
     queryFn: async () => {
-      if (params.section !== 'rooms') {
-        return await cmsService.listRecords(params)
-      }
+      if (params.section === "hosts") {
+        const hosts = await hostsApi.listHosts(
+          mapRecordStatusToHostQuery(params.status),
+        );
+        const keyword = params.search?.trim().toLowerCase();
 
-      const response = await roomsApi.listRooms(params.role)
-      const keyword = params.search?.trim().toLowerCase()
-
-      return response.data
-        .map((room) => mapRoomToRecord(room, params.role))
-        .filter((room) => !params.status || room.status === params.status)
-        .filter((room) => {
+        return hosts.map(mapHostToRecord).filter((host) => {
           if (!keyword) {
-            return true
+            return true;
           }
 
-          return [room.title, room.subtitle, room.owner].some((value) =>
+          return [host.title, host.subtitle, host.owner].some((value) =>
             value.toLowerCase().includes(keyword),
-          )
-        })
+          );
+        });
+      }
+
+      if (params.section !== "locations") {
+        return await recordsApi.listRecords(params);
+      }
+
+      const response = await locationsApi.listLocations(params.role);
+      const keyword = params.search?.trim().toLowerCase();
+
+      return response.data
+        .map((location) => mapLocationToRecord(location, params.role))
+        .filter((loc) => !params.status || loc.status === params.status)
+        .filter((loc) => {
+          if (!keyword) {
+            return true;
+          }
+
+          return [loc.title, loc.subtitle, loc.owner].some((value) =>
+            value.toLowerCase().includes(keyword),
+          );
+        });
     },
     enabled,
-  })
+  });
 
-export const useRoomTypes = (enabled = true) =>
+export const useAdminHosts = (status?: AdminHostStatusQuery) =>
   useQuery({
-    queryKey: recordsQueryKeys.roomTypes(),
-    queryFn: () => roomsApi.getLocationTypes(),
-    enabled,
-  })
+    queryKey: recordsQueryKeys.hosts(status),
+    queryFn: () => hostsApi.listHosts(status),
+  });
 
-export const useRoomServices = (enabled = true) =>
+export const useLocationTypes = (enabled = true) =>
   useQuery({
-    queryKey: recordsQueryKeys.roomServices(),
-    queryFn: () => roomsApi.getServices(),
+    queryKey: recordsQueryKeys.locationTypes(),
+    queryFn: () => locationsApi.getLocationTypes(),
     enabled,
-  })
+    refetchOnMount: "always",
+  });
 
-export const useCreateRoomService = () => {
-  const queryClient = useQueryClient()
-  const { message } = App.useApp()
+export const useLocationServices = (enabled = true) =>
+  useQuery({
+    queryKey: recordsQueryKeys.locationServices(),
+    queryFn: () => locationsApi.getServices(),
+    enabled,
+  });
+
+export const useCreateLocationService = () => {
+  const queryClient = useQueryClient();
+  const { message } = App.useApp();
 
   return useMutation({
-    mutationFn: (name: string) => roomsApi.createService(name),
+    mutationFn: (name: string) => locationsApi.createService(name),
     onSuccess: async () => {
-      message.success('Da tao dich vu moi.')
-      await queryClient.invalidateQueries({ queryKey: recordsQueryKeys.roomServices() })
+      message.success("Đã tạo dịch vụ mới.");
+      await queryClient.invalidateQueries({
+        queryKey: recordsQueryKeys.locationServices(),
+      });
     },
     onError: () => {
-      message.error('Khong tao duoc dich vu. Vui long thu lai.')
+      message.error("Không tạo được dịch vụ. Vui lòng thử lại.");
     },
-  })
-}
+  });
+};
 
-export const useCreateRoom = () => {
-  const queryClient = useQueryClient()
-  const { message } = App.useApp()
+export const useCreateLocation = () => {
+  const queryClient = useQueryClient();
+  const { message } = App.useApp();
 
   return useMutation({
-    mutationFn: (request: CreateRoomRequest) => roomsApi.createRoom(request),
+    mutationFn: (request: CreateLocationRequest) =>
+      locationsApi.createLocation(request.payload),
     onSuccess: async () => {
-      message.success('Da tao phong.')
-      await queryClient.invalidateQueries({ queryKey: recordsQueryKeys.roomsRoot() })
-      await queryClient.invalidateQueries({ queryKey: recordsQueryKeys.recordsRoot() })
-      await queryClient.invalidateQueries({ queryKey: recordsQueryKeys.dashboardRoot() })
-      await queryClient.invalidateQueries({ queryKey: recordsQueryKeys.reportsRoot() })
+      message.success("Đã tạo địa điểm.");
+      await queryClient.invalidateQueries({
+        queryKey: recordsQueryKeys.locationsRoot(),
+      });
+      await queryClient.invalidateQueries({
+        queryKey: recordsQueryKeys.recordsRoot(),
+      });
+      await queryClient.invalidateQueries({
+        queryKey: recordsQueryKeys.dashboardRoot(),
+      });
+      await queryClient.invalidateQueries({
+        queryKey: recordsQueryKeys.reportsRoot(),
+      });
     },
     onError: () => {
-      message.error('Khong tao duoc phong. Vui long kiem tra thong tin va thu lai.')
+      message.error(
+        "Không tạo được địa điểm. Vui lòng kiểm tra thông tin và thử lại.",
+      );
     },
-  })
-}
+  });
+};
 
 export const useUpdateRecordStatus = (section: CmsSection) => {
-  const queryClient = useQueryClient()
-  const { message } = App.useApp()
+  const queryClient = useQueryClient();
+  const { message } = App.useApp();
 
   return useMutation({
-    mutationFn: ({ recordId, status }: { recordId: string; status: RecordStatus }) =>
-      cmsService.updateRecordStatus(section, recordId, status),
+    mutationFn: async ({
+      recordId,
+      status,
+    }: {
+      recordId: string;
+      status: RecordStatus;
+    }) => {
+      if (section === "hosts") {
+        const hostStatus = mapRecordStatusToUpdateHostStatus(status);
+        const host = await hostsApi.updateHostStatus(recordId, hostStatus);
+        return mapHostToRecord(host);
+      }
+
+      return await recordsApi.updateRecordStatus(section, recordId, status);
+    },
     onSuccess: async () => {
-      message.success('Đã cập nhật trạng thái.')
-      await queryClient.invalidateQueries({ queryKey: recordsQueryKeys.recordsRoot() })
-      await queryClient.invalidateQueries({ queryKey: recordsQueryKeys.dashboardRoot() })
-      await queryClient.invalidateQueries({ queryKey: recordsQueryKeys.reportsRoot() })
+      message.success("Đã cập nhật trạng thái.");
+      await queryClient.invalidateQueries({
+        queryKey: recordsQueryKeys.hostsRoot(),
+      });
+      await queryClient.invalidateQueries({
+        queryKey: recordsQueryKeys.recordsRoot(),
+      });
+      await queryClient.invalidateQueries({
+        queryKey: recordsQueryKeys.dashboardRoot(),
+      });
+      await queryClient.invalidateQueries({
+        queryKey: recordsQueryKeys.reportsRoot(),
+      });
     },
     onError: (error: Error) => {
-      message.error(error.message)
+      message.error(error.message);
     },
-  })
-}
+  });
+};
+
+export const useUpdateHostStatus = () => {
+  const queryClient = useQueryClient();
+  const { message } = App.useApp();
+
+  return useMutation({
+    mutationFn: ({
+      recordId,
+      status,
+    }: {
+      recordId: string;
+      status: "approved" | "rejected";
+    }) => hostsApi.updateHostStatus(recordId, status),
+    onSuccess: async () => {
+      message.success("Đã cập nhật trạng thái chủ phòng.");
+      await queryClient.invalidateQueries({
+        queryKey: recordsQueryKeys.hostsRoot(),
+      });
+    },
+    onError: (error: Error) => {
+      message.error(error.message);
+    },
+  });
+};
 
 const resolveMediaUrl = (url?: string | null) => {
   if (!url) {
-    return undefined
+    return undefined;
   }
 
   if (/^https?:\/\//i.test(url)) {
-    return url
+    return url;
   }
 
-  const baseURL = import.meta.env.VITE_API_BASE_URL || ''
+  const baseURL = import.meta.env.VITE_API_BASE_URL || "";
 
-  return `${baseURL}${url}`
-}
+  return `${baseURL}${url}`;
+};
 
-const mapRoomToRecord = (room: RoomListItem, role: UserRole) => ({
-  id: String(room.id),
-  title: room.name,
+const mapLocationToRecord = (location: LocationListItem, role: UserRole) => ({
+  id: String(location.id),
+  title: location.name,
   subtitle: [
-    room.type?.name,
-    `${room.area} m2`,
-    room.address?.district,
-    room.address?.province,
+    location.type?.name,
+    `${location.area} m2`,
+    location.address?.district,
+    location.address?.province,
   ]
     .filter(Boolean)
-    .join(' - '),
-  owner: role === 'host' ? 'Chu phong' : `Owner #${room.id}`,
-  status: 'active' as const,
-  amount: room.price,
-  date: room.createdAt,
-  thumbnailUrl: resolveMediaUrl(room.thumbnailMedia?.url),
+    .join(" - "),
+  owner: role === "host" ? "Chủ địa điểm" : `Owner #${location.id}`,
+  status: "active" as const,
+  amount: location.price,
+  date: location.createdAt,
+  thumbnailUrl: resolveMediaUrl(location.thumbnailMedia?.url),
   statusReadonly: true,
-})
+});
+
+const mapHostRequestStatusToRecordStatus = (status: number): RecordStatus => {
+  if (status === 1) {
+    return "pending";
+  }
+
+  if (status === 2) {
+    return "active";
+  }
+
+  return "rejected";
+};
+
+const mapRecordStatusToHostQuery = (
+  status?: RecordStatus,
+): AdminHostStatusQuery | undefined => {
+  if (status === "pending") {
+    return "pending";
+  }
+
+  if (status === "active") {
+    return "approved";
+  }
+
+  if (status === "rejected") {
+    return "rejected";
+  }
+
+  return undefined;
+};
+
+const mapRecordStatusToUpdateHostStatus = (
+  status: RecordStatus,
+): "approved" | "rejected" => {
+  if (status === "active") {
+    return "approved";
+  }
+
+  if (status === "rejected") {
+    return "rejected";
+  }
+
+  throw new Error("Trạng thái chủ phòng không hợp lệ.");
+};
+
+const mapHostToRecord = (host: AdminHost) => {
+  const fullName = host.profile?.fullName?.trim();
+  const phoneNumber = host.profile?.phoneNumber?.trim();
+  const status = mapHostRequestStatusToRecordStatus(host.ownerRequestStatus);
+
+  return {
+    id: String(host.id),
+    title: fullName || host.email,
+    subtitle: phoneNumber ? `${host.email} - ${phoneNumber}` : host.email,
+    owner: phoneNumber || "Chưa cập nhật số điện thoại",
+    status,
+    date: host.updatedAt,
+    availableStatuses:
+      status === "pending"
+        ? (["pending", "active", "rejected"] as RecordStatus[])
+        : (["active", "rejected"] as RecordStatus[]),
+  };
+};

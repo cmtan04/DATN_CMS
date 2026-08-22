@@ -10,8 +10,10 @@ export interface AuthContextValue {
   setUser: (user: User | null) => void;
   signIn: (values: LoginRequest) => Promise<AuthResponse>;
   signOut: () => void;
+  clearError: () => void;
 }
 
 export const AuthContext = createContext<AuthContextValue | undefined>(
   undefined,
 );
+

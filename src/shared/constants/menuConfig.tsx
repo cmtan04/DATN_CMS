@@ -1,0 +1,38 @@
+import {
+  BankOutlined,
+  BarChartOutlined,
+  BookOutlined,
+  CalendarOutlined,
+  DashboardOutlined,
+  HomeOutlined,
+  TeamOutlined,
+  UserOutlined,
+} from "@ant-design/icons";
+import type { ReactNode } from "react";
+import type { RoleRouteKey } from "../../modules/auth/utils/role";
+import type { UserRole } from "../types";
+
+export interface RoleMenuItem {
+  key: RoleRouteKey;
+  icon: ReactNode;
+  label: string;
+}
+
+export const roleMenuItems: Record<UserRole, RoleMenuItem[]> = {
+  admin: [
+    { key: "dashboard", icon: <DashboardOutlined />, label: "Dashboard" },
+    { key: "hosts", icon: <BankOutlined />, label: "Quản lý chủ phòng" },
+    { key: "locations", icon: <HomeOutlined />, label: "Quản lý địa điểm" },
+    { key: "users", icon: <UserOutlined />, label: "Quản lý người dùng" },
+    { key: "bookings", icon: <BookOutlined />, label: "Quản lý đặt phòng" },
+    { key: "reports", icon: <BarChartOutlined />, label: "Xem báo cáo" },
+  ],
+  host: [
+    { key: "dashboard", icon: <DashboardOutlined />, label: "Dashboard" },
+    { key: "locations", icon: <HomeOutlined />, label: "Quản lý địa điểm" },
+    { key: "calendar", icon: <CalendarOutlined />, label: "Xem lịch đặt phòng" },
+    { key: "customers", icon: <TeamOutlined />, label: "Quản lý khách hàng" },
+    { key: "bookings", icon: <BookOutlined />, label: "Quản lý đặt phòng" },
+    { key: "reports", icon: <BarChartOutlined />, label: "Xem báo cáo" },
+  ],
+};

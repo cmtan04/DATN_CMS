@@ -3,23 +3,24 @@ import type { User } from '../types'
 
 export const ADMIN_USER_ROLE = 0
 export const HOST_USER_ROLE = 1
+export const CUSTOMER_USER_ROLE = 2
 
 export type RoleRouteKey = 'dashboard' | 'reports' | CmsSection
 
 export const roleRouteKeys: Record<UserRole, RoleRouteKey[]> = {
-  admin: ['dashboard', 'hosts', 'rooms', 'users', 'reports'],
-  host: ['dashboard', 'rooms', 'calendar', 'customers', 'reports'],
+  admin: ['dashboard', 'hosts', 'locations', 'users', 'bookings', 'reports'],
+  host: ['dashboard', 'locations', 'calendar', 'customers', 'bookings', 'reports'],
 }
 
 export const isRouteKeyAllowedForRole = (
   role: UserRole,
   routeKey?: string,
-) => {
+): boolean => {
   if (!routeKey) {
     return true
   }
 
-  return roleRouteKeys[role].includes(routeKey as RoleRouteKey)
+  return roleRouteKeys[role]?.includes(routeKey as RoleRouteKey) ?? false
 }
 
 export const getUserRoleName = (userRole?: number): UserRole | null => {
@@ -34,13 +35,13 @@ export const getUserRoleName = (userRole?: number): UserRole | null => {
   return null
 }
 
-export const getUserRoleDashboardPath = (userRole?: number) => {
+export const getUserRoleDashboardPath = (userRole?: number): string | null => {
   const roleName = getUserRoleName(userRole)
 
   return roleName ? `/${roleName}/dashboard` : null
 }
 
-export const getUserHostId = (user?: User | null) => {
+export const getUserHostId = (user?: User | null): string | undefined => {
   if (!user || getUserRoleName(user.userRole) !== 'host') {
     return undefined
   }
@@ -48,7 +49,7 @@ export const getUserHostId = (user?: User | null) => {
   return user.hostId ? String(user.hostId) : `host-${user.id}`
 }
 
-export const isPathAllowedForUserRole = (path: string, userRole?: number) => {
+export const isPathAllowedForUserRole = (path: string, userRole?: number): boolean => {
   const roleName = getUserRoleName(userRole)
 
   if (!roleName) {
@@ -60,3 +61,4 @@ export const isPathAllowedForUserRole = (path: string, userRole?: number) => {
 
   return prefix === roleName && isRouteKeyAllowedForRole(roleName, routeKey)
 }
+

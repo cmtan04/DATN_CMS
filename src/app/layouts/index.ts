@@ -1,1 +1,1 @@
-export { CmsLayout } from './CmsLayout'
+export * from './CmsLayout'

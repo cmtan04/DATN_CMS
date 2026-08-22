@@ -1,1 +1,2 @@
-export {axiosClient} from './axiosClient';
+export { axiosClient } from './axiosClient'
+export * from './mock'

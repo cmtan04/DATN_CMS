@@ -1,0 +1,77 @@
+import type { PaginatedMeta } from "@shared/types";
+
+export interface LocationAddress {
+  id: number;
+  fullAddress: string;
+  province: string;
+  district: string;
+  country: string;
+  region: string;
+  lat: number;
+  lng: number;
+}
+
+export interface LocationType {
+  id: number;
+  name: string;
+  code: string;
+}
+
+export interface LocationTypeResponse extends Omit<
+  LocationType,
+  "canHaveMultiLocation"
+> {
+  canHaveMultiLocation: 0 | 1;
+}
+
+export interface LocationMedia {
+  id: number;
+  type: string;
+  url: string;
+  displayOrder: number;
+}
+
+export interface LocationService {
+  id: number;
+  name: string;
+  isFree: boolean;
+  price?: number;
+  priceUnit?: string;
+  isActive: boolean;
+}
+
+export interface LocationListItem {
+  id: number;
+  name: string;
+  description?: string | null;
+  price: number;
+  priceUnit: string;
+  area: number;
+  averageRating: number;
+  createdAt: string;
+  address: LocationAddress | null;
+  type: LocationType | null;
+  thumbnailMedia: LocationMedia | null;
+}
+
+export interface LocationsResponse {
+  data: LocationListItem[];
+  meta: PaginatedMeta;
+}
+
+export interface ServiceCatalogItem {
+  id: number;
+  name: string;
+}
+
+export type SortBy = "price" | "area" | "averageRating" | "createdAt";
+export type SortOrder = "ASC" | "DESC";
+
+export interface GetLocations {
+  page: number;
+  limit: number;
+  sortBy: SortBy;
+  sortOrder: SortOrder;
+  search: string;
+  status: string;
+}

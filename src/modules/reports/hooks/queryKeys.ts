@@ -1,6 +1,7 @@
-import type { UserRole } from '../../../shared/types'
+import type { UserRole } from '@shared/types'
 
 export const reportsQueryKeys = {
-  root: () => ['reports'] as const,
-  detail: (role: UserRole, hostId?: string) => ['reports', role, hostId] as const,
+  all: ['reports'] as const,
+  detail: (role: UserRole, hostId?: string) =>
+    [...reportsQueryKeys.all, 'detail', role, hostId ?? 'all'] as const,
 }

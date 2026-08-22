@@ -1,146 +1,148 @@
+import type { SelectedPosition } from "../types/createLocation";
+
 export interface ParsedLocationAddress {
-  fullAddress: string
-  province: string
-  district: string
-  country: string
-  region: string
+  fullAddress: string;
+  province: string;
+  district: string;
+  country: string;
+  region: string;
 }
 
-const DEFAULT_COUNTRY = 'Viet Nam'
-const DEFAULT_REGION = 'Mien Nam'
+const DEFAULT_COUNTRY = "Việt Nam";
+const DEFAULT_REGION = "Miền Bắc";
 
 const NORTHERN_PROVINCES = new Set([
-  'bac giang',
-  'bac kan',
-  'bac ninh',
-  'cao bang',
-  'dien bien',
-  'ha giang',
-  'ha nam',
-  'ha noi',
-  'hai duong',
-  'hai phong',
-  'hoa binh',
-  'hung yen',
-  'lai chau',
-  'lang son',
-  'lao cai',
-  'nam dinh',
-  'ninh binh',
-  'phu tho',
-  'quang ninh',
-  'son la',
-  'thai binh',
-  'thai nguyen',
-  'tuyen quang',
-  'vinh phuc',
-  'yen bai',
-])
+  "ha noi",
+  "hai phong",
+  "tuyen quang", // Bao gồm cả ha giang
+  "lao cai", // Bao gồm cả yen bai
+  "thai nguyen", // Bao gồm cả bac kan
+  "phu tho", // Bao gồm cả vinh phuc, hoa binh
+  "bac ninh", // Bao gồm cả bac giang
+  "hung yen", // Bao gồm cả thai binh
+  "ninh binh", // Bao gồm cả ha nam, nam dinh
+  "lai chau",
+  "dien bien",
+  "son la",
+  "lang son",
+  "quang ninh",
+  "cao bang",
+]);
 
+// Khu vực Miền Trung
 const CENTRAL_PROVINCES = new Set([
-  'binh dinh',
-  'binh thuan',
-  'da nang',
-  'dak lak',
-  'dak nong',
-  'gia lai',
-  'ha tinh',
-  'khanh hoa',
-  'kon tum',
-  'lam dong',
-  'nghe an',
-  'ninh thuan',
-  'phu yen',
-  'quang binh',
-  'quang nam',
-  'quang ngai',
-  'quang tri',
-  'thanh hoa',
-  'thua thien hue',
-  'hue',
-])
+  "hue",
+  "da nang", // Bao gồm cả quang nam
+  "quang tri", // Bao gồm cả quang binh
+  "quang ngai", // Bao gồm cả kon tum
+  "gia lai", // Bao gồm cả binh dinh
+  "dak lak", // Bao gồm cả phu yen
+  "khanh hoa", // Bao gồm cả ninh thuan
+  "lam dong", // Bao gồm cả dak nong, binh thuan
+  "thanh hoa",
+  "nghe an",
+  "ha tinh",
+]);
 
+// Khu vực Miền Nam
 const SOUTHERN_PROVINCES = new Set([
-  'an giang',
-  'ba ria vung tau',
-  'bac lieu',
-  'ben tre',
-  'binh duong',
-  'binh phuoc',
-  'can tho',
-  'ca mau',
-  'dong nai',
-  'dong thap',
-  'hau giang',
-  'ho chi minh',
-  'kien giang',
-  'long an',
-  'soc trang',
-  'tay ninh',
-  'tien giang',
-  'tra vinh',
-  'vinh long',
-])
+  "ho chi minh", // Bao gồm cả binh duong, ba ria vung tau
+  "can tho", // Bao gồm cả soc trang, hau giang
+  "dong nai", // Bao gồm cả binh phuoc
+  "tay ninh", // Bao gồm cả long an
+  "dong thap", // Bao gồm cả tien giang
+  "vinh long", // Bao gồm cả ben tre, tra vinh
+  "ca mau", // Bao gồm cả bac lieu
+  "an giang", // Bao gồm cả kien giang
+]);
 
 const normalizeProvinceName = (value: string) =>
   value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/\b(tinh|thanh pho|tp|tp\.)\b/g, '')
-    .replace(/[^\w\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
+    .replace(/\b(tinh|thanh pho|tp|tp\.)\b/g, "")
+    .replace(/[^\w\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
 export const resolveVietnamRegion = (provinceName: string) => {
-  const normalizedProvinceName = normalizeProvinceName(provinceName)
+  const normalizedProvinceName = normalizeProvinceName(provinceName);
 
   if (NORTHERN_PROVINCES.has(normalizedProvinceName)) {
-    return 'Mien Bac'
+    return "Miền Bắc";
   }
 
   if (CENTRAL_PROVINCES.has(normalizedProvinceName)) {
-    return 'Mien Trung'
+    return "Miền Trung";
   }
 
   if (SOUTHERN_PROVINCES.has(normalizedProvinceName)) {
-    return 'Mien Nam'
+    return "Miền Nam";
   }
 
-  return DEFAULT_REGION
-}
+  return DEFAULT_REGION;
+};
 
-const isPostcode = (value: string) => /^\d{4,6}(?:-\d{3,4})?$/.test(value.trim())
+const isPostcode = (value: string) =>
+  /^\d{4,6}(?:-\d{3,4})?$/.test(value.trim());
 
 const isWardLevelName = (value: string) => {
-  const normalizedValue = normalizeProvinceName(value)
+  const normalizedValue = normalizeProvinceName(value);
 
-  return /^(phuong|xa|thi tran)\b/.test(normalizedValue)
-}
+  return /^(phuong|xa|thi tran)\b/.test(normalizedValue);
+};
 
-export const parseLocationDisplayName = (displayName: string): ParsedLocationAddress => {
+export const parseLocationDisplayName = (
+  displayName: string,
+): ParsedLocationAddress => {
   const parts = displayName
-    .split(',')
+    .split(",")
     .map((part) => part.trim())
-    .filter(Boolean)
+    .filter(Boolean);
 
-  const country = parts.at(-1) ?? DEFAULT_COUNTRY
-  const administrativeParts = parts.slice(0, -1)
+  const country = parts.at(-1) ?? DEFAULT_COUNTRY;
+  const administrativeParts = parts.slice(0, -1);
 
-  while (administrativeParts.length > 0 && isPostcode(administrativeParts.at(-1) ?? '')) {
-    administrativeParts.pop()
+  while (
+    administrativeParts.length > 0 &&
+    isPostcode(administrativeParts.at(-1) ?? "")
+  ) {
+    administrativeParts.pop();
   }
 
-  const province = administrativeParts.at(-1) ?? ''
-  const lowerLevelParts = administrativeParts.slice(0, -1)
-  const wardLevelPart = lowerLevelParts.findLast(isWardLevelName)
-  const district = wardLevelPart ?? lowerLevelParts.at(-1) ?? ''
+  const fullAddress = [...administrativeParts, country]
+    .filter(Boolean)
+    .join(", ");
+  const province = administrativeParts.at(-1) ?? "";
+  const lowerLevelParts = administrativeParts.slice(0, -1);
+  const wardLevelPart = lowerLevelParts.findLast(isWardLevelName);
+  const district = wardLevelPart ?? lowerLevelParts.at(-1) ?? "";
 
   return {
-    fullAddress: displayName,
+    fullAddress,
     province,
     district,
     country,
     region: resolveVietnamRegion(province),
-  }
-}
+  };
+};
+
+export const getCoordinates = (): Promise<SelectedPosition> => {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      return reject(new Error("Geolocation không được hỗ trợ"));
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        resolve({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        });
+      },
+      (error) => reject(new Error(error.message)),
+      { enableHighAccuracy: true },
+    );
+  });
+};

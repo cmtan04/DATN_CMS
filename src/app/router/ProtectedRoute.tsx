@@ -15,7 +15,7 @@ const ProtectedRoute = ({ allowedRoles }: ProtectedRouteProps) => {
   if (isBootstrapping) {
     return <RouterFallback />;
   }
-  
+
   if (!isAuthenticated || !user) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }

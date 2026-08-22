@@ -1,0 +1,403 @@
+import type {
+  Account,
+  AuthUser,
+  CmsRecord,
+  CmsSection,
+  DashboardData,
+  ListRecordsParams,
+  RecordStatus,
+  ReportData,
+  UserRole,
+} from "../../types";
+import { formatCurrency, statusLabel } from "../../utils";
+import { accounts, records } from "./fixtures";
+
+const storageKey = "cms-datn-records-v2";
+
+type RecordStore = Record<CmsSection, CmsRecord[]>;
+
+const delay = async () =>
+  new Promise((resolve) => window.setTimeout(resolve, 180));
+
+const cloneRecords = (source: RecordStore): RecordStore =>
+  Object.fromEntries(
+    Object.entries(source).map(([key, value]) => [
+      key,
+      value.map((item) => ({ ...item })),
+    ]),
+  ) as RecordStore;
+
+const readStore = (): RecordStore => {
+  const raw = window.localStorage.getItem(storageKey);
+
+  if (!raw) {
+    const initialStore = cloneRecords(records);
+    window.localStorage.setItem(storageKey, JSON.stringify(initialStore));
+    return initialStore;
+  }
+
+  return JSON.parse(raw) as RecordStore;
+};
+
+const writeStore = (store: RecordStore) => {
+  window.localStorage.setItem(storageKey, JSON.stringify(store));
+};
+
+const toAuthUser = (account: Account): AuthUser => ({
+  id: account.id,
+  email: account.email,
+  name: account.name,
+  role: account.role,
+  hostId: account.hostId,
+});
+
+const canSeeRecord = (record: CmsRecord, role: UserRole, hostId?: string) => {
+  if (role === "admin") {
+    return true;
+  }
+
+  return record.hostId === hostId || !record.hostId;
+};
+
+const formatShortDate = (value: string) =>
+  new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit" }).format(
+    new Date(value),
+  );
+
+const buildTrendSeries = (
+  visibleBookings: CmsRecord[],
+  visibleRevenue: CmsRecord[],
+) => {
+  const points = new Map<
+    string,
+    { date: string; bookings: number; revenue: number }
+  >();
+
+  [...visibleBookings, ...visibleRevenue].forEach((record) => {
+    if (!points.has(record.date)) {
+      points.set(record.date, { date: record.date, bookings: 0, revenue: 0 });
+    }
+  });
+
+  visibleBookings.forEach((record) => {
+    const point = points.get(record.date);
+
+    if (point) {
+      point.bookings += 1;
+    }
+  });
+
+  visibleRevenue.forEach((record) => {
+    const point = points.get(record.date);
+
+    if (point) {
+      point.revenue += record.amount ?? 0;
+    }
+  });
+
+  return Array.from(points.values())
+    .sort((first, second) => first.date.localeCompare(second.date))
+    .slice(-7)
+    .map((point) => ({
+      ...point,
+      date: formatShortDate(point.date),
+    }));
+};
+
+const buildStatusBreakdown = (visibleRecords: CmsRecord[]) => {
+  const counts = visibleRecords.reduce<Partial<Record<RecordStatus, number>>>(
+    (accumulator, record) => {
+      accumulator[record.status] = (accumulator[record.status] ?? 0) + 1;
+      return accumulator;
+    },
+    {},
+  );
+
+  return Object.entries(counts).map(([status, value]) => ({
+    status: status as RecordStatus,
+    label: statusLabel[status as RecordStatus],
+    value,
+  }));
+};
+
+const buildReportTrendSeries = (
+  visibleBookings: CmsRecord[],
+  visibleRevenue: CmsRecord[],
+  locationCount: number,
+) => {
+  const points = new Map<
+    string,
+    { date: string; bookings: number; revenue: number; occupancy: number }
+  >();
+
+  [...visibleBookings, ...visibleRevenue].forEach((record) => {
+    if (!points.has(record.date)) {
+      points.set(record.date, {
+        date: record.date,
+        bookings: 0,
+        revenue: 0,
+        occupancy: 0,
+      });
+    }
+  });
+
+  visibleBookings.forEach((record) => {
+    const point = points.get(record.date);
+
+    if (point) {
+      point.bookings += 1;
+    }
+  });
+
+  visibleRevenue.forEach((record) => {
+    const point = points.get(record.date);
+
+    if (point) {
+      point.revenue += record.amount ?? 0;
+    }
+  });
+
+  return Array.from(points.values())
+    .sort((first, second) => first.date.localeCompare(second.date))
+    .slice(-10)
+    .map((point) => ({
+      ...point,
+      date: formatShortDate(point.date),
+      occupancy: Math.min(
+        100,
+        Math.round((point.bookings / Math.max(locationCount, 1)) * 100),
+      ),
+    }));
+};
+
+const buildTopLocations = (
+  visibleLocations: CmsRecord[],
+  visibleBookings: CmsRecord[],
+) =>
+  visibleLocations
+    .map((loc) => {
+      const locationBookings = visibleBookings.filter(
+        (booking) =>
+          booking.subtitle === loc.title ||
+          booking.subtitle.includes(loc.title),
+      );
+
+      return {
+        locationId: loc.id,
+        locationName: loc.title,
+        bookings: locationBookings.length,
+        revenue: locationBookings.reduce(
+          (total, booking) => total + (booking.amount ?? 0),
+          0,
+        ),
+      };
+    })
+    .sort((first, second) => second.revenue - first.revenue)
+    .slice(0, 5);
+
+const extractBookingCount = (value: string) => {
+  const match = value.match(/^\d+/);
+
+  return match ? Number(match[0]) : 1;
+};
+
+const buildRecentCustomers = (visibleCustomers: CmsRecord[]) =>
+  visibleCustomers
+    .sort((first, second) => second.date.localeCompare(first.date))
+    .slice(0, 5)
+    .map((customer) => ({
+      customerId: customer.id,
+      customerName: customer.title,
+      bookings: extractBookingCount(customer.subtitle),
+      revenue: customer.amount ?? 0,
+      lastBookingDate: formatShortDate(customer.date),
+    }));
+
+export const cmsMockService = {
+  async login(email: string, password: string): Promise<AuthUser> {
+    await delay();
+    const account = accounts.find(
+      (item) =>
+        item.email.toLowerCase() === email.toLowerCase() &&
+        item.password === password,
+    );
+
+    if (!account) {
+      throw new Error("Email hoặc mật khẩu không đúng.");
+    }
+
+    return toAuthUser(account);
+  },
+
+  async getDashboard(role: UserRole, hostId?: string): Promise<DashboardData> {
+    await delay();
+    const store = readStore();
+    const visibleLocations = store.locations.filter((item) =>
+      canSeeRecord(item, role, hostId),
+    );
+    const visibleBookings = store.bookings.filter((item) =>
+      canSeeRecord(item, role, hostId),
+    );
+    const visibleComplaints = store.complaints.filter((item) =>
+      canSeeRecord(item, role, hostId),
+    );
+    const visibleRevenue = store.revenue.filter((item) =>
+      canSeeRecord(item, role, hostId),
+    );
+    const revenue = visibleRevenue.reduce(
+      (total, item) => total + (item.amount ?? 0),
+      0,
+    );
+    const recentRecords = [...visibleBookings, ...visibleComplaints]
+      .sort((first, second) => second.date.localeCompare(first.date))
+      .slice(0, 6);
+
+    return {
+      metrics: [
+        {
+          label: "Địa điểm",
+          value: String(visibleLocations.length),
+          trend: "+8% tháng này",
+          tone: "blue",
+        },
+        {
+          label: "Đặt phòng",
+          value: String(visibleBookings.length),
+          trend: "+12% tuần này",
+          tone: "green",
+        },
+        {
+          label: "Doanh thu",
+          value: formatCurrency(revenue),
+          trend: "+15% so với kỳ trước",
+          tone: "orange",
+        },
+        {
+          label: "Khiếu nại",
+          value: String(visibleComplaints.length),
+          trend: "Cần xử lý trong 24h",
+          tone: "red",
+        },
+      ],
+      trendSeries: buildTrendSeries(visibleBookings, visibleRevenue),
+      statusBreakdown: buildStatusBreakdown([
+        ...visibleBookings,
+        ...visibleLocations,
+        ...visibleComplaints,
+      ]),
+      recentRecords,
+    };
+  },
+
+  async getReports(role: UserRole, hostId?: string): Promise<ReportData> {
+    await delay();
+    const store = readStore();
+    const visibleLocations = store.locations.filter((item) =>
+      canSeeRecord(item, role, hostId),
+    );
+    const visibleBookings = store.bookings.filter((item) =>
+      canSeeRecord(item, role, hostId),
+    );
+    const visibleCustomers = store.customers.filter((item) =>
+      canSeeRecord(item, role, hostId),
+    );
+    const visibleRevenue = store.revenue.filter((item) =>
+      canSeeRecord(item, role, hostId),
+    );
+    const revenue = visibleRevenue.reduce(
+      (total, item) => total + (item.amount ?? 0),
+      0,
+    );
+    const completedBookings = visibleBookings.filter(
+      (item) => item.status === "completed",
+    ).length;
+
+    return {
+      metrics: [
+        {
+          label: "Tong doanh thu",
+          value: formatCurrency(revenue),
+          trend: "+15% so voi ky truoc",
+          tone: "orange",
+        },
+        {
+          label: "Luot dat phong",
+          value: String(visibleBookings.length),
+          trend: `${completedBookings} booking da hoan tat`,
+          tone: "green",
+        },
+        {
+          label: "Địa điểm đang quản lý",
+          value: String(visibleLocations.length),
+          trend: `${visibleLocations.filter((item) => item.status === "active").length} địa điểm đang hiển thị`,
+          tone: "blue",
+        },
+        {
+          label: "Khach hang",
+          value: String(visibleCustomers.length),
+          trend: "Tinh theo khach da dat phong",
+          tone: "red",
+        },
+      ],
+      trendSeries: buildReportTrendSeries(
+        visibleBookings,
+        visibleRevenue,
+        visibleLocations.length,
+      ),
+      statusBreakdown: buildStatusBreakdown([
+        ...visibleBookings,
+        ...visibleLocations,
+      ]),
+      topLocations: buildTopLocations(visibleLocations, visibleBookings),
+      recentCustomers: buildRecentCustomers(visibleCustomers),
+    };
+  },
+
+  async listRecords(params: ListRecordsParams): Promise<CmsRecord[]> {
+    await delay();
+    const keyword = params.search?.trim().toLowerCase();
+    const store = readStore();
+
+    return store[params.section]
+      .filter((item) => canSeeRecord(item, params.role, params.hostId))
+      .filter((item) => !params.status || item.status === params.status)
+      .filter((item) => {
+        if (!keyword) {
+          return true;
+        }
+
+        return [item.title, item.subtitle, item.owner].some((value) =>
+          value.toLowerCase().includes(keyword),
+        );
+      });
+  },
+
+  async updateRecordStatus(
+    section: CmsSection,
+    recordId: string,
+    status: RecordStatus,
+  ): Promise<CmsRecord> {
+    await delay();
+    const store = readStore();
+    const currentRecords = store[section];
+    const recordIndex = currentRecords.findIndex(
+      (item) => item.id === recordId,
+    );
+
+    if (recordIndex < 0) {
+      throw new Error("Không tìm thấy bản ghi.");
+    }
+
+    const updatedRecord = {
+      ...currentRecords[recordIndex],
+      status,
+      date: "2026-05-22",
+    };
+    store[section] = currentRecords.map((item) =>
+      item.id === recordId ? updatedRecord : item,
+    );
+    writeStore(store);
+
+    return updatedRecord;
+  },
+};
