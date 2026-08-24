@@ -1,0 +1,57 @@
+.app-data-table {
+  width: 100%;
+
+  .ant-table-thead > tr > th {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .ant-table-tbody > tr > td {
+    vertical-align: middle;
+  }
+}
+
+// Media Info Cell: Flex-wrap thumbnail and text
+.table-media-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 12px;
+  min-width: 220px;
+
+  &__thumbnail {
+    flex-shrink: 0;
+    width: 60px;
+    height: 45px;
+    border-radius: 6px;
+    object-fit: cover;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+
+  &__avatar {
+    flex-shrink: 0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+
+  &__content {
+    flex: 1;
+    min-width: 140px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    overflow: hidden;
+  }
+
+  &__title {
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 1.35;
+    color: var(--ant-color-text-heading, #1f2937);
+  }
+
+  &__subtitle {
+    font-size: 12px;
+    color: var(--ant-color-text-secondary, #6b7280);
+    line-height: 1.35;
+  }
+}

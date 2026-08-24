@@ -49,7 +49,7 @@ export function Header() {
     markNotificationRead.mutate(notificationId);
 
     if (role === "admin" && text.toLowerCase().includes("chu phong")) {
-      navigate("/admin/hosts");
+      navigate("/admin/owners");
     }
   };
 

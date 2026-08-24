@@ -2,7 +2,7 @@ export type {
   Account,
   AuthUser,
   BasePaginationParams,
-  CmsRecord,
+  LocationRecord,
   CmsSection,
   DashboardData,
   DashboardMetric,
@@ -22,3 +22,12 @@ export type {
   TopLocationReport,
   UserRole,
 } from "./cms";
+
+export type {
+  FilterConfigItem,
+  FilterOption,
+  SectionToolbarConfig,
+  SortOptionItem,
+} from "./toolbar";
+
+export * from "./locations.types";

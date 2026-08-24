@@ -14,9 +14,22 @@ import {
   getUserRoleDashboardPath,
   getUserRoleName,
 } from "@modules/auth";
-import { DashboardPage } from "@modules/dashboard";
-import { ManagementPage } from "@modules/records";
-import { ReportsPage } from "@modules/reports";
+import {
+  AdminDashboardPage,
+  AdminOwnersPage,
+  AdminLocationsPage,
+  AdminUsersPage,
+  AdminBookingsPage,
+  AdminReportsPage,
+} from "@modules/admin";
+import {
+  OwnerDashboardPage,
+  OwnerLocationsPage,
+  OwnerCalendarPage,
+  OwnerCustomersPage,
+  OwnerBookingsPage,
+  OwnerReportsPage,
+} from "@modules/owner";
 import ProtectedRoute from "./ProtectedRoute";
 
 function PublicOnlyRoute({ children }: { children: React.JSX.Element }) {
@@ -73,59 +86,37 @@ export function AppRouter() {
           />
           <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
+          {/* Admin Routes */}
           <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
             <Route path="/admin" element={<CmsLayout />}>
               <Route index element={<Navigate to="dashboard" replace />} />
-              <Route path="dashboard" element={<DashboardPage />} />
-              <Route
-                path="hosts"
-                element={<ManagementPage section="hosts" />}
-              />
-              <Route
-                path="locations"
-                element={<ManagementPage section="locations" />}
-              />
+              <Route path="dashboard" element={<AdminDashboardPage />} />
+              <Route path="owners" element={<AdminOwnersPage />} />
+              <Route path="locations" element={<AdminLocationsPage />} />
               <Route
                 path="rooms"
                 element={<Navigate to="locations" replace />}
               />
-              <Route
-                path="users"
-                element={<ManagementPage section="users" />}
-              />
-              <Route
-                path="bookings"
-                element={<ManagementPage section="bookings" />}
-              />
-              <Route path="reports" element={<ReportsPage />} />
+              <Route path="users" element={<AdminUsersPage />} />
+              <Route path="bookings" element={<AdminBookingsPage />} />
+              <Route path="reports" element={<AdminReportsPage />} />
             </Route>
           </Route>
 
-          <Route element={<ProtectedRoute allowedRoles={["host"]} />}>
-            <Route path="/host" element={<CmsLayout />}>
+          {/* Owner Routes */}
+          <Route element={<ProtectedRoute allowedRoles={["owner"]} />}>
+            <Route path="/owner" element={<CmsLayout />}>
               <Route index element={<Navigate to="dashboard" replace />} />
-              <Route path="dashboard" element={<DashboardPage />} />
-              <Route
-                path="locations"
-                element={<ManagementPage section="locations" />}
-              />
+              <Route path="dashboard" element={<OwnerDashboardPage />} />
+              <Route path="locations" element={<OwnerLocationsPage />} />
               <Route
                 path="rooms"
                 element={<Navigate to="locations" replace />}
               />
-              <Route
-                path="calendar"
-                element={<ManagementPage section="calendar" />}
-              />
-              <Route
-                path="customers"
-                element={<ManagementPage section="customers" />}
-              />
-              <Route
-                path="bookings"
-                element={<ManagementPage section="bookings" />}
-              />
-              <Route path="reports" element={<ReportsPage />} />
+              <Route path="calendar" element={<OwnerCalendarPage />} />
+              <Route path="customers" element={<OwnerCustomersPage />} />
+              <Route path="bookings" element={<OwnerBookingsPage />} />
+              <Route path="reports" element={<OwnerReportsPage />} />
             </Route>
           </Route>
 

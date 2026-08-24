@@ -1,0 +1,158 @@
+.location-detail-drawer {
+  .ant-drawer-header {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border-color, #f0f0f0);
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  &__title {
+    margin: 0 !important;
+    font-weight: 600;
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  &__media {
+    width: 100%;
+    border-radius: 8px;
+    overflow: hidden;
+    background-color: #fafafa;
+    border: 1px solid #f0f0f0;
+
+    .ant-image {
+      width: 100%;
+      display: block;
+    }
+
+    img {
+      width: 100%;
+      height: 220px;
+      object-fit: cover;
+      display: block;
+    }
+  }
+
+  &__media-placeholder {
+    width: 100%;
+    height: 160px;
+    background: #f5f5f5;
+    border: 1px dashed #d9d9d9;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  &__placeholder-icon {
+    font-size: 32px;
+    color: #bfbfbf;
+  }
+
+  &__headline {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  &__name {
+    margin: 0 !important;
+    font-size: 18px !important;
+    font-weight: 600;
+  }
+
+  &__subtitle {
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  &__divider {
+    margin: 4px 0 !important;
+  }
+
+  &__stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  &__stat-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: #fafafa;
+    border: 1px solid #f0f0f0;
+    border-radius: 8px;
+  }
+
+  &__stat-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+
+    &--price {
+      background: #e6f7ff;
+      color: #1890ff;
+    }
+
+    &--owner {
+      background: #f6ffed;
+      color: #52c41a;
+    }
+  }
+
+  &__stat-content {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__stat-label {
+    font-size: 12px;
+  }
+
+  &__stat-value {
+    font-size: 14px;
+    color: #262626;
+  }
+
+  &__descriptions {
+    .ant-descriptions-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 8px !important;
+    }
+
+    .ant-descriptions-item-label {
+      width: 140px;
+      color: #8c8c8c;
+    }
+  }
+
+  &__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  &__footer-id {
+    font-size: 12px;
+  }
+}

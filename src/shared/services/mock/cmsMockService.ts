@@ -1,7 +1,7 @@
 import type {
   Account,
   AuthUser,
-  CmsRecord,
+  LocationRecord,
   CmsSection,
   DashboardData,
   ListRecordsParams,
@@ -14,7 +14,7 @@ import { accounts, records } from "./fixtures";
 
 const storageKey = "cms-datn-records-v2";
 
-type RecordStore = Record<CmsSection, CmsRecord[]>;
+type RecordStore = Record<CmsSection, LocationRecord[]>;
 
 const delay = async () =>
   new Promise((resolve) => window.setTimeout(resolve, 180));
@@ -48,15 +48,19 @@ const toAuthUser = (account: Account): AuthUser => ({
   email: account.email,
   name: account.name,
   role: account.role,
-  hostId: account.hostId,
+  ownerId: account.ownerId,
 });
 
-const canSeeRecord = (record: CmsRecord, role: UserRole, hostId?: string) => {
+const canSeeRecord = (
+  record: LocationRecord,
+  role: UserRole,
+  ownerId?: string,
+) => {
   if (role === "admin") {
     return true;
   }
 
-  return record.hostId === hostId || !record.hostId;
+  return record.ownerId === ownerId || !record.ownerId;
 };
 
 const formatShortDate = (value: string) =>
@@ -65,8 +69,8 @@ const formatShortDate = (value: string) =>
   );
 
 const buildTrendSeries = (
-  visibleBookings: CmsRecord[],
-  visibleRevenue: CmsRecord[],
+  visibleBookings: LocationRecord[],
+  visibleRevenue: LocationRecord[],
 ) => {
   const points = new Map<
     string,
@@ -104,7 +108,7 @@ const buildTrendSeries = (
     }));
 };
 
-const buildStatusBreakdown = (visibleRecords: CmsRecord[]) => {
+const buildStatusBreakdown = (visibleRecords: LocationRecord[]) => {
   const counts = visibleRecords.reduce<Partial<Record<RecordStatus, number>>>(
     (accumulator, record) => {
       accumulator[record.status] = (accumulator[record.status] ?? 0) + 1;
@@ -121,8 +125,8 @@ const buildStatusBreakdown = (visibleRecords: CmsRecord[]) => {
 };
 
 const buildReportTrendSeries = (
-  visibleBookings: CmsRecord[],
-  visibleRevenue: CmsRecord[],
+  visibleBookings: LocationRecord[],
+  visibleRevenue: LocationRecord[],
   locationCount: number,
 ) => {
   const points = new Map<
@@ -171,8 +175,8 @@ const buildReportTrendSeries = (
 };
 
 const buildTopLocations = (
-  visibleLocations: CmsRecord[],
-  visibleBookings: CmsRecord[],
+  visibleLocations: LocationRecord[],
+  visibleBookings: LocationRecord[],
 ) =>
   visibleLocations
     .map((loc) => {
@@ -201,7 +205,7 @@ const extractBookingCount = (value: string) => {
   return match ? Number(match[0]) : 1;
 };
 
-const buildRecentCustomers = (visibleCustomers: CmsRecord[]) =>
+const buildRecentCustomers = (visibleCustomers: LocationRecord[]) =>
   visibleCustomers
     .sort((first, second) => second.date.localeCompare(first.date))
     .slice(0, 5)
@@ -229,20 +233,20 @@ export const cmsMockService = {
     return toAuthUser(account);
   },
 
-  async getDashboard(role: UserRole, hostId?: string): Promise<DashboardData> {
+  async getDashboard(role: UserRole, ownerId?: string): Promise<DashboardData> {
     await delay();
     const store = readStore();
     const visibleLocations = store.locations.filter((item) =>
-      canSeeRecord(item, role, hostId),
+      canSeeRecord(item, role, ownerId),
     );
     const visibleBookings = store.bookings.filter((item) =>
-      canSeeRecord(item, role, hostId),
+      canSeeRecord(item, role, ownerId),
     );
     const visibleComplaints = store.complaints.filter((item) =>
-      canSeeRecord(item, role, hostId),
+      canSeeRecord(item, role, ownerId),
     );
     const visibleRevenue = store.revenue.filter((item) =>
-      canSeeRecord(item, role, hostId),
+      canSeeRecord(item, role, ownerId),
     );
     const revenue = visibleRevenue.reduce(
       (total, item) => total + (item.amount ?? 0),
@@ -289,20 +293,20 @@ export const cmsMockService = {
     };
   },
 
-  async getReports(role: UserRole, hostId?: string): Promise<ReportData> {
+  async getReports(role: UserRole, ownerId?: string): Promise<ReportData> {
     await delay();
     const store = readStore();
     const visibleLocations = store.locations.filter((item) =>
-      canSeeRecord(item, role, hostId),
+      canSeeRecord(item, role, ownerId),
     );
     const visibleBookings = store.bookings.filter((item) =>
-      canSeeRecord(item, role, hostId),
+      canSeeRecord(item, role, ownerId),
     );
     const visibleCustomers = store.customers.filter((item) =>
-      canSeeRecord(item, role, hostId),
+      canSeeRecord(item, role, ownerId),
     );
     const visibleRevenue = store.revenue.filter((item) =>
-      canSeeRecord(item, role, hostId),
+      canSeeRecord(item, role, ownerId),
     );
     const revenue = visibleRevenue.reduce(
       (total, item) => total + (item.amount ?? 0),
@@ -353,13 +357,13 @@ export const cmsMockService = {
     };
   },
 
-  async listRecords(params: ListRecordsParams): Promise<CmsRecord[]> {
+  async listRecords(params: ListRecordsParams): Promise<LocationRecord[]> {
     await delay();
     const keyword = params.search?.trim().toLowerCase();
     const store = readStore();
 
     return store[params.section]
-      .filter((item) => canSeeRecord(item, params.role, params.hostId))
+      .filter((item) => canSeeRecord(item, params.role, params.ownerId))
       .filter((item) => !params.status || item.status === params.status)
       .filter((item) => {
         if (!keyword) {
@@ -376,7 +380,7 @@ export const cmsMockService = {
     section: CmsSection,
     recordId: string,
     status: RecordStatus,
-  ): Promise<CmsRecord> {
+  ): Promise<LocationRecord> {
     await delay();
     const store = readStore();
     const currentRecords = store[section];

@@ -1,0 +1,12 @@
+.owner-calendar-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  &__card {
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #141b2d;
+    padding: 16px;
+  }
+}

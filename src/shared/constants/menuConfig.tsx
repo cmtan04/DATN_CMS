@@ -21,16 +21,20 @@ export interface RoleMenuItem {
 export const roleMenuItems: Record<UserRole, RoleMenuItem[]> = {
   admin: [
     { key: "dashboard", icon: <DashboardOutlined />, label: "Dashboard" },
-    { key: "hosts", icon: <BankOutlined />, label: "Quản lý chủ phòng" },
+    { key: "owners", icon: <BankOutlined />, label: "Quản lý chủ phòng" },
     { key: "locations", icon: <HomeOutlined />, label: "Quản lý địa điểm" },
     { key: "users", icon: <UserOutlined />, label: "Quản lý người dùng" },
     { key: "bookings", icon: <BookOutlined />, label: "Quản lý đặt phòng" },
     { key: "reports", icon: <BarChartOutlined />, label: "Xem báo cáo" },
   ],
-  host: [
+  owner: [
     { key: "dashboard", icon: <DashboardOutlined />, label: "Dashboard" },
     { key: "locations", icon: <HomeOutlined />, label: "Quản lý địa điểm" },
-    { key: "calendar", icon: <CalendarOutlined />, label: "Xem lịch đặt phòng" },
+    {
+      key: "calendar",
+      icon: <CalendarOutlined />,
+      label: "Xem lịch đặt phòng",
+    },
     { key: "customers", icon: <TeamOutlined />, label: "Quản lý khách hàng" },
     { key: "bookings", icon: <BookOutlined />, label: "Quản lý đặt phòng" },
     { key: "reports", icon: <BarChartOutlined />, label: "Xem báo cáo" },

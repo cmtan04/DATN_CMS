@@ -1,4 +1,4 @@
-export type UserRole = "admin" | "host";
+export type UserRole = "admin" | "owner";
 
 export type RecordStatus =
   | "active"
@@ -16,7 +16,7 @@ export type RecordStatus =
   | "rejected";
 
 export type CmsSection =
-  | "hosts"
+  | "owners"
   | "locations"
   | "users"
   | "bookings"
@@ -38,7 +38,7 @@ export interface Account {
   password: string;
   name: string;
   role: UserRole;
-  hostId?: string;
+  ownerId?: string;
 }
 
 export interface AuthUser {
@@ -46,10 +46,10 @@ export interface AuthUser {
   email: string;
   name: string;
   role: UserRole;
-  hostId?: string;
+  ownerId?: string;
 }
 
-export interface CmsRecord {
+export interface LocationRecord {
   id: string;
   title: string;
   subtitle: string;
@@ -57,7 +57,7 @@ export interface CmsRecord {
   status: RecordStatus;
   amount?: number;
   date: string;
-  hostId?: string;
+  ownerId?: string;
   thumbnailUrl?: string;
   statusReadonly?: boolean;
   availableStatuses?: RecordStatus[];
@@ -96,7 +96,7 @@ export interface DashboardData {
   metrics: DashboardMetric[];
   trendSeries: DashboardTrendPoint[];
   statusBreakdown: DashboardStatusPoint[];
-  recentRecords: CmsRecord[];
+  recentRecords: LocationRecord[];
 }
 
 export interface ReportTrendPoint {
@@ -167,7 +167,8 @@ export interface SectionMeta {
 export interface ListRecordsParams extends BasePaginationParams {
   section: CmsSection;
   role: UserRole;
-  hostId?: string;
+  ownerId?: string;
   search?: string;
   status?: RecordStatus;
+  locationTypeId: string;
 }
