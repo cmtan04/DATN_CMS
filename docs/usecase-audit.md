@@ -23,7 +23,7 @@
 ## UC-01: Quản lý tài khoản cá nhân
 
 - **Branch Verified**: `001-uc01-account-management`
-- **Verification Evidence**: `npm run lint` (`0` errors), `npm run build` (`tsc -b && vite build`, `0` errors), `npm test` (`6/6` Vitest suites, `22/22` tests passed), `npm run test:e2e -- e2e/uc01-account.spec.ts e2e/smoke.spec.ts` (`6/6` Playwright E2E specs passed), Independent Spec Reviewer (`0` blockers).
+- **Verification Evidence**: `npm run lint` (`0` errors), `npm run build` (`tsc -b && vite build`, `0` errors), `npm test` (`6/6` Vitest suites, `22/22` tests passed), `npm run test:e2e` (`6/6` Playwright mocked E2E specs passed), **Live Full-Stack E2E** (`LIVE_E2E=1` `e2e/uc01-live-fullstack.spec.ts`: `1/1` Playwright suite passed hitting live `be-datn:8089` + MySQL `datn:3306`), Independent Spec Reviewer (`0` blockers).
 
 ### `UC-01.1`: Đăng nhập
 - **Status**: `[PASS]`
