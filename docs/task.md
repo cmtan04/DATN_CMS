@@ -16,7 +16,7 @@
 ## Roadmap & Task Checklist (`cms-datn`)
 
 - [x] Bootstrap Spec Kit, `constitution.md` (`v1.0.0`), `docs/gap-analysis.md`, `docs/usecase-audit.md`
-- [x] **UC-01 (`UC-01.1`–`UC-01.5`, `UC-01.7`; `UC-01.6` N/A) — Quản lý tài khoản cá nhân** -> `[PASS]` (`001-uc01-account-management`; `npm run lint` `0`, `npm run build` `0`, `npm test` `6/6` suites / `22/22` tests, `npm run test:e2e` `6/6` specs, Independent Spec Reviewer `0` blockers)
+- [x] **UC-01 (`UC-01.1`–`UC-01.5`, `UC-01.7`; `UC-01.6` N/A) — Quản lý tài khoản cá nhân** -> `[PASS]` (`001-uc01-account-management`; `npm run lint` `0`, `npm run build` `0`, `npm test` `6/6` suites / `22/22` tests, `npm run test:e2e` `6/6` specs + `1/1` live full-stack Playwright E2E `e2e/uc01-live-fullstack.spec.ts` against `be-datn:8089` + MySQL, Independent Spec Reviewer `0` blockers)
 - [ ] **NEXT -> UC-02 (`UC-02.1`–`UC-02.3`; `2.4` N/A)** (`2.1` code works -> needs unit + E2E; `PARTIAL`: `2.2`, `2.3`)
 - [ ] **UC-05 (`UC-05.2`, `UC-05.3`; `5.1` N/A)** (`MISSING`: `5.2` QR scanner check-in, `5.3` check-out)
 - [ ] **UC-06 (`UC-06.2`–`UC-06.4`; `6.1` N/A)** (`PARTIAL`: `6.2`; `MISSING`: `6.3`; `6.4` code works -> needs unit + E2E)
