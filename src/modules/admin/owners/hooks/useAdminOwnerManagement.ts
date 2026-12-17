@@ -37,7 +37,7 @@ export const useAdminOwnerManagement = () => {
   const rawStatus = (searchParams.get("status") as RecordStatus) || undefined;
 
   const filterValues = useMemo(() => {
-    const values: Record<string, any> = {};
+    const values: Record<string, string> = {};
     if (rawStatus) {
       values.status = rawStatus;
     }
@@ -76,7 +76,7 @@ export const useAdminOwnerManagement = () => {
   );
 
   const handleFilterChange = useCallback(
-    (key: string, value?: any) => {
+    (key: string, value?: string | number | null) => {
       updateQueryParams({
         [key]: value ?? undefined,
         page: 1,
@@ -126,8 +126,10 @@ export const useAdminOwnerManagement = () => {
       try {
         const updateStatusVal = mapRecordStatusToUpdateOwnerStatus(nextStatus);
         updateStatus.mutate({ userId: recordId, status: updateStatusVal });
-      } catch (err: any) {
-        message.error(err.message || "Trạng thái không hợp lệ.");
+      } catch (err: unknown) {
+        const errorMessage =
+          err instanceof Error ? err.message : "Trạng thái không hợp lệ.";
+        message.error(errorMessage);
       }
     },
     [message, updateStatus],

@@ -59,6 +59,18 @@ export const mapCreateLocationFormToRequest = (
       description: values.description,
       price: values.price,
       priceUnit: values.priceUnit,
+      ...(values.hourlyPrice !== undefined && values.hourlyPrice !== null
+        ? { hourlyPrice: values.hourlyPrice }
+        : {}),
+      ...(values.nightlyPrice !== undefined && values.nightlyPrice !== null
+        ? { nightlyPrice: values.nightlyPrice }
+        : {}),
+      ...(values.minHours !== undefined && values.minHours !== null
+        ? { minHours: values.minHours }
+        : {}),
+      ...(values.bufferMinutes !== undefined && values.bufferMinutes !== null
+        ? { bufferMinutes: values.bufferMinutes }
+        : {}),
       area: values.area,
       quantity: values.quantity,
       locationTypeId: values.locationTypeId,

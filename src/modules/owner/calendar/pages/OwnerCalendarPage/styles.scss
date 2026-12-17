@@ -9,4 +9,32 @@
     background: #141b2d;
     padding: 16px;
   }
+
+  &__events {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &__event-item {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+
+  &__event-more {
+    font-size: 11px;
+    opacity: 0.75;
+  }
+
+  &__drawer-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+  }
 }

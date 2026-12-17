@@ -2,7 +2,7 @@ import type { ColumnsType } from "antd/es/table";
 import { Button, Space, Tag, Tooltip, Typography } from "antd";
 import { EyeOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
-import type { LocationRecord } from "@shared/types";
+import type { LocationRecord, RecordStatus } from "@shared/types";
 import { formatCurrency, statusColor, statusLabel } from "@shared/utils";
 
 export interface BookingActionHandlers {
@@ -30,6 +30,39 @@ export const getBookingColumns = (
         ) : null}
       </div>
     ),
+  },
+  {
+    title: "Hình thức",
+    dataIndex: "bookingType",
+    key: "bookingType",
+    width: 120,
+    align: "center",
+    render: (value?: string) => {
+      if (value === "HOURLY") {
+        return <Tag color="blue">Theo giờ</Tag>;
+      }
+      return <Tag color="purple">Theo đêm</Tag>;
+    },
+  },
+  {
+    title: "Khung giờ nhận / trả",
+    key: "timeRange",
+    width: 210,
+    render: (_, record) => {
+      if (!record.startTime || !record.endTime) {
+        return record.date ? dayjs(record.date).format("DD/MM/YYYY") : "-";
+      }
+      const start = dayjs(record.startTime);
+      const end = dayjs(record.endTime);
+      const sameDay = start.isSame(end, "day");
+      return (
+        <Typography.Text style={{ fontSize: 12 }}>
+          {sameDay
+            ? `${start.format("DD/MM/YYYY HH:mm")} - ${end.format("HH:mm")}`
+            : `${start.format("DD/MM HH:mm")} → ${end.format("DD/MM HH:mm")}`}
+        </Typography.Text>
+      );
+    },
   },
   {
     title: "Khách hàng",
@@ -68,9 +101,9 @@ export const getBookingColumns = (
     key: "status",
     width: 140,
     align: "center",
-    render: (value: any) => (
-      <Tag color={statusColor[value as keyof typeof statusColor] || "default"}>
-        {statusLabel[value as keyof typeof statusLabel] || value}
+    render: (value: RecordStatus) => (
+      <Tag color={statusColor[value] || "default"}>
+        {statusLabel[value] || value}
       </Tag>
     ),
   },

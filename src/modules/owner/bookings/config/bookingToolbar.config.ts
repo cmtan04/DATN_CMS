@@ -15,6 +15,15 @@ export const bookingToolbarConfig: SectionToolbarConfig = {
       ],
       width: 160,
     },
+    {
+      key: "bookingType",
+      placeholder: "Hình thức",
+      options: [
+        { label: "Theo giờ (HOURLY)", value: "HOURLY" },
+        { label: "Theo đêm (NIGHTLY)", value: "NIGHTLY" },
+      ],
+      width: 170,
+    },
   ],
   sortOptions: [
     {

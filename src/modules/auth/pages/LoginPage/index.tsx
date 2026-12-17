@@ -1,4 +1,14 @@
-import { LockOutlined, MailOutlined } from "@ant-design/icons";
+import {
+  BankOutlined,
+  CalendarOutlined,
+  CheckCircleFilled,
+  DashboardOutlined,
+  DollarOutlined,
+  LockOutlined,
+  MailOutlined,
+  SafetyCertificateOutlined,
+  TeamOutlined,
+} from "@ant-design/icons";
 import {
   App as AntdApp,
   Alert,
@@ -69,73 +79,213 @@ export function LoginPage() {
 
   return (
     <main className="login-page">
-      <section className="login-page__intro">
-        <div className="login-page__mark">B</div>
-        <Typography.Title>Booking CMS</Typography.Title>
-        <Typography.Paragraph>
-          Quản lý vận hành phòng, đặt chỗ, doanh thu và báo cáo trong một bảng
-          điều khiển tập trung.
-        </Typography.Paragraph>
-      </section>
-      <Card className="login-page__card">
-        <Typography.Title level={2}>Đăng nhập</Typography.Title>
-        <Typography.Paragraph type="secondary">
-          Sử dụng tài khoản quản trị (Admin) hoặc chủ phòng (Owner) để tiếp tục.
-        </Typography.Paragraph>
+      {/* Background Layer: Simulated Hospitality CMS Dashboard */}
+      <div className="login-page__dashboard-bg" aria-hidden="true">
+        <aside className="login-page__mock-sidebar">
+          <div className="login-page__mock-brand">
+            <div className="login-page__mock-brand-icon">S</div>
+            <span>StayHub CMS</span>
+          </div>
+          <nav className="login-page__mock-nav">
+            <div className="login-page__mock-nav-item active">
+              <DashboardOutlined /> Tổng quan điều hành
+            </div>
+            <div className="login-page__mock-nav-item">
+              <BankOutlined /> Địa điểm & Phòng
+            </div>
+            <div className="login-page__mock-nav-item">
+              <CalendarOutlined /> Lịch đặt chỗ
+            </div>
+            <div className="login-page__mock-nav-item">
+              <TeamOutlined /> Quản lý khách hàng
+            </div>
+            <div className="login-page__mock-nav-item">
+              <DollarOutlined /> Báo cáo doanh thu
+            </div>
+          </nav>
+        </aside>
 
-        {authError && (
-          <Alert
-            message={authError}
-            type="error"
-            showIcon
-            closable
-            onClose={clearError}
-            style={{ marginBottom: 16 }}
-          />
-        )}
+        <section className="login-page__mock-main">
+          <header className="login-page__mock-header">
+            <div className="login-page__mock-title-bar">
+              <span className="login-page__mock-breadcrumb">StayHub CMS / Tổng quan</span>
+              <div className="login-page__mock-pill">Kỳ vận hành: 05/2026</div>
+            </div>
+          </header>
 
-        <Form
-          form={form}
-          layout="vertical"
-          onFinish={handleSubmit}
-          requiredMark={false}
-          initialValues={{ rememberMe: true }}
-        >
-          <Form.Item
-            label="Email"
-            name="email"
-            rules={[
-              { required: true, message: "Vui lòng nhập email." },
-              { type: "email", message: "Email không hợp lệ." },
-            ]}
-          >
-            <Input
-              prefix={<MailOutlined />}
-              placeholder="admin@domain.com"
-              onChange={clearError}
-              autoComplete="email"
+          <div className="login-page__mock-stats">
+            <div className="login-page__mock-stat-card">
+              <span className="stat-label">Doanh thu tháng</span>
+              <strong className="stat-value">1.25 tỷ VNĐ</strong>
+              <span className="stat-delta positive">+14.2% so với tháng trước</span>
+            </div>
+            <div className="login-page__mock-stat-card">
+              <span className="stat-label">Tỷ lệ lấp đầy</span>
+              <strong className="stat-value">87.5%</strong>
+              <span className="stat-delta positive">Đạt mục tiêu 85%</span>
+            </div>
+            <div className="login-page__mock-stat-card">
+              <span className="stat-label">Đơn đặt mới</span>
+              <strong className="stat-value">342 đơn</strong>
+              <span className="stat-delta">+8 đơn trong 1h qua</span>
+            </div>
+            <div className="login-page__mock-stat-card">
+              <span className="stat-label">Khách check-in hôm nay</span>
+              <strong className="stat-value">28 khách</strong>
+              <span className="stat-delta">19 đã nhận phòng</span>
+            </div>
+          </div>
+
+          <div className="login-page__mock-content-row">
+            <div className="login-page__mock-chart-card">
+              <div className="chart-header">Xu hướng tăng trưởng doanh thu & công suất phòng</div>
+              <div className="chart-bars">
+                <div className="bar" style={{ height: "45%" }} />
+                <div className="bar" style={{ height: "60%" }} />
+                <div className="bar" style={{ height: "78%" }} />
+                <div className="bar" style={{ height: "92%" }} />
+                <div className="bar" style={{ height: "70%" }} />
+                <div className="bar" style={{ height: "85%" }} />
+                <div className="bar" style={{ height: "100%" }} />
+              </div>
+            </div>
+            <div className="login-page__mock-table-card">
+              <div className="table-header">Danh sách phòng cần xử lý nhanh</div>
+              <div className="mock-row">
+                <span>Phòng Suite #502</span>
+                <span className="badge warning">Đang dọn dẹp</span>
+              </div>
+              <div className="mock-row">
+                <span>Deluxe Twin #304</span>
+                <span className="badge success">Đã xác nhận</span>
+              </div>
+              <div className="mock-row">
+                <span>Superior Queen #201</span>
+                <span className="badge info">Chờ thanh toán</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* Frosted Glass Overlay */}
+      <div className="login-page__backdrop" aria-hidden="true" />
+
+      {/* Foreground Layer: Centered Clean Login Card */}
+      <div className="login-page__foreground">
+        <Card className="login-page__card" variant="borderless">
+          <div className="login-page__header">
+            <div className="login-page__brand-badge">
+              <BankOutlined />
+            </div>
+            <Typography.Title level={2} className="login-page__title">
+              StayHub CMS
+            </Typography.Title>
+            <Typography.Paragraph className="login-page__subtitle">
+              Cổng đăng nhập Quản trị viên & Đối tác lưu trú
+            </Typography.Paragraph>
+          </div>
+
+          {authError && (
+            <Alert
+              message={authError}
+              type="error"
+              showIcon
+              closable
+              onClose={clearError}
+              style={{ marginBottom: 16 }}
             />
-          </Form.Item>
-          <Form.Item
-            label="Mật khẩu"
-            name="password"
-            rules={[{ required: true, message: "Vui lòng nhập mật khẩu." }]}
+          )}
+
+          <Form
+            form={form}
+            layout="vertical"
+            onFinish={handleSubmit}
+            requiredMark={false}
+            initialValues={{ rememberMe: true }}
+            className="login-page__form"
           >
-            <Input.Password
-              prefix={<LockOutlined />}
-              placeholder="Nhập mật khẩu"
-              onChange={clearError}
-              autoComplete="current-password"
-            />
-          </Form.Item>
-          <Form.Item name="rememberMe" valuePropName="checked">
-            <Checkbox>Ghi nhớ đăng nhập</Checkbox>
-          </Form.Item>
-          <Button type="primary" htmlType="submit" block loading={isSigningIn}>
-            Đăng nhập
-          </Button>
-        </Form>
-      </Card>
+            <Form.Item
+              label={<span className="login-page__label">Tài khoản / Email đăng nhập</span>}
+              name="email"
+              rules={[
+                { required: true, message: "Vui lòng nhập email đăng nhập." },
+                { type: "email", message: "Email không đúng định dạng." },
+              ]}
+            >
+              <Input
+                prefix={<MailOutlined className="login-page__input-icon" />}
+                placeholder="admin@stayhub.vn hoặc tài khoản chủ cơ sở"
+                onChange={clearError}
+                allowClear
+                autoComplete="email"
+                size="large"
+              />
+            </Form.Item>
+
+            <Form.Item
+              label={<span className="login-page__label">Mật khẩu</span>}
+              name="password"
+              rules={[{ required: true, message: "Vui lòng nhập mật khẩu." }]}
+            >
+              <Input.Password
+                prefix={<LockOutlined className="login-page__input-icon" />}
+                placeholder="Nhập mật khẩu"
+                onChange={clearError}
+                allowClear
+                autoComplete="current-password"
+                size="large"
+              />
+            </Form.Item>
+
+            <div className="login-page__options-row">
+              <Form.Item name="rememberMe" valuePropName="checked" noStyle>
+                <Checkbox className="login-page__remember">Ghi nhớ đăng nhập</Checkbox>
+              </Form.Item>
+              <a
+                href="#forgot-password"
+                className="login-page__forgot-link"
+                onClick={(e) => {
+                  e.preventDefault();
+                  message.info("Vui lòng liên hệ ban quản trị để được cấp lại mật khẩu.");
+                }}
+              >
+                Quên mật khẩu?
+              </a>
+            </div>
+
+            <Button
+              type="primary"
+              htmlType="submit"
+              block
+              size="large"
+              loading={isSigningIn}
+              className="login-page__submit-btn"
+            >
+              Đăng nhập hệ thống
+            </Button>
+
+            <div className="login-page__role-notice">
+              <CheckCircleFilled className="login-page__role-icon" />
+              <span>Tự động nhận diện quyền Quản trị viên (Admin) hoặc Chủ cơ sở (Owner)</span>
+            </div>
+          </Form>
+
+          <footer className="login-page__footer">
+            <div className="login-page__security-badge">
+              <SafetyCertificateOutlined /> Bảo mật SSL 256-bit chuẩn Doanh nghiệp
+            </div>
+            <div className="login-page__status-pill">
+              <span className="login-page__status-dot" />
+              <span>Hệ thống vận hành ổn định (99.9%)</span>
+            </div>
+          </footer>
+        </Card>
+
+        <div className="login-page__bottom-bar">
+          <p>© 2026 StayHub Platform. Bảo lưu mọi quyền.</p>
+        </div>
+      </div>
     </main>
   );
 }

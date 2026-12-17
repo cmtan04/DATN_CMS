@@ -73,9 +73,9 @@ export const getCustomerColumns = (): ColumnsType<LocationRecord> => [
     key: "status",
     width: 130,
     align: "center",
-    render: (value: any) => (
-      <Tag color={statusColor[value as keyof typeof statusColor] || "default"}>
-        {statusLabel[value as keyof typeof statusLabel] || value}
+    render: (value: keyof typeof statusColor) => (
+      <Tag color={statusColor[value] || "default"}>
+        {statusLabel[value] || value}
       </Tag>
     ),
   },

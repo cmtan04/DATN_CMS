@@ -2,7 +2,7 @@ import type { ColumnsType } from "antd/es/table";
 import { Button, Space, Tag, Tooltip, Typography } from "antd";
 import { EyeOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
-import type { LocationRecord } from "@shared/types";
+import type { LocationRecord, RecordStatus } from "@shared/types";
 import { formatCurrency, statusColor, statusLabel } from "@shared/utils";
 
 export interface BookingActionHandlers {
@@ -68,9 +68,9 @@ export const getAdminBookingColumns = (
     key: "status",
     width: 140,
     align: "center",
-    render: (value: any) => (
-      <Tag color={statusColor[value as keyof typeof statusColor] || "default"}>
-        {statusLabel[value as keyof typeof statusLabel] || value}
+    render: (value: RecordStatus) => (
+      <Tag color={statusColor[value] || "default"}>
+        {statusLabel[value] || value}
       </Tag>
     ),
   },

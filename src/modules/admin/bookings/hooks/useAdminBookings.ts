@@ -37,7 +37,7 @@ export const useAdminBookings = () => {
   const status = (searchParams.get("status") as RecordStatus) || undefined;
 
   const filterValues = useMemo(() => {
-    const values: Record<string, any> = {};
+    const values: Record<string, string> = {};
     if (status) {
       values.status = status;
     }
@@ -76,7 +76,7 @@ export const useAdminBookings = () => {
   );
 
   const handleFilterChange = useCallback(
-    (key: string, value?: any) => {
+    (key: string, value?: string | number | null) => {
       updateQueryParams({
         [key]: value ?? undefined,
         page: 1,

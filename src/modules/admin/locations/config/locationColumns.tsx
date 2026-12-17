@@ -3,7 +3,7 @@ import {
   PauseCircleOutlined,
   PlayCircleOutlined,
 } from "@ant-design/icons";
-import type { LocationRecord } from "@shared/types";
+import type { LocationRecord, RecordStatus } from "@shared/types";
 import { formatCurrency, statusColor, statusLabel } from "@shared/utils";
 import { Button, Image, Space, Tag, Tooltip, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
@@ -66,18 +66,38 @@ export const getAdminLocationColumns = (
     ),
   },
   {
-    title: "Giá thuê / đêm",
+    title: "Giá thuê (Đêm / Giờ)",
     dataIndex: "amount",
     key: "price",
-    width: 140,
+    width: 170,
     align: "right",
     responsive: ["lg"],
-    render: (value?: number) =>
-      value ? (
-        <Typography.Text strong>{formatCurrency(value)}</Typography.Text>
-      ) : (
-        "-"
-      ),
+    render: (value: number | undefined, record) => {
+      const nightly = record.nightlyPrice ?? value;
+      const hourly = record.hourlyPrice;
+      if (!nightly && !hourly) return "-";
+      return (
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-end",
+            gap: 2,
+          }}
+        >
+          {nightly ? (
+            <Typography.Text strong>
+              {formatCurrency(nightly)} / đêm
+            </Typography.Text>
+          ) : null}
+          {hourly ? (
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              {formatCurrency(hourly)} / giờ
+            </Typography.Text>
+          ) : null}
+        </div>
+      );
+    },
   },
   {
     title: "Ngày tạo",
@@ -94,7 +114,7 @@ export const getAdminLocationColumns = (
     key: "status",
     width: 130,
     align: "center",
-    render: (value: any) => (
+    render: (value: RecordStatus) => (
       <Tag color={statusColor[value as keyof typeof statusColor] || "default"}>
         {statusLabel[value as keyof typeof statusLabel] || value}
       </Tag>

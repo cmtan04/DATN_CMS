@@ -44,7 +44,7 @@ export const useAdminLocations = () => {
     searchParams.get("search") || searchParams.get("keyword") || "";
 
   const filterValues = useMemo(() => {
-    const values: Record<string, any> = {};
+    const values: Record<string, string> = {};
     if (toolbarConfig.filters) {
       toolbarConfig.filters.forEach((f) => {
         const val = searchParams.get(f.key);
@@ -88,7 +88,7 @@ export const useAdminLocations = () => {
   );
 
   const handleFilterChange = useCallback(
-    (key: string, value?: any) => {
+    (key: string, value?: string | number | null) => {
       updateQueryParams({
         [key]: value ?? undefined,
         page: 1,

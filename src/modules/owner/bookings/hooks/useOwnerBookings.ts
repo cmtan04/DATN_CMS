@@ -4,6 +4,7 @@ import type { TablePaginationConfig } from "antd/es/table";
 import { App } from "antd";
 import { useQuery } from "@tanstack/react-query";
 import type {
+  BookingType,
   LocationRecord,
   ListRecordsParams,
   PaginatedResponse,
@@ -36,14 +37,19 @@ export const useOwnerBookings = (ownerId?: string) => {
   const keyword =
     searchParams.get("search") || searchParams.get("keyword") || "";
   const status = (searchParams.get("status") as RecordStatus) || undefined;
+  const bookingType =
+    (searchParams.get("bookingType") as BookingType) || undefined;
 
   const filterValues = useMemo(() => {
-    const values: Record<string, any> = {};
+    const values: Record<string, string> = {};
     if (status) {
       values.status = status;
     }
+    if (bookingType) {
+      values.bookingType = bookingType;
+    }
     return values;
-  }, [status]);
+  }, [status, bookingType]);
 
   const updateQueryParams = useCallback(
     (updates: Record<string, string | number | undefined | null>) => {
@@ -77,7 +83,7 @@ export const useOwnerBookings = (ownerId?: string) => {
   );
 
   const handleFilterChange = useCallback(
-    (key: string, value?: any) => {
+    (key: string, value?: string | number | null) => {
       updateQueryParams({
         [key]: value ?? undefined,
         page: 1,
@@ -118,9 +124,10 @@ export const useOwnerBookings = (ownerId?: string) => {
       sortOrder,
       search: keyword || undefined,
       status,
+      bookingType,
       locationTypeId: "",
     }),
-    [ownerId, page, limit, sortBy, sortOrder, keyword, status],
+    [ownerId, page, limit, sortBy, sortOrder, keyword, status, bookingType],
   );
 
   const bookingsQuery = useQuery<PaginatedResponse<LocationRecord>>({

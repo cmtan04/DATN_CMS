@@ -9,6 +9,7 @@ import type {
   CreateLocationRequest,
   GetLocations,
   LocationListItem,
+  UpdateLocationPayload,
 } from "../types";
 import { locationsApi } from "../api";
 import { locationQueryKeys } from "./queryKeys";
@@ -42,6 +43,13 @@ export const mapLocationToRecord = (
   owner: "Chủ địa điểm",
   status: "active" as const,
   amount: location.price,
+  description: location.description,
+  priceUnit: location.priceUnit,
+  area: location.area,
+  hourlyPrice: location.hourlyPrice,
+  nightlyPrice: location.nightlyPrice,
+  minHours: location.minHours,
+  bufferMinutes: location.bufferMinutes,
   date: location.createdAt,
   thumbnailUrl: resolveMediaUrl(location.thumbnailMedia?.url),
   statusReadonly: true,
@@ -111,6 +119,32 @@ export const useCreateLocation = () => {
     onError: () => {
       message.error(
         "Không tạo được địa điểm. Vui lòng kiểm tra thông tin và thử lại.",
+      );
+    },
+  });
+};
+
+export const useUpdateLocation = () => {
+  const queryClient = useQueryClient();
+  const { message } = App.useApp();
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string | number;
+      payload: UpdateLocationPayload;
+    }) => locationsApi.updateLocation(id, payload),
+    onSuccess: async () => {
+      message.success("Đã cập nhật thông tin địa điểm.");
+      await queryClient.invalidateQueries({
+        queryKey: locationQueryKeys.all,
+      });
+    },
+    onError: () => {
+      message.error(
+        "Không thể cập nhật địa điểm. Vui lòng kiểm tra thông tin và thử lại.",
       );
     },
   });

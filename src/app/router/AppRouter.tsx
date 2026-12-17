@@ -30,6 +30,7 @@ import {
   OwnerBookingsPage,
   OwnerReportsPage,
 } from "@modules/owner";
+import { AdminReviewsPage, OwnerReviewsPage } from "@modules/reviews";
 import ProtectedRoute from "./ProtectedRoute";
 
 function PublicOnlyRoute({ children }: { children: React.JSX.Element }) {
@@ -99,6 +100,7 @@ export function AppRouter() {
               />
               <Route path="users" element={<AdminUsersPage />} />
               <Route path="bookings" element={<AdminBookingsPage />} />
+              <Route path="reviews" element={<AdminReviewsPage />} />
               <Route path="reports" element={<AdminReportsPage />} />
             </Route>
           </Route>
@@ -116,6 +118,7 @@ export function AppRouter() {
               <Route path="calendar" element={<OwnerCalendarPage />} />
               <Route path="customers" element={<OwnerCustomersPage />} />
               <Route path="bookings" element={<OwnerBookingsPage />} />
+              <Route path="reviews" element={<OwnerReviewsPage />} />
               <Route path="reports" element={<OwnerReportsPage />} />
             </Route>
           </Route>

@@ -2,14 +2,16 @@ import { Input, Select } from "antd";
 import type { SectionToolbarConfig, SortOrder } from "@shared/types";
 import "./styles.scss";
 
+export type ToolbarFilterValue = string | number | null | undefined;
+
 export interface DataToolbarProps {
   config: SectionToolbarConfig;
   keyword?: string;
-  filterValues?: Record<string, any>;
+  filterValues?: Record<string, ToolbarFilterValue>;
   sortBy?: string;
   sortOrder?: SortOrder;
   onSearchChange: (value: string) => void;
-  onFilterChange: (key: string, value?: any) => void;
+  onFilterChange: (key: string, value?: ToolbarFilterValue) => void;
   onSortChange: (sortBy: string, sortOrder: SortOrder) => void;
   className?: string;
 }

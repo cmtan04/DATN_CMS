@@ -44,6 +44,10 @@ export interface LocationListItem {
   description?: string | null;
   price: number;
   priceUnit: string;
+  hourlyPrice?: number | null;
+  nightlyPrice?: number | null;
+  minHours?: number;
+  bufferMinutes?: number;
   area: number;
   averageRating: number;
   createdAt: string;

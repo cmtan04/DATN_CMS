@@ -12,7 +12,7 @@ import type {
 import { formatCurrency, statusLabel } from "../../utils";
 import { accounts, records } from "./fixtures";
 
-const storageKey = "cms-datn-records-v2";
+const storageKey = "cms-datn-records-v3";
 
 type RecordStore = Record<CmsSection, LocationRecord[]>;
 
@@ -365,6 +365,11 @@ export const cmsMockService = {
     return store[params.section]
       .filter((item) => canSeeRecord(item, params.role, params.ownerId))
       .filter((item) => !params.status || item.status === params.status)
+      .filter(
+        (item) =>
+          !params.bookingType ||
+          (item.bookingType ?? "NIGHTLY") === params.bookingType,
+      )
       .filter((item) => {
         if (!keyword) {
           return true;

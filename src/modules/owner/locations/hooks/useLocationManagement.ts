@@ -14,6 +14,8 @@ import {
 export const useLocationManagement = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [editingRecord, setEditingRecord] = useState<LocationRecord | null>(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState<LocationRecord | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const { message } = App.useApp();
@@ -45,7 +47,7 @@ export const useLocationManagement = () => {
     searchParams.get("search") || searchParams.get("keyword") || "";
 
   const filterValues = useMemo(() => {
-    const values: Record<string, any> = {};
+    const values: Record<string, string> = {};
     if (toolbarConfig.filters) {
       toolbarConfig.filters.forEach((f) => {
         const val = searchParams.get(f.key);
@@ -89,7 +91,7 @@ export const useLocationManagement = () => {
   );
 
   const handleFilterChange = useCallback(
-    (key: string, value?: any) => {
+    (key: string, value?: string | number | null) => {
       updateQueryParams({
         [key]: value ?? undefined,
         page: 1,
@@ -178,18 +180,34 @@ export const useLocationManagement = () => {
     [message, updateStatus],
   );
 
+  const handleOpenEdit = useCallback((record: LocationRecord) => {
+    setEditingRecord(record);
+    setIsEditModalOpen(true);
+  }, []);
+
+  const handleCloseEdit = useCallback(() => {
+    setIsEditModalOpen(false);
+    setEditingRecord(null);
+  }, []);
+
   const columns = useMemo(() => {
     const isUpdating = (id: string) =>
       updateStatus.isPending && updateStatus.variables?.recordId === id;
 
     return getLocationColumns({
       onView: handleOpenDetail,
-      onEdit: (rec) => message.info(`Chỉnh sửa địa điểm: ${rec.title}`),
+      onEdit: handleOpenEdit,
       onToggleStatus: handleToggleStatus,
       onDelete: handleDeleteRecord,
       isUpdating,
     });
-  }, [handleDeleteRecord, handleOpenDetail, handleToggleStatus, message, updateStatus]);
+  }, [
+    handleDeleteRecord,
+    handleOpenDetail,
+    handleOpenEdit,
+    handleToggleStatus,
+    updateStatus,
+  ]);
 
   return {
     toolbarConfig,
@@ -208,6 +226,9 @@ export const useLocationManagement = () => {
     isCreateModalOpen,
     openCreateModal: () => setIsCreateModalOpen(true),
     closeCreateModal: () => setIsCreateModalOpen(false),
+    editingRecord,
+    isEditModalOpen,
+    handleCloseEdit,
     selectedRecord,
     isDetailOpen,
     handleOpenDetail,

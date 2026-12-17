@@ -2,6 +2,7 @@ export type {
   Account,
   AuthUser,
   BasePaginationParams,
+  BookingType,
   LocationRecord,
   CmsSection,
   DashboardData,

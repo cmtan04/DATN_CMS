@@ -6,6 +6,7 @@ import type {
   LocationTypeResponse,
   LocationsResponse,
   ServiceCatalogItem,
+  UpdateLocationPayload,
 } from "../types";
 import { LOCATION_ENDPOINTS } from "./location.endpoint";
 
@@ -68,6 +69,18 @@ export const locationsApi = {
   ): Promise<LocationsResponse> {
     const { data } = await axiosClient.post<LocationsResponse>(
       LOCATION_ENDPOINTS.CREATE_LOCATION,
+      payload,
+    );
+
+    return data;
+  },
+
+  async updateLocation(
+    id: string | number,
+    payload: UpdateLocationPayload,
+  ): Promise<unknown> {
+    const { data } = await axiosClient.patch(
+      LOCATION_ENDPOINTS.UPDATE_LOCATION(id),
       payload,
     );
 

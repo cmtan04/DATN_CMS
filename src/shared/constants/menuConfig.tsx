@@ -5,6 +5,7 @@ import {
   CalendarOutlined,
   DashboardOutlined,
   HomeOutlined,
+  StarOutlined,
   TeamOutlined,
   UserOutlined,
 } from "@ant-design/icons";
@@ -25,6 +26,7 @@ export const roleMenuItems: Record<UserRole, RoleMenuItem[]> = {
     { key: "locations", icon: <HomeOutlined />, label: "Quản lý địa điểm" },
     { key: "users", icon: <UserOutlined />, label: "Quản lý người dùng" },
     { key: "bookings", icon: <BookOutlined />, label: "Quản lý đặt phòng" },
+    { key: "reviews", icon: <StarOutlined />, label: "Kiểm duyệt đánh giá" },
     { key: "reports", icon: <BarChartOutlined />, label: "Xem báo cáo" },
   ],
   owner: [
@@ -37,6 +39,7 @@ export const roleMenuItems: Record<UserRole, RoleMenuItem[]> = {
     },
     { key: "customers", icon: <TeamOutlined />, label: "Quản lý khách hàng" },
     { key: "bookings", icon: <BookOutlined />, label: "Quản lý đặt phòng" },
+    { key: "reviews", icon: <StarOutlined />, label: "Quản lý đánh giá" },
     { key: "reports", icon: <BarChartOutlined />, label: "Xem báo cáo" },
   ],
 };
