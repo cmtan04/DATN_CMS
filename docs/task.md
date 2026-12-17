@@ -1,10 +1,9 @@
 # Session Handoff Task Checklist — `cms-datn`
 
-- **Updated**: `2026-12-16`
-- **Branch**: `chore/speckit-constitution-gap-analysis`
-- **HEAD Commit**: `3708bde`
-- **Working Tree Note**: Contains pre-existing uncommitted work across auth/owner/admin/reviews modules plus untracked `docs/usecase-audit.md`, `e2e/`, `playwright.config.ts` — inspect `git status` before creating a feature branch (`001-uc01-account-management` or per `speckit_flow_routing.md`).
-- **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/cms-datn/docs/usecase-audit.md) (`2 PASS / 13 PARTIAL / 6 MISMATCH / 11 MISSING / 14 N/A`; 32 CMS-applicable)
+- **Updated**: `2026-12-17`
+- **Branch**: `001-uc01-account-management`
+- **HEAD Note**: WIP checkpoint committed at `b5049a8` on `chore/speckit-constitution-gap-analysis`; UC-01 implemented & verified on `001-uc01-account-management` (local only — NOT pushed to remote).
+- **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/cms-datn/docs/usecase-audit.md) (`8 PASS / 11 PARTIAL / 6 MISMATCH / 7 MISSING / 14 N/A`; 32 CMS-applicable)
 - **Gap Doc**: [gap-analysis.md](file:///d:/DATN/CODE/cms-datn/docs/gap-analysis.md)
 - **Constitution**: [constitution.md](file:///d:/DATN/CODE/cms-datn/.specify/memory/constitution.md) (`v1.0.0`)
 
@@ -17,8 +16,8 @@
 ## Roadmap & Task Checklist (`cms-datn`)
 
 - [x] Bootstrap Spec Kit, `constitution.md` (`v1.0.0`), `docs/gap-analysis.md`, `docs/usecase-audit.md`
-- [ ] **NEXT -> UC-01 (`UC-01.1`–`UC-01.5`, `UC-01.7`; `UC-01.6` N/A)** (`PARTIAL`: `1.1`, `1.2`; `MISSING`: `1.3`, `1.4`, `1.5`, `1.7`) — Run `speckit-flow-full` + unit tests + Playwright E2E
-- [ ] **UC-02 (`UC-02.1`–`UC-02.3`; `2.4` N/A)** (`2.1` code works -> needs unit + E2E; `PARTIAL`: `2.2`, `2.3`)
+- [x] **UC-01 (`UC-01.1`–`UC-01.5`, `UC-01.7`; `UC-01.6` N/A) — Quản lý tài khoản cá nhân** -> `[PASS]` (`001-uc01-account-management`; `npm run lint` `0`, `npm run build` `0`, `npm test` `6/6` suites / `22/22` tests, `npm run test:e2e` `6/6` specs, Independent Spec Reviewer `0` blockers)
+- [ ] **NEXT -> UC-02 (`UC-02.1`–`UC-02.3`; `2.4` N/A)** (`2.1` code works -> needs unit + E2E; `PARTIAL`: `2.2`, `2.3`)
 - [ ] **UC-05 (`UC-05.2`, `UC-05.3`; `5.1` N/A)** (`MISSING`: `5.2` QR scanner check-in, `5.3` check-out)
 - [ ] **UC-06 (`UC-06.2`–`UC-06.4`; `6.1` N/A)** (`PARTIAL`: `6.2`; `MISSING`: `6.3`; `6.4` code works -> needs unit + E2E)
 - [ ] **UC-07 (`UC-07.1`–`UC-07.7`)** (`PARTIAL`: `7.1`–`7.4`, `7.6`; `MISMATCH`: `7.5`, `7.7`)

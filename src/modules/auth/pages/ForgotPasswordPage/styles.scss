@@ -1,0 +1,58 @@
+.auth-subpage {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+  background: linear-gradient(135deg, #0b1220 0%, #152238 100%);
+
+  &__card {
+    width: 100%;
+    max-width: 520px;
+    border-radius: 12px !important;
+    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.4) !important;
+  }
+
+  &__header {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  &__title.ant-typography {
+    margin: 0 !important;
+    color: #0f172a !important;
+  }
+
+  &__subtitle.ant-typography {
+    margin: 6px 0 0 !important;
+    color: #64748b !important;
+  }
+
+  &__steps {
+    margin-bottom: 24px;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  &__footer-link {
+    margin-top: 16px;
+    text-align: center;
+
+    a {
+      color: #0f172a;
+      font-weight: 500;
+      text-decoration: none;
+
+      &:hover {
+        color: #2563eb;
+        text-decoration: underline;
+      }
+    }
+  }
+}

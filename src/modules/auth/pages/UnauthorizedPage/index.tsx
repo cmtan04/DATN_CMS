@@ -1,16 +1,16 @@
-import { Button, Result } from 'antd'
-import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../../hooks'
-import './styles.scss'
+import { Button, Result } from "antd";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../hooks";
+import "./styles.scss";
 
 export function UnauthorizedPage() {
-  const navigate = useNavigate()
-  const { signOut } = useAuth()
+  const navigate = useNavigate();
+  const { signOut } = useAuth();
 
-  const handleRelogin = () => {
-    signOut()
-    navigate('/login', { replace: true })
-  }
+  const handleRelogin = async () => {
+    await signOut();
+    navigate("/login", { replace: true });
+  };
 
   return (
     <div className="unauthorized-page">
@@ -19,11 +19,11 @@ export function UnauthorizedPage() {
         title="Không có quyền truy cập"
         subTitle="Tài khoản hiện tại không được phép truy cập khu vực này."
         extra={
-          <Button type="primary" onClick={handleRelogin}>
+          <Button type="primary" onClick={() => void handleRelogin()}>
             Đăng nhập lại
           </Button>
         }
       />
     </div>
-  )
+  );
 }
