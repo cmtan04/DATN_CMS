@@ -1,16 +1,30 @@
-import { useCallback, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { authApi } from "@modules/auth/api/auth.api";
 import { getAuthErrorMessage } from "@modules/auth/api/auth.errors";
 import {
   clearAuthToken,
+  getAccessToken,
+  getRefreshToken,
   persistAuthToken,
 } from "@modules/auth/api/auth.storage";
+import { getUserRoleName } from "@modules/auth/utils/role";
 import type { AuthResponse, LoginRequest, User } from "@modules/auth/types";
-import type { ReactNode } from "react";
+import {
+  setSessionExpiredHandler,
+  setTokenRefreshedHandler,
+} from "@shared/services";
 import { AuthContext } from "../context/authContext";
 
 const CURRENT_USER_QUERY_KEY = ["auth", "current-user"] as const;
+const CMS_ACCESS_DENIED_MESSAGE =
+  "Tài khoản không có quyền truy cập vào StayHub Web CMS.";
 
 interface AuthProviderProps {
   children: ReactNode;
@@ -19,9 +33,39 @@ interface AuthProviderProps {
 export const AuthProvider = ({ children }: AuthProviderProps) => {
   const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
-  const [hasToken, setHasToken] = useState(() => authApi.hasAccessToken());
+  const [accessToken, setAccessToken] = useState<string | null>(() =>
+    getAccessToken(),
+  );
   const [authError, setAuthError] = useState("");
   const [isSigningIn, setIsSigningIn] = useState(false);
+
+  const resetLocalSession = useCallback(
+    (clearCache = true) => {
+      clearAuthToken();
+      setAccessToken(null);
+      setUser(null);
+      if (clearCache) {
+        queryClient.clear();
+      } else {
+        queryClient.removeQueries({ queryKey: CURRENT_USER_QUERY_KEY });
+      }
+    },
+    [queryClient],
+  );
+
+  useEffect(() => {
+    setSessionExpiredHandler(() => {
+      resetLocalSession(true);
+    });
+    setTokenRefreshedHandler((newToken) => {
+      setAccessToken(newToken);
+    });
+
+    return () => {
+      setSessionExpiredHandler(null);
+      setTokenRefreshedHandler(null);
+    };
+  }, [resetLocalSession]);
 
   // Bootstrap user từ access token đã lưu khi F5 / mở app.
   const currentUserQuery = useQuery({
@@ -29,16 +73,17 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     queryFn: async () => {
       try {
         const userData = await authApi.getCurrentUser();
+        if (!getUserRoleName(userData.userRole)) {
+          throw new Error(CMS_ACCESS_DENIED_MESSAGE);
+        }
         setUser(userData);
         return userData;
       } catch (error) {
-        clearAuthToken();
-        setHasToken(false);
-        setUser(null);
+        resetLocalSession(false);
         throw error;
       }
     },
-    enabled: hasToken && !user,
+    enabled: Boolean(accessToken) && !user,
     retry: false,
     staleTime: 5 * 60 * 1000,
     refetchOnMount: false,
@@ -47,7 +92,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
   const currentUser = user ?? currentUserQuery.data ?? null;
   const isBootstrapping =
-    hasToken &&
+    Boolean(accessToken) &&
     !currentUser &&
     (currentUserQuery.isFetching || currentUserQuery.isPending);
 
@@ -61,21 +106,21 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       setAuthError("");
 
       try {
-        // 1. Gửi request sign-in nhận accessToken, refreshToken
         const response = await authApi.signIn(values);
-
-        // 2. Lưu token vào localStorage
         persistAuthToken(response);
 
-        // 3. Fetch user qua queryClient: tự động cache và tránh gọi trùng lặp
         const userProfile = await queryClient.fetchQuery({
           queryKey: CURRENT_USER_QUERY_KEY,
           queryFn: authApi.getCurrentUser,
           staleTime: 5 * 60 * 1000,
         });
 
+        if (!getUserRoleName(userProfile.userRole)) {
+          throw new Error(CMS_ACCESS_DENIED_MESSAGE);
+        }
+
         setUser(userProfile);
-        setHasToken(true);
+        setAccessToken(response.accessToken ?? getAccessToken());
 
         return {
           ...response,
@@ -83,29 +128,33 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         };
       } catch (error) {
         const errorMsg = getAuthErrorMessage(error);
+        resetLocalSession(false);
         setAuthError(errorMsg);
-        clearAuthToken();
-        setHasToken(false);
-        setUser(null);
         throw error;
       } finally {
         setIsSigningIn(false);
       }
     },
-    [queryClient],
+    [queryClient, resetLocalSession],
   );
 
-  const signOut = useCallback(() => {
-    clearAuthToken();
-    setHasToken(false);
-    setUser(null);
-    setAuthError("");
-    queryClient.removeQueries({ queryKey: CURRENT_USER_QUERY_KEY });
-  }, [queryClient]);
+  const signOut = useCallback(async (): Promise<void> => {
+    const refreshToken = getRefreshToken();
+
+    try {
+      await authApi.logout(refreshToken);
+    } catch {
+      // Always clean up local session and query cache even if server revocation fails
+    } finally {
+      resetLocalSession(true);
+      setAuthError("");
+    }
+  }, [resetLocalSession]);
 
   const contextValue = useMemo(
     () => ({
       user: currentUser,
+      accessToken,
       isAuthenticated: Boolean(currentUser),
       isBootstrapping,
       isSigningIn,
@@ -116,6 +165,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       clearError,
     }),
     [
+      accessToken,
       authError,
       clearError,
       currentUser,

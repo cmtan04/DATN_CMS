@@ -18,6 +18,7 @@ import {
   useMarkNotificationRead,
 } from "@modules/notifications";
 import type { NotificationItem } from "@shared/types";
+import { getUserAvatarUrl, getUserDisplayName } from "../../utils";
 
 const { Header: AntHeader } = Layout;
 
@@ -35,11 +36,11 @@ export function Header() {
 
   const handleLogout = () => {
     modal.confirm({
-      title: "Dang xuat khoi CMS?",
-      okText: "Dang xuat",
-      cancelText: "Huy",
-      onOk: () => {
-        signOut();
+      title: "Đăng xuất khỏi CMS?",
+      okText: "Đăng xuất",
+      cancelText: "Hủy",
+      onOk: async () => {
+        await signOut();
         navigate("/login", { replace: true });
       },
     });
@@ -73,7 +74,7 @@ export function Header() {
               <List.Item.Meta
                 title={item.title}
                 description={
-                  <Space direction="vertical" size={2}>
+                  <Space orientation="vertical" size={2}>
                     <Typography.Text>{item.message}</Typography.Text>
                     <Typography.Text type="secondary">
                       {new Date(item.createdAt).toLocaleString("vi-VN")}
@@ -87,7 +88,7 @@ export function Header() {
       ) : (
         <Empty
           image={Empty.PRESENTED_IMAGE_SIMPLE}
-          description="Chua co thong bao."
+          description="Chưa có thông báo."
         />
       )}
     </div>
@@ -98,7 +99,7 @@ export function Header() {
       <Space className="cms-header__account">
         <Popover
           content={notificationContent}
-          title="Thong bao"
+          title="Thông báo"
           trigger="click"
           placement="bottomRight"
         >
@@ -109,18 +110,18 @@ export function Header() {
                 <BellOutlined />
               </Badge>
             }
-            aria-label="Thong bao"
+            aria-label="Thông báo"
           />
         </Popover>
-        <Avatar icon={<UserOutlined />} />
+        <Avatar src={getUserAvatarUrl(user)} icon={<UserOutlined />} />
         <div className="cms-header__profile">
           <Typography.Text strong>
-            {user?.fullName ?? (role === "admin" ? "Admin" : "Chu phong")}
+            {getUserDisplayName(user, role === "admin" ? "Admin" : "Chủ phòng")}
           </Typography.Text>
           <Typography.Text type="secondary">{user?.email}</Typography.Text>
         </div>
         <Button icon={<LogoutOutlined />} onClick={handleLogout}>
-          Dang xuat
+          Đăng xuất
         </Button>
       </Space>
     </AntHeader>

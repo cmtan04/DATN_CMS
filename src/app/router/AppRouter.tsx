@@ -8,7 +8,9 @@ import {
 import { CmsLayout } from "@app/layouts";
 import { RouterFallback } from "./RouterFallback";
 import {
+  ForgotPasswordPage,
   LoginPage,
+  OwnerRegisterPage,
   UnauthorizedPage,
   useAuth,
   getUserRoleDashboardPath,
@@ -82,6 +84,22 @@ export function AppRouter() {
             element={
               <PublicOnlyRoute>
                 <LoginPage />
+              </PublicOnlyRoute>
+            }
+          />
+          <Route
+            path="/forgot-password"
+            element={
+              <PublicOnlyRoute>
+                <ForgotPasswordPage />
+              </PublicOnlyRoute>
+            }
+          />
+          <Route
+            path="/register-owner"
+            element={
+              <PublicOnlyRoute>
+                <OwnerRegisterPage />
               </PublicOnlyRoute>
             }
           />

@@ -1,10 +1,9 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { App as AntdApp, ConfigProvider } from "antd";
 import type { ReactNode } from "react";
-import { AuthProvider, getAccessToken, useAuth } from "@modules/auth";
+import { AuthProvider, useAuth } from "@modules/auth";
 import { useNotificationStream } from "@modules/notifications";
 import { queryClient, appTheme } from "../config";
-
 
 interface AppProvidersProps {
   children: ReactNode;
@@ -24,10 +23,10 @@ export function AppProviders({ children }: AppProvidersProps) {
 }
 
 const NotificationStream = () => {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, accessToken } = useAuth();
 
   useNotificationStream({
-    accessToken: getAccessToken(),
+    accessToken,
     enabled: isAuthenticated,
     userId: user?.id,
   });

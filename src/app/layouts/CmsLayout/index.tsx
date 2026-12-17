@@ -1,19 +1,24 @@
-import { Layout } from 'antd'
-import { useState } from 'react'
-import { Navigate, Outlet } from 'react-router-dom'
-import { useAuth, getUserRoleName } from '@modules/auth'
-import { SideBar } from '@shared/components'
-import './styles.scss'
+import { Layout } from "antd";
+import { useState } from "react";
+import { Navigate, Outlet } from "react-router-dom";
+import {
+  AccountSettingsModal,
+  getUserRoleName,
+  useAuth,
+} from "@modules/auth";
+import { SideBar } from "@shared/components";
+import "./styles.scss";
 
-const { Content } = Layout
+const { Content } = Layout;
 
 export function CmsLayout() {
-  const [collapsed, setCollapsed] = useState(false)
-  const { user } = useAuth()
-  const role = getUserRoleName(user?.userRole)
+  const [collapsed, setCollapsed] = useState(false);
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const { user } = useAuth();
+  const role = getUserRoleName(user?.userRole);
 
   if (!role) {
-    return <Navigate to="/unauthorized" replace />
+    return <Navigate to="/unauthorized" replace />;
   }
 
   return (
@@ -21,12 +26,17 @@ export function CmsLayout() {
       <SideBar
         collapsed={collapsed}
         onToggleCollapse={() => setCollapsed((value) => !value)}
+        onOpenAccountSettings={() => setAccountModalOpen(true)}
       />
       <Layout>
         <Content className="cms-content">
           <Outlet />
         </Content>
       </Layout>
+      <AccountSettingsModal
+        open={accountModalOpen}
+        onClose={() => setAccountModalOpen(false)}
+      />
     </Layout>
-  )
+  );
 }

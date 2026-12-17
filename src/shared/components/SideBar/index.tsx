@@ -27,6 +27,7 @@ import {
   useNotifications,
 } from "@modules/notifications";
 import { roleMenuItems } from "../../constants/menuConfig";
+import { getUserAvatarUrl, getUserDisplayName } from "../../utils";
 import "./styles.scss";
 
 const { Sider } = Layout;
@@ -36,9 +37,14 @@ type MenuItem = Required<MenuProps>["items"][number];
 export interface SideBarProps {
   collapsed: boolean;
   onToggleCollapse: () => void;
+  onOpenAccountSettings?: () => void;
 }
 
-export function SideBar({ collapsed, onToggleCollapse }: SideBarProps) {
+export function SideBar({
+  collapsed,
+  onToggleCollapse,
+  onOpenAccountSettings,
+}: SideBarProps) {
   const { signOut, user } = useAuth();
   const role = getUserRoleName(user?.userRole);
   const navigate = useNavigate();
@@ -70,8 +76,8 @@ export function SideBar({ collapsed, onToggleCollapse }: SideBarProps) {
       title: "Đăng xuất khỏi CMS?",
       okText: "Đăng xuất",
       cancelText: "Hủy",
-      onOk: () => {
-        signOut();
+      onOk: async () => {
+        await signOut();
         navigate("/login", { replace: true });
       },
     });
@@ -115,7 +121,7 @@ export function SideBar({ collapsed, onToggleCollapse }: SideBarProps) {
               <List.Item.Meta
                 title={item.title}
                 description={
-                  <Space direction="vertical" size={2}>
+                  <Space orientation="vertical" size={2}>
                     <Typography.Text>{item.message}</Typography.Text>
                     <Typography.Text type="secondary">
                       {new Date(item.createdAt).toLocaleString("vi-VN")}
@@ -135,8 +141,11 @@ export function SideBar({ collapsed, onToggleCollapse }: SideBarProps) {
     </div>
   );
 
-  const userDisplayName =
-    user?.fullName ?? (role === "admin" ? "Admin" : "Chủ phòng");
+  const userDisplayName = getUserDisplayName(
+    user,
+    role === "admin" ? "Admin" : "Chủ phòng",
+  );
+  const userAvatarUrl = getUserAvatarUrl(user);
 
   return (
     <Sider
@@ -220,11 +229,19 @@ export function SideBar({ collapsed, onToggleCollapse }: SideBarProps) {
               title={`${userDisplayName} (${user?.email ?? ""})`}
               placement="right"
             >
-              <Avatar
-                size={36}
-                icon={<UserOutlined />}
-                className="cms-sidebar__footer-avatar"
-              />
+              <button
+                type="button"
+                className="cms-sidebar__user-trigger cms-sidebar__user-trigger--collapsed"
+                onClick={onOpenAccountSettings}
+                aria-label="Tài khoản cá nhân"
+              >
+                <Avatar
+                  size={36}
+                  src={userAvatarUrl}
+                  icon={<UserOutlined />}
+                  className="cms-sidebar__footer-avatar"
+                />
+              </button>
             </Tooltip>
 
             <Tooltip title="Đăng xuất" placement="right">
@@ -239,9 +256,15 @@ export function SideBar({ collapsed, onToggleCollapse }: SideBarProps) {
           </div>
         ) : (
           <div className="cms-sidebar__footer-expanded">
-            <div className="cms-sidebar__user-section">
+            <button
+              type="button"
+              className="cms-sidebar__user-section cms-sidebar__user-trigger"
+              onClick={onOpenAccountSettings}
+              aria-label="Tài khoản cá nhân"
+            >
               <Avatar
                 size={36}
+                src={userAvatarUrl}
                 icon={<UserOutlined />}
                 className="cms-sidebar__footer-avatar"
               />
@@ -262,7 +285,7 @@ export function SideBar({ collapsed, onToggleCollapse }: SideBarProps) {
                     (role === "admin" ? "Quản trị viên" : "Chủ phòng")}
                 </Typography.Text>
               </div>
-            </div>
+            </button>
 
             <div className="cms-sidebar__footer-actions">
               <Popover

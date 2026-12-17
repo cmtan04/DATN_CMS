@@ -1,0 +1,28 @@
+.account-settings-modal {
+  &__avatar-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+    padding: 12px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+  }
+
+  &__avatar {
+    flex-shrink: 0;
+    background: linear-gradient(135deg, #4f8cff 0%, #38bdf8 100%);
+  }
+
+  &__file-input {
+    display: none;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 8px;
+  }
+}

@@ -19,7 +19,7 @@ import {
   Input,
   Typography,
 } from "antd";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks";
 import type { LoginRequest } from "../../types";
 import {
@@ -47,14 +47,15 @@ export function LoginPage() {
 
   const handleSubmit = async (values: LoginRequest) => {
     try {
-      const response = await signIn(values);
+      const response = await signIn({
+        ...values,
+        email: values.email.trim(),
+      });
       const user = response.user;
       const userRole = user?.userRole;
       const roleName = getUserRoleName(userRole);
 
       if (!roleName) {
-        message.warning("Tài khoản của bạn không có quyền truy cập vào CMS.");
-        navigate("/unauthorized", { replace: true });
         return;
       }
 
@@ -69,7 +70,7 @@ export function LoginPage() {
       const redirectPath =
         requestedPath && isPathAllowedForUserRole(requestedPath, userRole)
           ? requestedPath
-          : (getUserRoleDashboardPath(userRole) ?? "/unauthorized");
+          : (getUserRoleDashboardPath(userRole) ?? "/login");
 
       navigate(redirectPath, { replace: true });
     } catch {
@@ -188,7 +189,7 @@ export function LoginPage() {
 
           {authError && (
             <Alert
-              message={authError}
+              title={authError}
               type="error"
               showIcon
               closable
@@ -208,6 +209,9 @@ export function LoginPage() {
             <Form.Item
               label={<span className="login-page__label">Tài khoản / Email đăng nhập</span>}
               name="email"
+              normalize={(value: string) =>
+                typeof value === "string" ? value.trim() : value
+              }
               rules={[
                 { required: true, message: "Vui lòng nhập email đăng nhập." },
                 { type: "email", message: "Email không đúng định dạng." },
@@ -242,16 +246,9 @@ export function LoginPage() {
               <Form.Item name="rememberMe" valuePropName="checked" noStyle>
                 <Checkbox className="login-page__remember">Ghi nhớ đăng nhập</Checkbox>
               </Form.Item>
-              <a
-                href="#forgot-password"
-                className="login-page__forgot-link"
-                onClick={(e) => {
-                  e.preventDefault();
-                  message.info("Vui lòng liên hệ ban quản trị để được cấp lại mật khẩu.");
-                }}
-              >
+              <Link to="/forgot-password" className="login-page__forgot-link">
                 Quên mật khẩu?
-              </a>
+              </Link>
             </div>
 
             <Button
@@ -264,6 +261,13 @@ export function LoginPage() {
             >
               Đăng nhập hệ thống
             </Button>
+
+            <div className="login-page__register-row">
+              <span>Chưa có tài khoản đối tác?</span>{" "}
+              <Link to="/register-owner" className="login-page__forgot-link">
+                Đăng ký trở thành Chủ cơ sở
+              </Link>
+            </div>
 
             <div className="login-page__role-notice">
               <CheckCircleFilled className="login-page__role-icon" />

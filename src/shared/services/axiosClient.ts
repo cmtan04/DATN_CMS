@@ -12,6 +12,19 @@ export const axiosClient = axios.create({
   },
 });
 
+let onSessionExpired: (() => void) | null = null;
+let onTokenRefreshed: ((accessToken: string) => void) | null = null;
+
+export const setSessionExpiredHandler = (handler: (() => void) | null) => {
+  onSessionExpired = handler;
+};
+
+export const setTokenRefreshedHandler = (
+  handler: ((accessToken: string) => void) | null,
+) => {
+  onTokenRefreshed = handler;
+};
+
 axiosClient.interceptors.request.use(
   (config) => {
     const accessToken = localStorage.getItem("accessToken");
@@ -44,6 +57,14 @@ const processQueue = (error: unknown, token: string | null = null) => {
   failedQueue = [];
 };
 
+const isSkippedAuthEndpoint = (url: string): boolean =>
+  url.includes("/auth/sign-in") ||
+  url.includes("/auth/refresh-token") ||
+  url.includes("/auth/logout") ||
+  url.includes("/auth/reset-password") ||
+  url.includes("/auth/owner-register") ||
+  url.includes("/otp/");
+
 axiosClient.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -52,9 +73,7 @@ axiosClient.interceptors.response.use(
     };
 
     const requestUrl = originalRequest?.url || "";
-    const isAuthEndpoint =
-      requestUrl.includes("/auth/sign-in") ||
-      requestUrl.includes("/auth/refresh-token");
+    const isAuthEndpoint = isSkippedAuthEndpoint(requestUrl);
 
     if (
       error.response?.status === 401 &&
@@ -67,10 +86,12 @@ axiosClient.interceptors.response.use(
       if (!refreshToken) {
         localStorage.removeItem("accessToken");
         localStorage.removeItem("refreshToken");
+        onSessionExpired?.();
         return Promise.reject(error);
       }
 
       if (isRefreshing) {
+        originalRequest._retry = true;
         return new Promise<string>((resolve, reject) => {
           failedQueue.push({ resolve, reject });
         })
@@ -104,6 +125,7 @@ axiosClient.interceptors.response.use(
         if (res.data.refreshToken) {
           localStorage.setItem("refreshToken", res.data.refreshToken);
         }
+        onTokenRefreshed?.(newAccessToken);
 
         processQueue(null, newAccessToken);
 
@@ -113,6 +135,7 @@ axiosClient.interceptors.response.use(
         processQueue(refreshError, null);
         localStorage.removeItem("accessToken");
         localStorage.removeItem("refreshToken");
+        onSessionExpired?.();
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;

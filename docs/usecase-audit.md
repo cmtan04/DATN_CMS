@@ -1,7 +1,7 @@
 # Use-Case-by-Use-Case Audit — Web CMS (`cms-datn`)
 
 - **Repository**: `CODE/cms-datn`
-- **Audit Date**: `2026-12-16`
+- **Audit Date**: `2026-12-17`
 - **Reference Specs**:
   - `Báo cáo/Tuần 4/Tuan_04_Phan_tich_yeu_cau_SRS.md` (§4, `UC-01.1`–`UC-10.4`)
   - `Báo cáo/Tuần 5/Tuan_05_Thiet_ke_he_thong.md` (§2.1, §3.4, §5.2, §6.2)
@@ -11,10 +11,10 @@
 
 | Status | Count | Use Cases |
 | :--- | :---: | :--- |
-| **`PASS`** | **2** | `UC-02.1`, `UC-06.4` |
-| **`PARTIAL`** | **13** | `UC-01.1`, `UC-01.2`, `UC-02.2`, `UC-02.3`, `UC-06.2`, `UC-07.1`, `UC-07.2`, `UC-07.3`, `UC-07.4`, `UC-07.6`, `UC-09.3`, `UC-09.4`, `UC-10.3` |
+| **`PASS`** | **8** | `UC-01.1`, `UC-01.2`, `UC-01.3`, `UC-01.4`, `UC-01.5`, `UC-01.7`, `UC-02.1`, `UC-06.4` |
+| **`PARTIAL`** | **11** | `UC-02.2`, `UC-02.3`, `UC-06.2`, `UC-07.1`, `UC-07.2`, `UC-07.3`, `UC-07.4`, `UC-07.6`, `UC-09.3`, `UC-09.4`, `UC-10.3` |
 | **`MISMATCH`** | **6** | `UC-07.5`, `UC-07.7`, `UC-08.1`, `UC-08.2`, `UC-09.1`, `UC-10.1` |
-| **`MISSING`** | **11** | `UC-01.3`, `UC-01.4`, `UC-01.5`, `UC-01.7`, `UC-05.2`, `UC-05.3`, `UC-06.3`, `UC-08.3`, `UC-09.2`, `UC-10.2`, `UC-10.4` |
+| **`MISSING`** | **7** | `UC-05.2`, `UC-05.3`, `UC-06.3`, `UC-08.3`, `UC-09.2`, `UC-10.2`, `UC-10.4` |
 | **`N/A`** | **14** | `UC-01.6`, `UC-02.4`, `UC-03.1`–`UC-03.5`, `UC-04.1`–`UC-04.5`, `UC-05.1`, `UC-06.1` |
 | **Total** | **46** | `UC-01.1` – `UC-10.4` (32 CMS-applicable) |
 
@@ -22,48 +22,53 @@
 
 ## UC-01: Quản lý tài khoản cá nhân
 
+- **Branch Verified**: `001-uc01-account-management`
+- **Verification Evidence**: `npm run lint` (`0` errors), `npm run build` (`tsc -b && vite build`, `0` errors), `npm test` (`6/6` Vitest suites, `22/22` tests passed), `npm run test:e2e -- e2e/uc01-account.spec.ts e2e/smoke.spec.ts` (`6/6` Playwright E2E specs passed), Independent Spec Reviewer (`0` blockers).
+
 ### `UC-01.1`: Đăng nhập
-- **Status**: `[PARTIAL]`
-- **Main Flow**:
-  - **Works**: `LoginPage`, `AuthProvider.signIn` (`POST /auth/sign-in`), `GET /users/me`, `ProtectedRoute` isolating `/admin/*` vs `/owner/*`, and `axiosClient` 401 refresh (`POST /auth/refresh-token`).
-  - **Fails**: `LoginRequest` omits `aud: "cms"` scope; `LoginPage:55-59` redirects Customer accounts to `/unauthorized` without purging tokens from `localStorage`.
-- **Alt/Exception Flows**: `2a`, `3a`: **PASS**; `5a` (refresh failure reset/redirect): **FAIL** (`axiosClient.ts` does not reset `AuthProvider` state or redirect to `/login`).
-- **Gap Ref**: `CMS-01`, `CMS-19`
+- **Status**: `[PASS]`
+- **Main Flow**: `LoginPage`, `AuthProvider.signIn` (`POST /auth/sign-in` always injecting `audience: "cms"`), normalized `GET /users/me`, `ProtectedRoute` isolating `/admin/*` vs `/owner/*`, and `axiosClient` single-flight 401 refresh (`POST /auth/refresh-token`) + reactive `accessToken` for `NotificationStream`. Non-CMS roles (`Customer`) are rejected on `/login` with immediate `clearAuthToken()`.
+- **Alt/Exception Flows**: `2a`, `3a`, `5a` (refresh expiry clears tokens, `queryClient.clear()`, closes SSE, redirects `/login`) — **PASS**.
+- **Test Evidence**: `src/modules/auth/providers/AuthProvider.test.tsx`, `src/modules/auth/pages/LoginPage/LoginPage.test.tsx`, `e2e/uc01-account.spec.ts`.
+- **Gap Ref**: Resolved (`CMS-01`, `CMS-19`).
 
 ### `UC-01.2`: Đăng xuất
-- **Status**: `[PARTIAL]`
-- **Main Flow**:
-  - **Works**: `SideBar.handleLogout` confirms and clears local tokens/user state, redirecting to `/login`.
-  - **Fails**: `AuthProvider.signOut` never calls `POST /auth/logout` to blacklist `jti`, and does not run `queryClient.clear()`.
-- **Alt/Exception Flows**: `3a`: **PASS**; `4a` (server revocation): **FAIL**.
-- **Gap Ref**: `CMS-01`
+- **Status**: `[PASS]`
+- **Main Flow**: `AuthProvider.signOut` awaits `POST /auth/logout` (`{ refreshToken }` + Bearer token) and runs guaranteed `finally` cleanup (`clearAuthToken()`, `setAccessToken(null)`, `setUser(null)`, `queryClient.clear()`, SSE teardown) from `SideBar`, `Header`, and `UnauthorizedPage`, then navigates to `/login`.
+- **Alt/Exception Flows**: `3a` (resilient cleanup on expired/401 logout), `4a` — **PASS**.
+- **Test Evidence**: `src/modules/auth/providers/AuthProvider.test.tsx`, `e2e/uc01-account.spec.ts`.
+- **Gap Ref**: Resolved (`CMS-01`).
 
 ### `UC-01.3`: Đổi mật khẩu
-- **Status**: `[MISSING]`
-- **Main Flow**: No change-password screen/modal or `POST /users/me/change-password` call exists.
-- **Alt/Exception Flows**: `3a`, `4a` — **MISSING**.
-- **Gap Ref**: `CMS-12`
+- **Status**: `[PASS]`
+- **Main Flow**: `AccountSettingsModal` ("Đổi mật khẩu" tab) validates `PASSWORD_REGEX` (`6..255`, >= 1 letter & >= 1 digit) + `confirmPassword` match, calls `POST /users/me/change-password`, resets form on `200`, and displays backend error `Alert` on `400`.
+- **Alt/Exception Flows**: `3a`, `4a` — **PASS**.
+- **Test Evidence**: `src/modules/auth/components/AccountSettingsModal/AccountSettingsModal.test.tsx`, `e2e/uc01-account.spec.ts`.
+- **Gap Ref**: Resolved (`CMS-12`).
 
 ### `UC-01.4`: Cập nhật hồ sơ cá nhân
-- **Status**: `[MISSING]`
-- **Main Flow**: `SideBar` only displays user info read-only; no profile edit modal/page or `PATCH /users/me` call exists.
-- **Alt/Exception Flows**: `3a`, `3b` — **MISSING**.
-- **Gap Ref**: `CMS-12`
+- **Status**: `[PASS]`
+- **Main Flow**: `CmsLayout` mounts `AccountSettingsModal` triggered from both expanded and collapsed `SideBar` states; prefills `User.profile` (`fullName`, `phoneNumber`, `avatarUrl`, read-only email, zero `bio`), uploads avatars via `POST /upload/signature` + Cloudinary (`uploadImageWithSignature`), guards no-op submits (`"Không có thông tin nào thay đổi."`), saves via `PATCH /users/me`, and syncs `AuthProvider` + `["auth", "current-user"]` cache immediately.
+- **Alt/Exception Flows**: `3a`, `3b` — **PASS**.
+- **Test Evidence**: `src/modules/auth/components/AccountSettingsModal/AccountSettingsModal.test.tsx`, `src/shared/components/SideBar/SideBar.test.tsx`, `e2e/uc01-account.spec.ts`.
+- **Gap Ref**: Resolved (`CMS-12`).
 
 ### `UC-01.5`: Quên mật khẩu
-- **Status**: `[MISSING]`
-- **Main Flow**: `LoginPage:245-254` `"Quên mật khẩu?"` shows static `message.info(...)` instead of OTP send/verify + `POST /auth/reset-password`.
-- **Alt/Exception Flows**: `2a`, `3a` — **MISSING**.
-- **Gap Ref**: `CMS-12`
+- **Status**: `[PASS]`
+- **Main Flow**: Public-only route `/forgot-password` (`ForgotPasswordPage`) linked from `LoginPage` executes 3-step recovery (`POST /otp/send` `RESET` -> `POST /otp/verify` `RESET` with 60s `useOtpCooldown` -> `POST /auth/reset-password`), Back actions on Steps 2–3, and return link to `/login`.
+- **Alt/Exception Flows**: `2a` (`404`), `3a` (invalid/expired OTP & resend) — **PASS**.
+- **Test Evidence**: `src/modules/auth/pages/ForgotPasswordPage/ForgotPasswordPage.test.tsx`, `e2e/uc01-account.spec.ts`.
+- **Gap Ref**: Resolved (`CMS-12`).
 
 ### `UC-01.6`: Đăng ký tài khoản
 - **Status**: `[N/A]` (Customer Desktop Web / Mobile App only)
 
 ### `UC-01.7`: Đăng ký làm Chủ cơ sở (Gửi hồ sơ chờ duyệt)
-- **Status**: `[MISSING]`
-- **Main Flow**: No unauthenticated partner/owner registration route or OTP verification exists on Web CMS.
-- **Alt/Exception Flows**: `1a`, `3a` — **MISSING**.
-- **Gap Ref**: `CMS-21`
+- **Status**: `[PASS]`
+- **Main Flow**: Public-only route `/register-owner` (`OwnerRegisterPage`) linked from `LoginPage` validates account + business fields (`businessName`, `businessAddress`, optional `identityDocUrl` URL & `description`), executes `OWN` Email OTP (`POST /otp/send` -> `POST /otp/verify` with 60s cooldown), submits `POST /auth/owner-register` with `verificationToken`, and displays pending Admin approval confirmation (`applicationId`).
+- **Alt/Exception Flows**: `1a` (`409` conflict / missing required fields), `3a` (OTP error preserves form draft) — **PASS**.
+- **Test Evidence**: `src/modules/auth/pages/OwnerRegisterPage/OwnerRegisterPage.test.tsx`, `e2e/uc01-account.spec.ts`.
+- **Gap Ref**: Resolved (`CMS-21`).
 
 ---
 
