@@ -25,7 +25,11 @@ const resolveMediaUrl = (url?: string | null) => {
 export const mapLocationToRecord = (
   location: LocationListItem,
 ): LocationRecord => {
-  const rawLoc = location as any;
+  const rawLoc = location as LocationListItem & {
+    status?: RecordStatus;
+    owner?: { fullName?: string; name?: string; email?: string };
+    user?: { fullName?: string; email?: string };
+  };
   const ownerName =
     rawLoc.owner?.fullName ||
     rawLoc.owner?.name ||
@@ -48,6 +52,10 @@ export const mapLocationToRecord = (
     owner: ownerName,
     status: (rawLoc.status as RecordStatus) || "active",
     amount: location.price,
+    hourlyPrice: location.hourlyPrice,
+    nightlyPrice: location.nightlyPrice,
+    minHours: location.minHours,
+    bufferMinutes: location.bufferMinutes,
     date: location.createdAt,
     thumbnailUrl: resolveMediaUrl(location.thumbnailMedia?.url),
     statusReadonly: false,

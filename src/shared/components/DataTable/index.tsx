@@ -3,7 +3,7 @@ import type { ColumnsType, TablePaginationConfig } from "antd/es/table";
 import type { PaginatedMeta } from "@shared/types";
 import "./styles.scss";
 
-export interface DataTableProps<T = any> {
+export interface DataTableProps<T = Record<string, unknown>> {
   columns: ColumnsType<T>;
   records: T[];
   paginatedMeta?: PaginatedMeta;
@@ -13,7 +13,7 @@ export interface DataTableProps<T = any> {
   className?: string;
 }
 
-export function DataTable<T extends object = any>({
+export function DataTable<T extends object = Record<string, unknown>>({
   columns,
   records,
   paginatedMeta,

@@ -157,7 +157,23 @@ export const LocationDetailDrawer: React.FC<LocationDetailDrawerProps> = ({
           <Descriptions.Item label="Chủ phòng">
             {record.owner || "Chưa cập nhật"}
           </Descriptions.Item>
-          <Descriptions.Item label="Mức giá">{record.amount ? formatCurrency(record.amount) : "-"}</Descriptions.Item>
+          <Descriptions.Item label="Mức giá mặc định">{record.amount ? formatCurrency(record.amount) : "-"}</Descriptions.Item>
+          <Descriptions.Item label="Giá theo giờ">
+            {record.hourlyPrice ? `${formatCurrency(record.hourlyPrice)} / giờ` : "Chưa cấu hình"}
+          </Descriptions.Item>
+          <Descriptions.Item label="Giá theo đêm">
+            {record.nightlyPrice
+              ? `${formatCurrency(record.nightlyPrice)} / đêm`
+              : record.amount
+                ? `${formatCurrency(record.amount)} / đêm (mặc định)`
+                : "-"}
+          </Descriptions.Item>
+          <Descriptions.Item label="Số giờ tối thiểu">
+            {record.minHours ? `${record.minHours} giờ` : "1 giờ"}
+          </Descriptions.Item>
+          <Descriptions.Item label="Thời gian đệm dọn phòng">
+            {record.bufferMinutes !== undefined ? `${record.bufferMinutes} phút` : "0 phút"}
+          </Descriptions.Item>
           <Descriptions.Item label="Trạng thái">
             <Tag color={statusColor[record.status] || "default"}>
               {statusLabel[record.status] || record.status}

@@ -1,31 +1,226 @@
-import { Badge, Calendar, Card } from "antd";
+import { useMemo, useState } from "react";
+import {
+  Alert,
+  Badge,
+  Calendar,
+  Card,
+  Drawer,
+  Empty,
+  List,
+  Segmented,
+  Space,
+  Spin,
+  Tag,
+  Typography,
+} from "antd";
 import type { Dayjs } from "dayjs";
+import dayjs from "dayjs";
+import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@shared/components";
+import { cmsMockService } from "@shared/services";
+import type { BookingType, LocationRecord } from "@shared/types";
+import { formatCurrency, statusColor, statusLabel } from "@shared/utils";
+import { useAuth } from "@modules/auth/hooks";
+import { getUserOwnerId } from "@modules/auth/utils/role";
 import "./styles.scss";
 
+type BookingTypeFilter = "ALL" | BookingType;
+
+const isBookingOnDate = (booking: LocationRecord, target: Dayjs): boolean => {
+  const start = booking.startTime ? dayjs(booking.startTime) : dayjs(booking.date);
+  const end = booking.endTime ? dayjs(booking.endTime) : start;
+  if (!start.isValid()) return false;
+
+  const dayStart = target.startOf("day");
+  const bookingStartDay = start.startOf("day");
+  const bookingEndDay = (end.isValid() ? end : start).startOf("day");
+
+  return !dayStart.isBefore(bookingStartDay) && !dayStart.isAfter(bookingEndDay);
+};
+
+const formatBookingTimeWindow = (booking: LocationRecord): string => {
+  if (!booking.startTime || !booking.endTime) {
+    return booking.date ? dayjs(booking.date).format("DD/MM/YYYY") : "-";
+  }
+  const start = dayjs(booking.startTime);
+  const end = dayjs(booking.endTime);
+  if (start.isSame(end, "day")) {
+    return `${start.format("HH:mm")} - ${end.format("HH:mm")}`;
+  }
+  return `${start.format("DD/MM HH:mm")} → ${end.format("DD/MM HH:mm")}`;
+};
+
 export function OwnerCalendarPage() {
+  const { user } = useAuth();
+  const ownerId = getUserOwnerId(user);
+  const [bookingTypeFilter, setBookingTypeFilter] =
+    useState<BookingTypeFilter>("ALL");
+  const [selectedDate, setSelectedDate] = useState<Dayjs | null>(null);
+
+  const bookingsQuery = useQuery<LocationRecord[]>({
+    queryKey: ["owner", "calendar", "bookings", ownerId],
+    queryFn: () =>
+      cmsMockService.listRecords({
+        section: "bookings",
+        role: "owner",
+        ownerId,
+        page: 1,
+        limit: 100,
+        sortBy: "date",
+        sortOrder: "DESC",
+        locationTypeId: "",
+      }),
+  });
+
+  const filteredBookings = useMemo(() => {
+    const items = bookingsQuery.data ?? [];
+    if (bookingTypeFilter === "ALL") return items;
+    return items.filter(
+      (item) => (item.bookingType ?? "NIGHTLY") === bookingTypeFilter,
+    );
+  }, [bookingsQuery.data, bookingTypeFilter]);
+
+  const selectedDateBookings = useMemo(() => {
+    if (!selectedDate) return [];
+    return filteredBookings.filter((b) => isBookingOnDate(b, selectedDate));
+  }, [filteredBookings, selectedDate]);
+
   const dateCellRender = (value: Dayjs) => {
-    // Example booking events on calendar
-    const day = value.date();
-    if (day % 4 === 0) {
-      return <Badge status="success" text="Đã đặt: Phòng Luxury #102" />;
-    }
-    if (day % 7 === 0) {
-      return <Badge status="warning" text="Chờ duyệt: Homestay Cát Bà" />;
-    }
-    return null;
+    const dayBookings = filteredBookings.filter((b) =>
+      isBookingOnDate(b, value),
+    );
+    if (dayBookings.length === 0) return null;
+
+    const visible = dayBookings.slice(0, 2);
+    const remaining = dayBookings.length - visible.length;
+
+    return (
+      <ul className="owner-calendar-page__events">
+        {visible.map((booking) => {
+          const isHourly = booking.bookingType === "HOURLY";
+          const badgeStatus =
+            booking.status === "pending"
+              ? "warning"
+              : isHourly
+                ? "processing"
+                : "success";
+          const label = isHourly
+            ? `${formatBookingTimeWindow(booking)} ${booking.title}`
+            : booking.title;
+
+          return (
+            <li key={booking.id} className="owner-calendar-page__event-item">
+              <Badge status={badgeStatus} text={label} />
+            </li>
+          );
+        })}
+        {remaining > 0 ? (
+          <li className="owner-calendar-page__event-more">
+            +{remaining} đơn khác
+          </li>
+        ) : null}
+      </ul>
+    );
   };
 
   return (
     <div className="owner-calendar-page">
       <PageHeader
         title="Xem lịch đặt phòng"
-        description="Lịch trình phòng và trạng thái khách check-in / check-out theo thời gian thực"
+        description="Theo dõi lịch đặt theo giờ (HOURLY) và theo đêm (NIGHTLY) tại các cơ sở của bạn"
+        extra={
+          <Segmented
+            value={bookingTypeFilter}
+            onChange={(val) => setBookingTypeFilter(val as BookingTypeFilter)}
+            options={[
+              { label: "Tất cả", value: "ALL" },
+              { label: "Theo giờ (HOURLY)", value: "HOURLY" },
+              { label: "Theo đêm (NIGHTLY)", value: "NIGHTLY" },
+            ]}
+          />
+        }
       />
 
       <Card className="owner-calendar-page__card">
-        <Calendar cellRender={dateCellRender} />
+        {bookingsQuery.isError ? (
+          <Alert
+            type="error"
+            message="Không thể tải dữ liệu lịch đặt phòng."
+            showIcon
+          />
+        ) : (
+          <Spin spinning={bookingsQuery.isLoading}>
+            <Calendar
+              cellRender={(current, info) =>
+                info.type === "date" ? dateCellRender(current) : null
+              }
+              onSelect={(date, info) => {
+                if (info.source === "date") {
+                  setSelectedDate(date);
+                }
+              }}
+            />
+          </Spin>
+        )}
       </Card>
+
+      <Drawer
+        open={Boolean(selectedDate)}
+        onClose={() => setSelectedDate(null)}
+        title={
+          selectedDate
+            ? `Lịch đặt ngày ${selectedDate.format("DD/MM/YYYY")}`
+            : "Chi tiết lịch đặt"
+        }
+        width={480}
+      >
+        {selectedDateBookings.length === 0 ? (
+          <Empty description="Không có đơn đặt chỗ nào trong ngày này." />
+        ) : (
+          <List
+            dataSource={selectedDateBookings}
+            renderItem={(booking) => {
+              const isHourly = booking.bookingType === "HOURLY";
+              return (
+                <List.Item>
+                  <div className="owner-calendar-page__drawer-item">
+                    <Space wrap>
+                      <Tag color={isHourly ? "blue" : "purple"}>
+                        {isHourly ? "Theo giờ" : "Theo đêm"}
+                      </Tag>
+                      <Tag
+                        color={
+                          statusColor[
+                            booking.status as keyof typeof statusColor
+                          ] || "default"
+                        }
+                      >
+                        {statusLabel[
+                          booking.status as keyof typeof statusLabel
+                        ] || booking.status}
+                      </Tag>
+                    </Space>
+                    <Typography.Text strong>{booking.title}</Typography.Text>
+                    <Typography.Text type="secondary">
+                      {booking.locationName || booking.subtitle}
+                    </Typography.Text>
+                    <Space split="•">
+                      <Typography.Text>
+                        Khung giờ: {formatBookingTimeWindow(booking)}
+                      </Typography.Text>
+                      {booking.amount ? (
+                        <Typography.Text strong>
+                          {formatCurrency(booking.amount)}
+                        </Typography.Text>
+                      ) : null}
+                    </Space>
+                  </div>
+                </List.Item>
+              );
+            }}
+          />
+        )}
+      </Drawer>
     </div>
   );
 }

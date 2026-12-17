@@ -5,7 +5,7 @@ import type {
   LocationSearchResult,
   SelectedPosition,
 } from "../types";
-import { nominatimApi } from "../api";
+import { mapApi } from "../api";
 import { getCoordinates } from "../utils/locationAddress";
 
 interface UseLocationPickerParams {
@@ -95,7 +95,7 @@ export const useLocationPicker = ({
       setIsSearchingLocation(true);
 
       try {
-        const results = await nominatimApi.search(
+        const results = await mapApi.search(
           trimmedKeyword,
           abortController.signal,
         );
@@ -138,7 +138,7 @@ export const useLocationPicker = ({
       });
 
       try {
-        const structuredAddress = await nominatimApi.reverseGeocode(
+        const structuredAddress = await mapApi.reverseGeocode(
           position,
           abortController.signal,
         );

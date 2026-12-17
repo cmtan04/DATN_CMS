@@ -1,5 +1,7 @@
 export type UserRole = "admin" | "owner";
 
+export type BookingType = "HOURLY" | "NIGHTLY";
+
 export type RecordStatus =
   | "active"
   | "pending"
@@ -22,6 +24,7 @@ export type CmsSection =
   | "bookings"
   | "calendar"
   | "customers"
+  | "reviews"
   | "revenue"
   | "payments"
   | "refunds"
@@ -56,6 +59,18 @@ export interface LocationRecord {
   owner: string;
   status: RecordStatus;
   amount?: number;
+  description?: string | null;
+  priceUnit?: string;
+  area?: number;
+  quantity?: number;
+  hourlyPrice?: number | null;
+  nightlyPrice?: number | null;
+  minHours?: number;
+  bufferMinutes?: number;
+  bookingType?: BookingType;
+  startTime?: string;
+  endTime?: string;
+  locationName?: string;
   date: string;
   ownerId?: string;
   thumbnailUrl?: string;
@@ -170,5 +185,6 @@ export interface ListRecordsParams extends BasePaginationParams {
   ownerId?: string;
   search?: string;
   status?: RecordStatus;
+  bookingType?: BookingType;
   locationTypeId: string;
 }

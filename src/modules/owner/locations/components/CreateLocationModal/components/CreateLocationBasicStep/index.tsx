@@ -56,7 +56,55 @@ export function CreateLocationBasicStep({
           label="Đơn vị giá"
           rules={[{ required: true, message: "Vui lòng nhập đơn vị giá" }]}
         >
-          <Input maxLength={50} placeholder="Ví dụ: VND/tháng" />
+          <Input maxLength={50} placeholder="Ví dụ: VND/đêm" />
+        </Form.Item>
+        <Form.Item
+          name="hourlyPrice"
+          label="Giá theo giờ (VND)"
+          tooltip="Để trống nếu không hỗ trợ đặt theo giờ"
+        >
+          <InputNumber
+            min={0}
+            precision={0}
+            placeholder="Ví dụ: 150000"
+            className="create-location-modal__full-control"
+          />
+        </Form.Item>
+        <Form.Item
+          name="nightlyPrice"
+          label="Giá theo đêm (VND)"
+          tooltip="Để trống sẽ dùng giá mặc định"
+        >
+          <InputNumber
+            min={0}
+            precision={0}
+            placeholder="Ví dụ: 800000"
+            className="create-location-modal__full-control"
+          />
+        </Form.Item>
+        <Form.Item
+          name="minHours"
+          label="Số giờ thuê tối thiểu"
+          tooltip="Áp dụng cho đơn đặt theo giờ (mặc định 1 giờ)"
+        >
+          <InputNumber
+            min={1}
+            precision={0}
+            placeholder="1"
+            className="create-location-modal__full-control"
+          />
+        </Form.Item>
+        <Form.Item
+          name="bufferMinutes"
+          label="Thời gian đệm dọn phòng (phút)"
+          tooltip="Khoảng nghỉ giữa 2 lượt đặt liên tiếp (mặc định 0 phút)"
+        >
+          <InputNumber
+            min={0}
+            precision={0}
+            placeholder="0"
+            className="create-location-modal__full-control"
+          />
         </Form.Item>
         <Form.Item
           name="area"

@@ -24,7 +24,9 @@ const STEP_FIELDS: (keyof CreateLocationFormValues)[][] = [
 
 export const CREATE_LOCATION_INITIAL_VALUES: Partial<CreateLocationFormValues> = {
   country: "Việt Nam",
-  priceUnit: "VND/tháng",
+  priceUnit: "VND/đêm",
+  minHours: 1,
+  bufferMinutes: 0,
   quantity: 1,
 };
 
