@@ -10,7 +10,7 @@
     border-radius: 999px;
     content: "";
     height: 84px;
-    opacity: 0.14;
+    opacity: 0.12;
     position: absolute;
     right: -24px;
     top: -28px;
@@ -18,34 +18,35 @@
   }
 
   .ant-statistic-title {
-    color: #91a1ba;
+    color: var(--cms-text-secondary);
   }
 
   .ant-statistic-content {
-    color: #f8fbff;
-    font-weight: 750;
+    color: var(--cms-text);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
   }
 }
 
 .dashboard-metric--blue::before {
-  background: #4f8cff;
+  background: var(--cms-accent);
 }
 
 .dashboard-metric--green::before {
-  background: #20c997;
+  background: var(--cms-success);
 }
 
 .dashboard-metric--orange::before {
-  background: #f59f00;
+  background: var(--cms-warning);
 }
 
 .dashboard-metric--red::before {
-  background: #ff6b6b;
+  background: var(--cms-danger);
 }
 
 .dashboard-activity {
   .ant-list-item {
-    border-block-end-color: #22304a;
+    border-block-end-color: var(--cms-border);
     gap: 12px;
   }
 

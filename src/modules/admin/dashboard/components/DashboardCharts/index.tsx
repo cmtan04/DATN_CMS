@@ -11,6 +11,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { useTheme } from "@app/providers";
 import type { DashboardStatusPoint, DashboardTrendPoint } from "@shared/types";
 import { formatCurrency } from "@shared/utils";
 import "./styles.scss";
@@ -20,19 +21,27 @@ interface DashboardChartsProps {
   statusBreakdown: DashboardStatusPoint[];
 }
 
-const statusColors = [
-  "#4f8cff",
-  "#20c997",
-  "#f59f00",
-  "#ff6b6b",
-  "#a78bfa",
-  "#22d3ee",
-];
-
 export function DashboardCharts({
   trendSeries,
   statusBreakdown,
 }: DashboardChartsProps) {
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
+
+  const statusColors = isDark
+    ? ["#fb7185", "#38bdf8", "#34d399", "#fbbf24", "#a78bfa", "#94a3b8"]
+    : ["#e11d48", "#0ea5e9", "#10b981", "#f59e0b", "#8b5cf6", "#64748b"];
+  const revenueColor = isDark ? "#fb7185" : "#e11d48";
+  const bookingColor = isDark ? "#38bdf8" : "#0ea5e9";
+  const gridColor = isDark ? "#27272a" : "#e4e4e7";
+  const axisColor = isDark ? "#a1a1aa" : "#71717a";
+  const tooltipStyle = {
+    background: isDark ? "#18181b" : "#ffffff",
+    border: `1px solid ${isDark ? "#3f3f46" : "#e4e4e7"}`,
+    borderRadius: 8,
+    color: isDark ? "#fafafa" : "#09090b",
+  };
+
   return (
     <Row gutter={[16, 16]}>
       <Col xs={24} xl={16}>
@@ -54,8 +63,8 @@ export function DashboardCharts({
                       x2="0"
                       y2="1"
                     >
-                      <stop offset="5%" stopColor="#4f8cff" stopOpacity={0.38} />
-                      <stop offset="95%" stopColor="#4f8cff" stopOpacity={0.02} />
+                      <stop offset="5%" stopColor={revenueColor} stopOpacity={0.32} />
+                      <stop offset="95%" stopColor={revenueColor} stopOpacity={0.02} />
                     </linearGradient>
                     <linearGradient
                       id="adminBookingGradient"
@@ -64,35 +73,31 @@ export function DashboardCharts({
                       x2="0"
                       y2="1"
                     >
-                      <stop offset="5%" stopColor="#20c997" stopOpacity={0.34} />
-                      <stop offset="95%" stopColor="#20c997" stopOpacity={0.02} />
+                      <stop offset="5%" stopColor={bookingColor} stopOpacity={0.28} />
+                      <stop offset="95%" stopColor={bookingColor} stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid
-                    stroke="#22304a"
+                    stroke={gridColor}
                     strokeDasharray="4 4"
                     vertical={false}
                   />
                   <XAxis
                     dataKey="date"
-                    stroke="#91a1ba"
+                    stroke={axisColor}
                     tickLine={false}
                     axisLine={false}
                   />
                   <YAxis
                     yAxisId="revenue"
-                    stroke="#91a1ba"
+                    stroke={axisColor}
                     tickLine={false}
                     axisLine={false}
                     tickFormatter={(value) => `${Number(value) / 1000000}tr`}
                   />
                   <YAxis yAxisId="bookings" orientation="right" hide />
                   <Tooltip
-                    contentStyle={{
-                      background: "#101827",
-                      border: "1px solid #253654",
-                      borderRadius: 8,
-                    }}
+                    contentStyle={tooltipStyle}
                     formatter={(value, name) =>
                       name === "revenue"
                         ? [formatCurrency(Number(value)), "Doanh thu"]
@@ -103,7 +108,7 @@ export function DashboardCharts({
                     yAxisId="revenue"
                     type="monotone"
                     dataKey="revenue"
-                    stroke="#4f8cff"
+                    stroke={revenueColor}
                     strokeWidth={3}
                     fill="url(#adminRevenueGradient)"
                   />
@@ -111,7 +116,7 @@ export function DashboardCharts({
                     yAxisId="bookings"
                     type="monotone"
                     dataKey="bookings"
-                    stroke="#20c997"
+                    stroke={bookingColor}
                     strokeWidth={3}
                     fill="url(#adminBookingGradient)"
                   />
@@ -144,13 +149,7 @@ export function DashboardCharts({
                       />
                     ))}
                   </Pie>
-                  <Tooltip
-                    contentStyle={{
-                      background: "#101827",
-                      border: "1px solid #253654",
-                      borderRadius: 8,
-                    }}
-                  />
+                  <Tooltip contentStyle={tooltipStyle} />
                 </PieChart>
               </ResponsiveContainer>
               <div className="dashboard-chart-card__legend">

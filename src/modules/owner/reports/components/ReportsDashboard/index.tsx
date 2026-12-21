@@ -26,6 +26,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { useTheme } from "@app/providers";
 import type {
   ReportCustomerPoint,
   ReportData,
@@ -39,15 +40,6 @@ interface ReportsDashboardProps {
   isError: boolean;
   isLoading: boolean;
 }
-
-const statusColors = [
-  "#4f8cff",
-  "#20c997",
-  "#f59f00",
-  "#ff6b6b",
-  "#a78bfa",
-  "#22d3ee",
-];
 
 const metricToneClass = {
   blue: "reports-metric--blue",
@@ -115,6 +107,23 @@ export function ReportsDashboard({
   isError,
   isLoading,
 }: ReportsDashboardProps) {
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
+  const statusColors = isDark
+    ? ["#fb7185", "#38bdf8", "#34d399", "#fbbf24", "#a78bfa", "#94a3b8"]
+    : ["#e11d48", "#0ea5e9", "#10b981", "#f59e0b", "#8b5cf6", "#64748b"];
+  const revenueColor = isDark ? "#fb7185" : "#e11d48";
+  const bookingColor = isDark ? "#38bdf8" : "#0ea5e9";
+  const occupancyColor = isDark ? "#fbbf24" : "#f59e0b";
+  const gridColor = isDark ? "#27272a" : "#e4e4e7";
+  const axisColor = isDark ? "#a1a1aa" : "#71717a";
+  const tooltipStyle = {
+    background: isDark ? "#18181b" : "#ffffff",
+    border: `1px solid ${isDark ? "#3f3f46" : "#e4e4e7"}`,
+    borderRadius: 8,
+    color: isDark ? "#fafafa" : "#09090b",
+  };
+
   if (isLoading) {
     return <Skeleton active paragraph={{ rows: 10 }} />;
   }
@@ -161,30 +170,30 @@ export function ReportsDashboard({
                       >
                         <stop
                           offset="5%"
-                          stopColor="#4f8cff"
-                          stopOpacity={0.35}
+                          stopColor={revenueColor}
+                          stopOpacity={0.32}
                         />
                         <stop
                           offset="95%"
-                          stopColor="#4f8cff"
-                          stopOpacity={0.03}
+                          stopColor={revenueColor}
+                          stopOpacity={0.02}
                         />
                       </linearGradient>
                     </defs>
                     <CartesianGrid
-                      stroke="#22304a"
+                      stroke={gridColor}
                       strokeDasharray="4 4"
                       vertical={false}
                     />
                     <XAxis
                       dataKey="date"
-                      stroke="#91a1ba"
+                      stroke={axisColor}
                       tickLine={false}
                       axisLine={false}
                     />
                     <YAxis
                       yAxisId="revenue"
-                      stroke="#91a1ba"
+                      stroke={axisColor}
                       tickLine={false}
                       axisLine={false}
                       tickFormatter={(value) => `${Number(value) / 1000000}tr`}
@@ -192,15 +201,11 @@ export function ReportsDashboard({
                     <YAxis
                       yAxisId="rate"
                       orientation="right"
-                      stroke="#91a1ba"
+                      stroke={axisColor}
                       tickFormatter={(value) => `${value}%`}
                     />
                     <Tooltip
-                      contentStyle={{
-                        background: "#101827",
-                        border: "1px solid #253654",
-                        borderRadius: 8,
-                      }}
+                      contentStyle={tooltipStyle}
                       formatter={(value, name) => {
                         if (name === "revenue") {
                           return [formatCurrency(Number(value)), "Doanh thu"];
@@ -217,21 +222,21 @@ export function ReportsDashboard({
                       yAxisId="revenue"
                       type="monotone"
                       dataKey="revenue"
-                      stroke="#4f8cff"
+                      stroke={revenueColor}
                       strokeWidth={3}
                       fill="url(#ownerReportRevenueGradient)"
                     />
                     <Bar
                       yAxisId="rate"
                       dataKey="bookings"
-                      fill="#20c997"
+                      fill={bookingColor}
                       radius={[6, 6, 0, 0]}
                     />
                     <Line
                       yAxisId="rate"
                       type="monotone"
                       dataKey="occupancy"
-                      stroke="#f59f00"
+                      stroke={occupancyColor}
                       strokeWidth={3}
                       dot={{ r: 3 }}
                     />
@@ -266,13 +271,7 @@ export function ReportsDashboard({
                           />
                         ))}
                       </Pie>
-                      <Tooltip
-                        contentStyle={{
-                          background: "#101827",
-                          border: "1px solid #253654",
-                          borderRadius: 8,
-                        }}
-                      />
+                      <Tooltip contentStyle={tooltipStyle} />
                     </PieChart>
                   </ResponsiveContainer>
                 </div>
@@ -314,7 +313,7 @@ export function ReportsDashboard({
                       margin={{ top: 8, right: 16, left: 0, bottom: 0 }}
                     >
                       <CartesianGrid
-                        stroke="#22304a"
+                        stroke={gridColor}
                         strokeDasharray="4 4"
                         horizontal={false}
                       />
@@ -323,16 +322,12 @@ export function ReportsDashboard({
                         type="category"
                         dataKey="locationName"
                         width={120}
-                        stroke="#91a1ba"
+                        stroke={axisColor}
                         tickLine={false}
                         axisLine={false}
                       />
                       <Tooltip
-                        contentStyle={{
-                          background: "#101827",
-                          border: "1px solid #253654",
-                          borderRadius: 8,
-                        }}
+                        contentStyle={tooltipStyle}
                         formatter={(value) => [
                           formatCurrency(Number(value)),
                           "Doanh thu",
@@ -340,7 +335,7 @@ export function ReportsDashboard({
                       />
                       <Bar
                         dataKey="revenue"
-                        fill="#4f8cff"
+                        fill={revenueColor}
                         radius={[0, 6, 6, 0]}
                       />
                     </BarChart>

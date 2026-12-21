@@ -3,23 +3,23 @@
 }
 
 .reports-metric {
-  border: 1px solid rgba(145, 161, 186, 0.18);
+  border: 1px solid var(--cms-border);
 }
 
 .reports-metric--blue {
-  border-top: 3px solid #4f8cff;
+  border-top: 3px solid var(--cms-accent);
 }
 
 .reports-metric--green {
-  border-top: 3px solid #20c997;
+  border-top: 3px solid var(--cms-success);
 }
 
 .reports-metric--orange {
-  border-top: 3px solid #f59f00;
+  border-top: 3px solid var(--cms-warning);
 }
 
 .reports-metric--red {
-  border-top: 3px solid #ff6b6b;
+  border-top: 3px solid var(--cms-danger);
 }
 
 .reports-chart-card__canvas {

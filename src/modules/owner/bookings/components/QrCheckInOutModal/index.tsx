@@ -117,7 +117,7 @@ export function QrCheckInOutModal({
       ]}
       title={
         <Space size={8}>
-          <QrcodeOutlined style={{ color: "#0f766e" }} />
+          <QrcodeOutlined style={{ color: "var(--cms-accent)" }} />
           <span>Xác thực nhận / trả phòng (QR Check-in / Check-out)</span>
         </Space>
       }
@@ -138,7 +138,7 @@ export function QrCheckInOutModal({
                   </Text>
                   <Input
                     size="large"
-                    prefix={<QrcodeOutlined style={{ color: "#64748b" }} />}
+                    prefix={<QrcodeOutlined style={{ color: "var(--cms-text-muted)" }} />}
                     placeholder="Ví dụ: SHB-20261221-01"
                     value={bookingCode}
                     onChange={(e) => setBookingCode(e.target.value)}
@@ -189,13 +189,13 @@ export function QrCheckInOutModal({
               <Space orientation="vertical" size={12} style={{ width: "100%", textAlign: "center", padding: "12px 0" }}>
                 <div
                   style={{
-                    border: "2px dashed #cbd5e1",
+                    border: "2px dashed var(--cms-border-strong)",
                     borderRadius: 12,
                     padding: "36px 20px",
-                    background: "#f8fafc",
+                    background: "var(--cms-surface-subtle)",
                   }}
                 >
-                  <CameraOutlined style={{ fontSize: 40, color: "#0f766e", marginBottom: 8 }} />
+                  <CameraOutlined style={{ fontSize: 40, color: "var(--cms-accent)", marginBottom: 8 }} />
                   <div>
                     <Text type="secondary">
                       Đưa mã QR của khách hàng vào khung hình camera

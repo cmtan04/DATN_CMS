@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 import { AuthProvider, useAuth } from "@modules/auth";
 import { useNotificationStream } from "@modules/notifications";
 import { MockModeBanner } from "@shared/components/MockModeBanner";
-import { queryClient, appTheme } from "../config";
+import { getAppTheme, queryClient } from "../config";
+import { ThemeProvider, useTheme } from "./ThemeProvider";
 
 interface AppProvidersProps {
   children: ReactNode;
@@ -12,17 +13,27 @@ interface AppProvidersProps {
 
 export function AppProviders({ children }: AppProvidersProps) {
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <NotificationStream />
-        <ConfigProvider theme={appTheme}>
-          <AntdApp>
-            <MockModeBanner />
-            {children}
-          </AntdApp>
-        </ConfigProvider>
-      </AuthProvider>
-    </QueryClientProvider>
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <NotificationStream />
+          <ThemedAntdShell>{children}</ThemedAntdShell>
+        </AuthProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
+  );
+}
+
+function ThemedAntdShell({ children }: { children: ReactNode }) {
+  const { resolvedTheme } = useTheme();
+
+  return (
+    <ConfigProvider theme={getAppTheme(resolvedTheme)}>
+      <AntdApp>
+        <MockModeBanner />
+        {children}
+      </AntdApp>
+    </ConfigProvider>
   );
 }
 

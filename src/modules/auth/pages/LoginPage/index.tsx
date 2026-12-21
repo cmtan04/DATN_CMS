@@ -1,7 +1,6 @@
 import {
   BankOutlined,
   CalendarOutlined,
-  CheckCircleFilled,
   DashboardOutlined,
   DollarOutlined,
   LockOutlined,
@@ -20,6 +19,7 @@ import {
   Typography,
 } from "antd";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { ThemeToggle } from "@shared/components/ThemeToggle";
 import { useAuth } from "../../hooks";
 import type { LoginRequest } from "../../types";
 import {
@@ -80,6 +80,10 @@ export function LoginPage() {
 
   return (
     <main className="login-page">
+      <div className="login-page__theme-toggle">
+        <ThemeToggle tooltipPlacement="left" size="large" />
+      </div>
+
       {/* Background Layer: Simulated Hospitality CMS Dashboard */}
       <div className="login-page__dashboard-bg" aria-hidden="true">
         <aside className="login-page__mock-sidebar">
@@ -263,16 +267,10 @@ export function LoginPage() {
             </Button>
 
             <div className="login-page__register-row">
-              <span>Chưa có tài khoản đối tác?</span>{" "}
-              <Link to="/register-owner" className="login-page__forgot-link">
-                Đăng ký trở thành Chủ cơ sở
-              </Link>
+              
             </div>
 
-            <div className="login-page__role-notice">
-              <CheckCircleFilled className="login-page__role-icon" />
-              <span>Tự động nhận diện quyền Quản trị viên (Admin) hoặc Chủ cơ sở (Owner)</span>
-            </div>
+            
           </Form>
 
           <footer className="login-page__footer">
