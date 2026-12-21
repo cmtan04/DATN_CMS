@@ -153,12 +153,19 @@ export const getAdminLocationColumns = (
           {handlers.onToggleStatus ? (
             <Tooltip
               title={
-                isActive ? "Tạm ngưng hoạt động" : "Tiếp tục hoạt động"
+                record.status === "locked"
+                  ? "Mở khóa địa điểm"
+                  : "Khóa địa điểm"
               }
             >
               <Button
                 type="text"
                 size="small"
+                aria-label={
+                  record.status === "locked"
+                    ? "Mở khóa địa điểm"
+                    : "Khóa địa điểm"
+                }
                 icon={
                   isActive ? (
                     <PauseCircleOutlined style={{ color: "#fa8c16" }} />

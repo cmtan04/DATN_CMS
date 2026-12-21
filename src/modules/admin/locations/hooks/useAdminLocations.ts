@@ -1,7 +1,7 @@
-import { useCallback, useMemo, useState } from "react";
+import { createElement, useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { TablePaginationConfig } from "antd/es/table";
-import { App } from "antd";
+import { App, Input } from "antd";
 import type { LocationRecord, SortOrder } from "@shared/types";
 import type { GetLocations, SortBy } from "../types";
 import { adminLocationToolbarConfig, getAdminLocationColumns } from "../config";
@@ -17,7 +17,7 @@ export const useAdminLocations = () => {
     null,
   );
   const [isDetailOpen, setIsDetailOpen] = useState(false);
-  const { modal } = App.useApp();
+  const { message, modal } = App.useApp();
 
   const { data: locationTypes = [] } = useLocationTypes();
 
@@ -148,38 +148,52 @@ export const useAdminLocations = () => {
 
   const handleToggleStatus = useCallback(
     (record: LocationRecord) => {
-      const isActive = record.status === "active";
-      const nextStatus = isActive ? "hidden" : "active";
+      const isLocked = record.status === "locked";
+      const nextLocked = !isLocked;
+      const nextStatus = nextLocked ? "locked" : "hidden";
+      let lockReason = "";
 
       modal.confirm({
-        title: isActive
-          ? "Tạm ngưng hoạt động địa điểm"
-          : "Tiếp tục hoạt động địa điểm",
-        content: isActive
-          ? `Bạn có chắc chắn muốn tạm ngưng hoạt động địa điểm "${record.title}"? Địa điểm sẽ tạm ẩn khỏi danh sách tìm kiếm của khách hàng.`
-          : `Bạn có chắc chắn muốn tiếp tục hoạt động địa điểm "${record.title}"? Địa điểm sẽ hiển thị trở lại để khách hàng đặt phòng.`,
-        okText: isActive ? "Tạm ngưng" : "Tiếp tục hoạt động",
+        title: isLocked ? "Mở khóa địa điểm" : "Khóa địa điểm vi phạm",
+        content: isLocked
+          ? `Bạn có chắc chắn muốn mở khóa địa điểm "${record.title}"? Chủ cơ sở có thể tự bật hoạt động lại.`
+          : createElement(
+              "div",
+              null,
+              createElement(
+                "p",
+                null,
+                `Vui lòng nhập lý do khóa địa điểm "${record.title}":`,
+              ),
+              createElement(Input.TextArea, {
+                rows: 3,
+                placeholder: "Nhập lý do khóa địa điểm (bắt buộc)",
+                onChange: (e) => {
+                  lockReason = e.target.value;
+                },
+              }),
+            ),
+        okText: isLocked ? "Mở khóa" : "Khóa địa điểm",
         cancelText: "Hủy",
         centered: true,
-        okButtonProps: isActive ? { danger: true } : undefined,
-        onOk: () => {
-          updateStatus.mutate(
-            {
-              recordId: record.id,
-              status: nextStatus,
-            },
-            {
-              onSuccess: () => {
-                setSelectedRecord((prev) =>
-                  prev?.id === record.id ? { ...prev, status: nextStatus } : prev,
-                );
-              },
-            },
+        okButtonProps: isLocked ? undefined : { danger: true },
+        onOk: async () => {
+          if (nextLocked && !lockReason.trim()) {
+            message.warning("Vui lòng nhập lý do khóa địa điểm.");
+            return Promise.reject(new Error("Missing lockReason"));
+          }
+          await updateStatus.mutateAsync({
+            recordId: record.id,
+            isLocked: nextLocked,
+            lockReason: nextLocked ? lockReason.trim() : undefined,
+          });
+          setSelectedRecord((prev) =>
+            prev?.id === record.id ? { ...prev, status: nextStatus } : prev,
           );
         },
       });
     },
-    [modal, updateStatus],
+    [message, modal, updateStatus],
   );
 
   const columns = useMemo(() => {

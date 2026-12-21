@@ -1,9 +1,9 @@
 import { axiosClient } from "@shared/services";
+import { isMockModeEnabled } from "@shared/services/mock/mockConfig";
 import type {
   GetLocations,
   LocationTypeResponse,
   LocationsResponse,
-  RecordStatus,
 } from "../types";
 import { LOCATION_ENDPOINTS } from "./location.endpoint";
 
@@ -31,19 +31,21 @@ export const locationApi = {
 
   async updateLocationStatus(
     id: string,
-    status: RecordStatus,
-  ): Promise<{ id: string; status: RecordStatus }> {
-    // Note: If backend provides a specific PATCH/PUT endpoint for admin status,
-    // it will be called here. For now, simulate success response.
-    try {
-      const { data } = await axiosClient.patch<{ id: string; status: RecordStatus }>(
-        `${LOCATION_ENDPOINTS.GET_ALL_LOCATIONS}/${id}/status`,
-        { status },
-      );
-      return data;
-    } catch {
-      // Fallback mock if endpoint is mock/in development
-      return { id, status };
+    isLocked: boolean,
+    lockReason?: string,
+  ): Promise<{ id: number | string; isLocked: boolean; isActive?: boolean }> {
+    if (isMockModeEnabled()) {
+      return { id, isLocked, isActive: !isLocked };
     }
+    const trimmedReason = lockReason?.trim();
+    const { data } = await axiosClient.patch<{
+      id: number | string;
+      isLocked: boolean;
+      isActive?: boolean;
+    }>(`/admin/locations/${id}/status`, {
+      isLocked,
+      ...(trimmedReason ? { lockReason: trimmedReason } : {}),
+    });
+    return data;
   },
 };

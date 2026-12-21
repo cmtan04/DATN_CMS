@@ -22,11 +22,23 @@ const resolveMediaUrl = (url?: string | null) => {
   return `${baseURL}${url}`;
 };
 
+const extractApiError = (error: unknown, fallback: string): string => {
+  const msg = (
+    error as { response?: { data?: { message?: string | string[] } } }
+  )?.response?.data?.message;
+  if (Array.isArray(msg) && msg.length > 0) return msg.join(", ");
+  if (typeof msg === "string" && msg.trim()) return msg;
+  if (error instanceof Error && error.message) return error.message;
+  return fallback;
+};
+
 export const mapLocationToRecord = (
   location: LocationListItem,
 ): LocationRecord => {
   const rawLoc = location as LocationListItem & {
     status?: RecordStatus;
+    isLocked?: boolean;
+    isActive?: boolean;
     owner?: { fullName?: string; name?: string; email?: string };
     user?: { fullName?: string; email?: string };
   };
@@ -37,6 +49,12 @@ export const mapLocationToRecord = (
     rawLoc.user?.fullName ||
     rawLoc.user?.email ||
     "Chủ địa điểm";
+
+  const derivedStatus: RecordStatus = rawLoc.isLocked
+    ? "locked"
+    : rawLoc.isActive === false
+      ? "hidden"
+      : (rawLoc.status as RecordStatus) || "active";
 
   return {
     id: String(location.id),
@@ -50,7 +68,7 @@ export const mapLocationToRecord = (
       .filter(Boolean)
       .join(" - "),
     owner: ownerName,
-    status: (rawLoc.status as RecordStatus) || "active",
+    status: derivedStatus,
     amount: location.price,
     hourlyPrice: location.hourlyPrice,
     nightlyPrice: location.nightlyPrice,
@@ -95,25 +113,29 @@ export const useUpdateLocationStatus = () => {
   return useMutation({
     mutationFn: async ({
       recordId,
-      status,
+      isLocked,
+      lockReason,
     }: {
       recordId: string;
-      status: RecordStatus;
+      isLocked: boolean;
+      lockReason?: string;
     }) => {
-      return locationApi.updateLocationStatus(recordId, status);
+      return locationApi.updateLocationStatus(recordId, isLocked, lockReason);
     },
     onSuccess: async (_, variables) => {
       message.success(
-        variables.status === "active"
-          ? "Đã kích hoạt địa điểm thành công."
-          : "Đã tạm ngưng địa điểm.",
+        variables.isLocked
+          ? "Đã khóa địa điểm thành công."
+          : "Đã mở khóa địa điểm thành công.",
       );
       await queryClient.invalidateQueries({
         queryKey: adminLocationQueryKeys.all,
       });
     },
-    onError: (error: Error) => {
-      message.error(error.message || "Không thể cập nhật trạng thái địa điểm.");
+    onError: (error: unknown) => {
+      message.error(
+        extractApiError(error, "Không thể cập nhật trạng thái địa điểm."),
+      );
     },
   });
 };

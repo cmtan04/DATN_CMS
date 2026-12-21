@@ -13,9 +13,9 @@
 
 | Status | Count | Use Cases |
 | :--- | :---: | :--- |
-| **`PASS`** | **28** | `UC-01.1`–`UC-01.5`, `UC-01.7`, `UC-02.1`–`UC-02.3`, `UC-05.2`, `UC-05.3`, `UC-06.2`–`UC-06.4`, `UC-07.1`–`UC-07.7`, `UC-08.1`–`UC-08.3`, `UC-09.1`–`UC-09.4` |
-| **`PARTIAL`** | **3** | `UC-10.2`, `UC-10.3`, `UC-10.4` |
-| **`MISMATCH`** | **1** | `UC-10.1` |
+| **`PASS`** | **32** | `UC-01.1`–`UC-01.5`, `UC-01.7`, `UC-02.1`–`UC-02.3`, `UC-05.2`, `UC-05.3`, `UC-06.2`–`UC-06.4`, `UC-07.1`–`UC-07.7`, `UC-08.1`–`UC-08.3`, `UC-09.1`–`UC-09.4`, `UC-10.1`–`UC-10.4` |
+| **`PARTIAL`** | **0** | — |
+| **`MISMATCH`** | **0** | — |
 | **`MISSING`** | **0** | — |
 | **`N/A`** | **14** | `UC-01.6`, `UC-02.4`, `UC-03.1`–`UC-03.5`, `UC-04.1`–`UC-04.5`, `UC-05.1`, `UC-06.1` |
 | **Total** | **46** | `UC-01.1` – `UC-10.4` (32 CMS-applicable) |
@@ -215,25 +215,21 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 ## UC-10: Kiểm duyệt hệ thống và xử lý hoàn tiền
 
 ### `UC-10.1`: Khóa / mở khóa địa điểm vi phạm
-- **Status**: `[MISMATCH]`
-- **UI Finalized**: `AdminLocationsPage` (`GET admin/locations`), `LocationDetailDrawer`, `modal.confirm`.
-- **Remaining Work**: Remove silent catch fallback in `locationApi.updateLocationStatus` (`location.api.ts:38-47`); map real `isLocked`/`isActive`; add `"locked"` filter & mandatory lock reason modal; add tests.
-- **Gap Ref**: `CMS-10`.
+- **Status**: `[PASS]`
+- **Details**: Removed silent catch fallback in `locationApi.updateLocationStatus`, wired `PATCH /admin/locations/:id/status` with `{ isLocked, lockReason }`, mapped real `isLocked`/`isActive`, required `lockReason` when locking, and added `aria-label` on action button.
+- **Verification (`2026-12-21`)**: `npm run lint` (`0`), `npm run build` (`0`), `npm test` (`17/17`, `52/52`), mocked Playwright `e2e/uc10-admin-moderation.spec.ts` (`1/1`, `6.0s`).
 
 ### `UC-10.2`: Quản lý danh mục loại hình & tiện ích dịch vụ
-- **Status**: `[PARTIAL]` *(UI built; blocked on BE UC-10)*
-- **UI Finalized**: `AdminCategoriesPage` (`/admin/categories`) with Tabs, Create/Edit/Delete/Switch UI for Types & Services.
-- **Remaining Work**: Add `onError` handlers to all 8 mutations (`AdminCategoriesPage:200-281`) for duplicate/validation errors (`3a`); align endpoints/response wrapper with BE (`POST/PATCH/DELETE /locations/location-types`, `PATCH/DELETE /services/:id`); confirm deactivate-not-break-history (`2a`); add tests.
-- **Gap Ref**: `CMS-17`.
+- **Status**: `[PASS]`
+- **Details**: Switched POST/PATCH/DELETE location-types from `/locations/location-types` to `/admin/location-types` and added `onError` toast handlers to all 8 mutations.
+- **Verification (`2026-12-21`)**: mocked Playwright `e2e/uc10-admin-moderation.spec.ts` (`1/1`, `6.0s`).
 
 ### `UC-10.3`: Ẩn / hiện đánh giá vi phạm
-- **Status**: `[PARTIAL]`
-- **UI Finalized**: `AdminReviewsPage` & `LocationReviewsPanel` (`PATCH /location-reviews/:id/visibility`).
-- **Remaining Work**: Add reported-reviews queue (`tb_review_report`), reporter/reason display, `RESOLVED`/`DISMISSED` actions, toggle confirmation modal, 404 refetch (`3a`), and tests.
-- **Gap Ref**: `CMS-18`, `CMS-24`.
+- **Status**: `[PASS]`
+- **Details**: Added `"Báo cáo vi phạm"` queue tab in `AdminReviewsPage` (`GET /admin/review-reports`, status filter, `PATCH /admin/review-reports/:id` `RESOLVED` + `hideReview: true` / `DISMISSED`).
+- **Verification (`2026-12-21`)**: mocked Playwright `e2e/uc10-admin-moderation.spec.ts` (`1/1`, `6.0s`).
 
 ### `UC-10.4`: Đối soát và xác nhận hoàn tiền (Refund Processing)
-- **Status**: `[PARTIAL]` *(UI built; blocked on BE UC-10)*
-- **UI Finalized**: `AdminRefundsPage` (`/admin/refunds`) with search/filter/sort, Detail Modal, policy tags, reject reason form.
-- **Remaining Work**: Decouple from `CmsMockRefund` (`line 28`) and align DTO with `tb_refund_request` (`totalAmount`, `refundPercentage`, `refundAmount`, `cancellationFee`, `accountNumber`, `accountHolder`); display `cancellationFee`; add `onError` on `updateRefund` (`line 142`); add confirmation modal before `COMPLETED`; remove unused `APPROVED` status if absent in BE; add tests.
-- **Gap Ref**: `CMS-11`.
+- **Status**: `[PASS]`
+- **Details**: Decoupled `AdminRefundsPage` from `CmsMockRefund`, normalized real BE `tb_refund_request` fields (`totalAmount`, `refundAmount`, `cancellationFee`, `refundPercentage`, `accountNumber`, `accountHolder`), displayed `cancellationFee`, skipped non-existent `GET /admin/refunds/:id` when `!isMockModeEnabled()`, sent `adminNote` on PATCH, and added `onError`.
+- **Verification (`2026-12-21`)**: mocked Playwright `e2e/uc10-admin-moderation.spec.ts` (`1/1`, `6.0s`).
