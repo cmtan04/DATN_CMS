@@ -13,8 +13,8 @@
 
 | Status | Count | Use Cases |
 | :--- | :---: | :--- |
-| **`PASS`** | **10** | `UC-01.1`–`UC-01.5`, `UC-01.7`, `UC-02.1`–`UC-02.3`, `UC-06.4` *(code baseline works; needs tests on `HEAD`)* |
-| **`PARTIAL`** | **13** | `UC-05.2`, `UC-05.3`, `UC-06.2`, `UC-07.1`–`UC-07.4`, `UC-07.6`, `UC-09.3`, `UC-09.4`, `UC-10.2`, `UC-10.3`, `UC-10.4` |
+| **`PASS`** | **12** | `UC-01.1`–`UC-01.5`, `UC-01.7`, `UC-02.1`–`UC-02.3`, `UC-05.2`, `UC-05.3`, `UC-06.4` *(code baseline works; needs tests on `HEAD`)* |
+| **`PARTIAL`** | **11** | `UC-06.2`, `UC-07.1`–`UC-07.4`, `UC-07.6`, `UC-09.3`, `UC-09.4`, `UC-10.2`, `UC-10.3`, `UC-10.4` |
 | **`MISMATCH`** | **7** | `UC-07.5`, `UC-07.7`, `UC-08.1`, `UC-08.2`, `UC-09.1`, `UC-09.2`, `UC-10.1` |
 | **`MISSING`** | **2** | `UC-06.3`, `UC-08.3` |
 | **`N/A`** | **14** | `UC-01.6`, `UC-02.4`, `UC-03.1`–`UC-03.5`, `UC-04.1`–`UC-04.5`, `UC-05.1`, `UC-06.1` |
@@ -107,16 +107,16 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 - **Status**: `[N/A]` (Customer Mobile App / Desktop Web only)
 
 ### `UC-05.2`: Quét mã QR nhận phòng (Check-in Scanner)
-- **Status**: `[PARTIAL]` *(UI built; blocked on BE UC-05)*
-- **UI Finalized**: `QrCheckInOutModal` (mode switch, manual code input, camera placeholder UI).
-- **Remaining Work**: Add real webcam QR decoder (no QR lib in `package.json`; camera tab currently stops tracks immediately); remove unconditional `SHB-20261221-01` demo tag when `VITE_USE_MOCK=false`; surface BE validation errors (`3a`/`3b`); wire parent booking list to real API; add unit + E2E tests.
-- **Gap Ref**: `CMS-02`.
+- **Status**: `[PASS]` *(parent `OwnerBookingsPage` list remains `UC-07.7`)*
+- **Details**: `QrCheckInOutModal` sends `{ qrToken }` for `STH1.*` tokens and `{ bookingCode }` for plain codes to `POST /booking/check-in`, surfaces backend `400`/`403`/`404`/`409` errors inline + toast, gates `SHB-20261221-01` demo tag behind `isMockModeEnabled()`, and uses native `BarcodeDetector` live `<video>` scanner with `srcObject` mount effect, generation-guarded teardown, and clean fallback warning.
+- **Verification (`2026-12-21`)**: `QrCheckInOutModal/index.test.tsx`, mocked `e2e/uc05-checkin-checkout.spec.ts`, live full-stack `e2e/uc05-checkin-checkout-live.spec.ts`, Independent Spec Reviewer fixes verified.
+- **Gap Ref**: Resolved (`CMS-02`).
 
 ### `UC-05.3`: Xác nhận trả phòng (Check-out hoàn tất đơn)
-- **Status**: `[PARTIAL]` *(UI built; blocked on BE UC-05)*
-- **UI Finalized**: Check-out action in `bookingColumns.tsx:171`, Detail Drawer, and `QrCheckInOutModal` calling `POST /booking/complete`.
-- **Remaining Work**: Align payload with BE (`bookingCode` vs `bookingId`), surface BE validation errors (`3a`), wire parent `OwnerBookingsPage` to real API, add confirmation + unit/E2E tests.
-- **Gap Ref**: `CMS-03`.
+- **Status**: `[PASS]` *(parent `OwnerBookingsPage` list remains `UC-07.7`)*
+- **Details**: `QrCheckInOutModal` blocks `STH1.*` tokens in check-out mode, sends `{ bookingCode }` to `POST /booking/complete`, and surfaces backend errors cleanly.
+- **Verification (`2026-12-21`)**: `QrCheckInOutModal/index.test.tsx`, mocked `e2e/uc05-checkin-checkout.spec.ts`, live full-stack `e2e/uc05-checkin-checkout-live.spec.ts`, Independent Spec Reviewer fixes verified.
+- **Gap Ref**: Resolved (`CMS-03`).
 
 ---
 

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import axios from "axios";
 import {
   Alert,
   App as AntdApp,
@@ -29,6 +30,30 @@ const { Text } = Typography;
 
 export type CheckInOutMode = "check-in" | "check-out";
 
+interface BarcodeDetectorLike {
+  detect(source: HTMLVideoElement): Promise<Array<{ rawValue?: string }>>;
+}
+
+type BarcodeDetectorConstructor = new (options?: {
+  formats?: string[];
+}) => BarcodeDetectorLike;
+
+const buildCheckInPayload = (code: string) =>
+  code.startsWith("STH1.") ? { qrToken: code } : { bookingCode: code };
+
+const extractApiErrorMessage = (error: unknown, fallback: string): string => {
+  if (axios.isAxiosError(error)) {
+    const data = error.response?.data as { message?: string | string[] } | undefined;
+    if (Array.isArray(data?.message) && data.message.length > 0) {
+      return data.message.join("; ");
+    }
+    if (typeof data?.message === "string" && data.message.trim()) {
+      return data.message;
+    }
+  }
+  return fallback;
+};
+
 interface QrCheckInOutModalProps {
   open: boolean;
   initialBookingCode?: string;
@@ -53,13 +78,43 @@ function QrModalContent({
 }: QrModalContentProps) {
   const { message } = AntdApp.useApp();
   const [mode, setMode] = useState<CheckInOutMode>(initialMode);
+  const [activeTab, setActiveTab] = useState("manual");
   const [bookingCode, setBookingCode] = useState(initialBookingCode);
   const [submitting, setSubmitting] = useState(false);
   const [resultMsg, setResultMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [cameraActive, setCameraActive] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const scanTimerRef = useRef<number | null>(null);
+  const cameraGenRef = useRef(0);
+  const detectedRef = useRef(false);
+  const detectorRef = useRef<BarcodeDetectorLike | null>(null);
+  const mockEnabled = isMockModeEnabled();
 
-  const handleSubmit = async () => {
-    const code = bookingCode.trim();
+  const stopCamera = useCallback(() => {
+    cameraGenRef.current += 1;
+    detectedRef.current = false;
+    detectorRef.current = null;
+    if (scanTimerRef.current !== null) {
+      window.clearInterval(scanTimerRef.current);
+      scanTimerRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setCameraActive(false);
+  }, []);
+
+  useEffect(() => () => stopCamera(), [stopCamera]);
+
+  const handleSubmit = async (overrideCode?: string) => {
+    const code = (overrideCode ?? bookingCode).trim();
     if (!code) {
       message.warning(
         mode === "check-in"
@@ -68,35 +123,43 @@ function QrModalContent({
       );
       return;
     }
+    if (mode === "check-out" && code.startsWith("STH1.")) {
+      const msg =
+        "Vui lòng nhập mã đặt phòng (ví dụ BK-...) để xác nhận Check-out.";
+      setErrorMsg(msg);
+      message.warning(msg);
+      return;
+    }
 
     setSubmitting(true);
     setResultMsg(null);
+    setErrorMsg(null);
     try {
       if (mode === "check-in") {
-        await axiosClient.post("/booking/check-in", {
-          bookingCode: code,
-          qrToken: code,
-        });
-        if (isMockModeEnabled()) {
+        await axiosClient.post("/booking/check-in", buildCheckInPayload(code));
+        if (mockEnabled) {
           await cmsMockService.updateBookingStatusByCode(code, "checked_in");
         }
-        setResultMsg(`Đã xác nhận Check-in thành công cho đơn ${code}.`);
+        const label = code.startsWith("STH1.") ? "vé QR đã quét" : `đơn ${code}`;
+        setResultMsg(`Đã xác nhận Check-in thành công cho ${label}.`);
         message.success("Check-in thành công!");
       } else {
         await axiosClient.post("/booking/complete", { bookingCode: code });
-        if (isMockModeEnabled()) {
+        if (mockEnabled) {
           await cmsMockService.updateBookingStatusByCode(code, "completed");
         }
         setResultMsg(`Đã hoàn tất Check-out cho đơn ${code}.`);
         message.success("Check-out hoàn tất!");
       }
       onSuccess?.();
-    } catch {
-      message.error(
+    } catch (error) {
+      const fallback =
         mode === "check-in"
           ? "Không thể Check-in. Vui lòng kiểm tra lại mã vé."
-          : "Không thể Check-out. Vui lòng kiểm tra lại mã đơn.",
-      );
+          : "Không thể Check-out. Vui lòng kiểm tra lại mã đơn.";
+      const msg = extractApiErrorMessage(error, fallback);
+      setErrorMsg(msg);
+      message.error(msg);
     } finally {
       setSubmitting(false);
     }
@@ -104,24 +167,91 @@ function QrModalContent({
 
   const handleRequestCamera = async () => {
     setCameraError(null);
+    setErrorMsg(null);
     if (!navigator.mediaDevices?.getUserMedia) {
       setCameraError(
         "Trình duyệt không hỗ trợ Camera. Vui lòng chuyển sang tab Nhập mã đơn / vé QR.",
       );
       return;
     }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-      stream.getTracks().forEach((t) => t.stop());
-      setResultMsg(
-        "Camera sẵn sàng. Hiện có thể bấm chọn mã mẫu SHB-20261221-01 để kiểm thử.",
-      );
-    } catch {
+    const DetectorCtor = (
+      window as Window & { BarcodeDetector?: BarcodeDetectorConstructor }
+    ).BarcodeDetector;
+    if (!DetectorCtor) {
       setCameraError(
-        "Không có quyền truy cập Camera hoặc không tìm thấy Webcam. Hãy nhập mã đơn thủ công.",
+        "Trình duyệt không hỗ trợ giải mã QR trực tiếp. Vui lòng nhập mã đơn hoặc dán chuỗi vé QR ở tab Nhập mã đơn / vé QR.",
       );
+      return;
+    }
+    stopCamera();
+    const myGen = cameraGenRef.current;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment" },
+      });
+      if (myGen !== cameraGenRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      streamRef.current = stream;
+      detectorRef.current = new DetectorCtor({ formats: ["qr_code"] });
+      detectedRef.current = false;
+      setCameraActive(true);
+    } catch {
+      if (myGen === cameraGenRef.current) {
+        stopCamera();
+        setCameraError(
+          "Không có quyền truy cập Camera hoặc không tìm thấy Webcam. Hãy nhập mã đơn thủ công.",
+        );
+      }
     }
   };
+
+  useEffect(() => {
+    if (!cameraActive || !streamRef.current || !videoRef.current) {
+      return;
+    }
+    const video = videoRef.current;
+    video.srcObject = streamRef.current;
+    void video.play().catch(() => undefined);
+
+    const detector = detectorRef.current;
+    if (!detector) {
+      return;
+    }
+    scanTimerRef.current = window.setInterval(() => {
+      if (!videoRef.current || videoRef.current.readyState < 2 || detectedRef.current) {
+        return;
+      }
+      void detector
+        .detect(videoRef.current)
+        .then((codes) => {
+          if (detectedRef.current) {
+            return;
+          }
+          const value = codes.find((item) => item.rawValue?.trim())?.rawValue?.trim();
+          if (!value) {
+            return;
+          }
+          detectedRef.current = true;
+          stopCamera();
+          setBookingCode(value);
+          setActiveTab("manual");
+          message.info("Đã quét mã QR, đang gửi xác thực...");
+          void handleSubmit(value);
+        })
+        .catch(() => undefined);
+    }, 300);
+
+    return () => {
+      if (scanTimerRef.current !== null) {
+        window.clearInterval(scanTimerRef.current);
+        scanTimerRef.current = null;
+      }
+    };
+    // handleSubmit & message are stable enough per camera session
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cameraActive, stopCamera]);
 
   const timeRange =
     record?.startTime && record?.endTime
@@ -176,7 +306,13 @@ function QrModalContent({
       />
 
       <Tabs
-        defaultActiveKey="manual"
+        activeKey={activeTab}
+        onChange={(key) => {
+          setActiveTab(key);
+          if (key !== "camera") {
+            stopCamera();
+          }
+        }}
         items={[
           {
             key: "manual",
@@ -192,30 +328,36 @@ function QrModalContent({
                     prefix={
                       <QrcodeOutlined style={{ color: "var(--cms-text-muted)" }} />
                     }
-                    placeholder="Ví dụ: SHB-20261221-01"
+                    placeholder="Ví dụ: BK-XXXXXX hoặc STH1...."
                     value={bookingCode}
                     onChange={(e) => setBookingCode(e.target.value)}
                     onPressEnter={() => void handleSubmit()}
                   />
-                  <Text type="secondary" style={{ fontSize: 12 }}>
-                    Mã đơn demo:
-                    <Tag
-                      className="qr-checkin-modal__demo-tag"
-                      onClick={() => setBookingCode("SHB-20261221-01")}
-                    >
-                      SHB-20261221-01
-                    </Tag>
-                  </Text>
+                  {mockEnabled ? (
+                    <Text type="secondary" style={{ fontSize: 12 }}>
+                      Mã đơn demo:
+                      <Tag
+                        className="qr-checkin-modal__demo-tag"
+                        onClick={() => setBookingCode("SHB-20261221-01")}
+                      >
+                        SHB-20261221-01
+                      </Tag>
+                    </Text>
+                  ) : null}
                 </div>
 
-                {resultMsg && (
+                {errorMsg ? (
+                  <Alert type="error" showIcon title={errorMsg} />
+                ) : null}
+
+                {resultMsg ? (
                   <Alert
                     type="success"
                     showIcon
                     icon={<CheckCircleOutlined />}
                     title={resultMsg}
                   />
-                )}
+                ) : null}
 
                 <div style={{ display: "flex", justifyContent: "flex-end" }}>
                   <Button
@@ -257,23 +399,45 @@ function QrModalContent({
                   <span className="qr-checkin-modal__scanner-corner qr-checkin-modal__scanner-corner--tr" />
                   <span className="qr-checkin-modal__scanner-corner qr-checkin-modal__scanner-corner--bl" />
                   <span className="qr-checkin-modal__scanner-corner qr-checkin-modal__scanner-corner--br" />
-                  <CameraOutlined
-                    style={{ fontSize: 40, color: "var(--cms-accent)" }}
-                  />
-                  <Text type="secondary">
-                    Đưa mã QR của khách hàng vào khung hình camera
-                  </Text>
+                  {cameraActive ? (
+                    <video
+                      ref={videoRef}
+                      autoPlay
+                      playsInline
+                      muted
+                      aria-label="Khung quét mã QR"
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                        borderRadius: 8,
+                      }}
+                    />
+                  ) : (
+                    <>
+                      <CameraOutlined
+                        style={{ fontSize: 40, color: "var(--cms-accent)" }}
+                      />
+                      <Text type="secondary">
+                        Đưa mã QR của khách hàng vào khung hình camera
+                      </Text>
+                    </>
+                  )}
                 </div>
-                {cameraError && (
+                {cameraError ? (
                   <Alert type="warning" showIcon title={cameraError} />
+                ) : null}
+                {cameraActive ? (
+                  <Button onClick={stopCamera}>Tắt Camera</Button>
+                ) : (
+                  <Button
+                    type="primary"
+                    icon={<CameraOutlined />}
+                    onClick={() => void handleRequestCamera()}
+                  >
+                    Kích hoạt Camera
+                  </Button>
                 )}
-                <Button
-                  type="primary"
-                  icon={<CameraOutlined />}
-                  onClick={() => void handleRequestCamera()}
-                >
-                  Kích hoạt Camera
-                </Button>
               </Space>
             ),
           },
