@@ -1,3 +1,83 @@
+:root {
+  --cms-bg: #fafafa;
+  --cms-surface: #ffffff;
+  --cms-surface-elevated: #ffffff;
+  --cms-surface-subtle: #f4f4f5;
+  --cms-border: #e4e4e7;
+  --cms-border-strong: #d4d4d8;
+  --cms-text: #09090b;
+  --cms-text-secondary: #52525b;
+  --cms-text-muted: #71717a;
+  --cms-accent: #e11d48;
+  --cms-accent-hover: #be123c;
+  --cms-accent-soft: #fff1f2;
+  --cms-accent-border: #fecdd3;
+  --cms-info: #0ea5e9;
+  --cms-info-soft: #e0f2fe;
+  --cms-success: #10b981;
+  --cms-success-soft: #d1fae5;
+  --cms-warning: #f59e0b;
+  --cms-warning-soft: #fef3c7;
+  --cms-danger: #dc2626;
+  --cms-danger-soft: #fee2e2;
+  --cms-sidebar-bg: #ffffff;
+  --cms-sidebar-border: #e4e4e7;
+  --cms-sidebar-footer-bg: #fafafa;
+  --cms-sidebar-item-color: #52525b;
+  --cms-sidebar-item-hover-bg: #f4f4f5;
+  --cms-sidebar-item-hover-color: #09090b;
+  --cms-sidebar-selected-bg: #fff1f2;
+  --cms-sidebar-selected-color: #e11d48;
+  --cms-shadow-card: 0 20px 45px -16px rgba(9, 9, 11, 0.14), 0 0 0 1px rgba(9, 9, 11, 0.04);
+  --cms-shadow-popover: 0 12px 32px rgba(9, 9, 11, 0.12);
+  --cms-backdrop: rgba(250, 250, 250, 0.72);
+  --cms-chart-grid: #e4e4e7;
+  --cms-chart-axis: #71717a;
+  --cms-chart-tooltip-bg: #ffffff;
+  --cms-chart-tooltip-border: #e4e4e7;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --cms-bg: #09090b;
+  --cms-surface: #18181b;
+  --cms-surface-elevated: #27272a;
+  --cms-surface-subtle: #1f1f23;
+  --cms-border: #27272a;
+  --cms-border-strong: #3f3f46;
+  --cms-text: #fafafa;
+  --cms-text-secondary: #a1a1aa;
+  --cms-text-muted: #71717a;
+  --cms-accent: #f43f5e;
+  --cms-accent-hover: #fb7185;
+  --cms-accent-soft: rgba(244, 63, 94, 0.16);
+  --cms-accent-border: rgba(244, 63, 94, 0.35);
+  --cms-info: #38bdf8;
+  --cms-info-soft: rgba(56, 189, 248, 0.16);
+  --cms-success: #34d399;
+  --cms-success-soft: rgba(52, 211, 153, 0.16);
+  --cms-warning: #fbbf24;
+  --cms-warning-soft: rgba(251, 191, 36, 0.16);
+  --cms-danger: #f87171;
+  --cms-danger-soft: rgba(248, 113, 113, 0.16);
+  --cms-sidebar-bg: #111113;
+  --cms-sidebar-border: #27272a;
+  --cms-sidebar-footer-bg: rgba(9, 9, 11, 0.7);
+  --cms-sidebar-item-color: #a1a1aa;
+  --cms-sidebar-item-hover-bg: #1f1f23;
+  --cms-sidebar-item-hover-color: #fafafa;
+  --cms-sidebar-selected-bg: rgba(244, 63, 94, 0.16);
+  --cms-sidebar-selected-color: #fb7185;
+  --cms-shadow-card: 0 25px 50px -12px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --cms-shadow-popover: 0 16px 36px rgba(0, 0, 0, 0.5);
+  --cms-backdrop: rgba(9, 9, 11, 0.72);
+  --cms-chart-grid: #27272a;
+  --cms-chart-axis: #a1a1aa;
+  --cms-chart-tooltip-bg: #18181b;
+  --cms-chart-tooltip-border: #3f3f46;
+  color-scheme: dark;
+}
+
 html,
 body,
 #root {
@@ -6,11 +86,12 @@ body,
 }
 
 body {
-  background: #f8fafc;
-  color: #0f172a;
+  background: var(--cms-bg);
+  color: var(--cms-text);
   font-family: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 * {
@@ -23,6 +104,31 @@ body {
 
 /* Ant Design Affix Wrapper Support */
 .ant-input-affix-wrapper {
-  background-color: #ffffff;
+  background-color: var(--cms-surface);
   overflow: hidden;
+}
+
+.ant-input-affix-wrapper:has(input:-webkit-autofill) {
+  background-color: var(--cms-surface);
+  border-color: var(--cms-border);
+}
+
+/* Override browser autofill background/text tint to match active theme */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+textarea:-webkit-autofill,
+textarea:-webkit-autofill:hover,
+textarea:-webkit-autofill:focus,
+textarea:-webkit-autofill:active,
+select:-webkit-autofill,
+select:-webkit-autofill:hover,
+select:-webkit-autofill:focus,
+select:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px var(--cms-surface) inset !important;
+  box-shadow: 0 0 0 1000px var(--cms-surface) inset !important;
+  -webkit-text-fill-color: var(--cms-text) !important;
+  caret-color: var(--cms-text);
+  transition: background-color 9999s ease-out 0s;
 }

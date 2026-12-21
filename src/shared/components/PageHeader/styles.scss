@@ -6,16 +6,16 @@
   margin-bottom: 22px;
 
   h2.ant-typography {
-    color: #f8fbff;
+    color: var(--cms-text);
     font-size: 28px;
-    letter-spacing: 0;
+    letter-spacing: -0.02em;
     line-height: 1.2;
     margin: 0;
     overflow-wrap: anywhere;
   }
 
   .ant-typography-secondary {
-    color: #91a1ba;
+    color: var(--cms-text-secondary);
   }
 }
 

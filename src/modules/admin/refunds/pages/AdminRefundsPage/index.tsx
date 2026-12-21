@@ -76,7 +76,7 @@ export function AdminRefundsPage() {
               dataIndex: "bookingCode",
               key: "bookingCode",
               render: (code: string) => (
-                <Text strong className="tabular-nums" style={{ color: "#0f766e" }}>
+                <Text strong className="tabular-nums" style={{ color: "var(--cms-accent)" }}>
                   {code}
                 </Text>
               ),
@@ -136,7 +136,7 @@ export function AdminRefundsPage() {
         onCancel={() => setSelected(null)}
         title={
           <Space size={8}>
-            <DollarOutlined style={{ color: "#0f766e" }} />
+            <DollarOutlined style={{ color: "var(--cms-accent)" }} />
             <span>Đối soát yêu cầu hoàn tiền</span>
           </Space>
         }
@@ -183,7 +183,7 @@ export function AdminRefundsPage() {
             </Descriptions.Item>
             <Descriptions.Item label="Khách hàng">{selected.customerName}</Descriptions.Item>
             <Descriptions.Item label="Số tiền hoàn">
-              <Text strong className="tabular-nums" style={{ color: "#0f766e" }}>
+              <Text strong className="tabular-nums" style={{ color: "var(--cms-accent)" }}>
                 {formatVnd(selected.amount)}
               </Text>
             </Descriptions.Item>

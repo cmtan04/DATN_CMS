@@ -1,0 +1,20 @@
+{
+  "projectId": "13416173372182206839",
+  "projectTitle": "StayHub CMS - Hệ thống Quản lý Đặt chỗ & Khách sạn",
+  "designSystemId": null,
+  "deviceType": "DESKTOP",
+  "screens": {
+    "dashboard-light": {
+      "screenId": "d1aaac9de0e74fabb384ec80f6992fbe",
+      "title": "Tổng quan quản trị - StayHub CMS (Light Mode)",
+      "screenshot": "stitch/screens/dashboard-light.png",
+      "htmlFile": "projects/13416173372182206839/files/29a1ddbc0d72409e96747ddd180fb19c"
+    },
+    "dashboard-dark": {
+      "screenId": "57105d3694574cf5b490b379a6cef26e",
+      "title": "Tổng quan quản trị - StayHub CMS (Dark Mode)",
+      "screenshot": "stitch/screens/dashboard-dark.png",
+      "htmlFile": "projects/13416173372182206839/files/da538be0375a4720a9cedfc02e2b423b"
+    }
+  }
+}

@@ -160,8 +160,8 @@ export function LocationReviewsPanel({
               style={{
                 padding: "8px 12px",
                 borderRadius: 8,
-                background: "rgba(255, 255, 255, 0.04)",
-                borderLeft: "3px solid #1677ff",
+                background: "var(--cms-surface-subtle)",
+                borderLeft: "3px solid var(--cms-accent)",
               }}
             >
               <Typography.Text type="secondary" style={{ fontSize: 12 }}>

@@ -106,7 +106,7 @@
 }
 
 .create-location-modal__map-marker {
-  background: #1677ff;
+  background: var(--cms-accent);
   border: 2px solid #ffffff;
   border-radius: 50% 50% 50% 0;
   box-shadow: 0 6px 16px rgb(0 0 0 / 28%);
@@ -220,7 +220,7 @@
 
 .create-location-modal__service-row {
   align-items: center;
-  border: 1px solid #22304a;
+  border: 1px solid var(--cms-border);
   border-radius: 8px;
   display: grid;
   gap: 10px;

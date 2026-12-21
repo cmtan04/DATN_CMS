@@ -6,13 +6,13 @@
     margin-bottom: 20px;
     padding: 12px;
     border-radius: 10px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: var(--cms-surface-subtle);
+    border: 1px solid var(--cms-border);
   }
 
   &__avatar {
     flex-shrink: 0;
-    background: linear-gradient(135deg, #4f8cff 0%, #38bdf8 100%);
+    background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
   }
 
   &__file-input {

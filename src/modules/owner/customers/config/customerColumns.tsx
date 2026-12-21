@@ -15,7 +15,7 @@ export const getCustomerColumns = (): ColumnsType<LocationRecord> => [
         <Avatar
           icon={<UserOutlined />}
           className="table-media-cell__avatar"
-          style={{ backgroundColor: "#1677ff" }}
+          style={{ backgroundColor: "var(--cms-accent)" }}
         />
         <div className="table-media-cell__content">
           <Typography.Text

@@ -28,6 +28,7 @@ import {
 } from "@modules/notifications";
 import { roleMenuItems } from "../../constants/menuConfig";
 import { getUserAvatarUrl, getUserDisplayName } from "../../utils";
+import { ThemeToggle } from "../ThemeToggle";
 import "./styles.scss";
 
 const { Sider } = Layout;
@@ -99,7 +100,7 @@ export function SideBar({
           <Badge
             count={unreadCount}
             size="small"
-            style={{ backgroundColor: "#4f8cff" }}
+            style={{ backgroundColor: "var(--cms-accent)" }}
           />
         )}
       </div>
@@ -159,14 +160,14 @@ export function SideBar({
       <div
         className={`cms-sidebar__brand ${collapsed ? "cms-sidebar__brand--collapsed" : ""}`}
       >
-        <div className="cms-sidebar__mark">B</div>
+        <div className="cms-sidebar__mark">S</div>
         <div
           className={`cms-sidebar__brand-info ${
             collapsed ? "cms-sidebar__brand-info--collapsed" : ""
           }`}
         >
           <Typography.Text strong className="cms-sidebar__brand-title">
-            Booking CMS
+            StayHub CMS
           </Typography.Text>
           <Typography.Text
             type="secondary"
@@ -205,6 +206,11 @@ export function SideBar({
       >
         {collapsed ? (
           <div className="cms-sidebar__footer-collapsed">
+            <ThemeToggle
+              className="cms-sidebar__footer-btn"
+              tooltipPlacement="right"
+            />
+
             <Popover
               content={notificationContent}
               trigger="click"
@@ -288,6 +294,11 @@ export function SideBar({
             </button>
 
             <div className="cms-sidebar__footer-actions">
+              <ThemeToggle
+                className="cms-sidebar__action-btn"
+                tooltipPlacement="top"
+              />
+
               <Popover
                 content={notificationContent}
                 trigger="click"

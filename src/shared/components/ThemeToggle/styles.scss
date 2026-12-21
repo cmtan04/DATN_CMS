@@ -1,0 +1,19 @@
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--cms-surface);
+  border-color: var(--cms-border);
+  color: var(--cms-text-secondary);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--cms-surface-subtle) !important;
+    border-color: var(--cms-accent) !important;
+    color: var(--cms-accent) !important;
+  }
+}
