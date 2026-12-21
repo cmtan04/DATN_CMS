@@ -7,11 +7,26 @@ import type {
 } from "@shared/types";
 import type {
   AdminOwner,
+  AdminOwnerApplication,
   AdminOwnerListQuery,
   UpdateAdminOwnerStatus,
 } from "../types";
 import { ownerApi } from "../api";
 import { adminOwnerQueryKeys } from "./queryKeys";
+
+export type OwnerLocationRecord = LocationRecord & {
+  application?: AdminOwnerApplication | null;
+};
+
+const extractApiError = (error: unknown, fallback: string): string => {
+  const msg = (
+    error as { response?: { data?: { message?: string | string[] } } }
+  )?.response?.data?.message;
+  if (Array.isArray(msg) && msg.length > 0) return msg.join(", ");
+  if (typeof msg === "string" && msg.trim()) return msg;
+  if (error instanceof Error && error.message) return error.message;
+  return fallback;
+};
 
 export const mapOwnerRequestStatusToRecordStatus = (
   status: number,
@@ -46,7 +61,7 @@ export const mapRecordStatusToUpdateOwnerStatus = (
   throw new Error("Trạng thái chủ phòng không hợp lệ.");
 };
 
-export const mapOwnerToRecord = (owner: AdminOwner): LocationRecord => {
+export const mapOwnerToRecord = (owner: AdminOwner): OwnerLocationRecord => {
   const fullName = owner.profile?.fullName?.trim();
   const phoneNumber = owner.profile?.phoneNumber?.trim();
   const status = mapOwnerRequestStatusToRecordStatus(owner.ownerRequestStatus);
@@ -56,12 +71,14 @@ export const mapOwnerToRecord = (owner: AdminOwner): LocationRecord => {
     title: fullName || owner.email,
     subtitle: owner.email,
     owner: phoneNumber || "Chưa cập nhật",
+    thumbnailUrl: owner.profile?.avatarUrl,
     status,
     date: owner.updatedAt,
+    application: owner.application ?? null,
     availableStatuses:
       status === "pending"
         ? (["pending", "active", "rejected"] as RecordStatus[])
-        : (["active", "rejected"] as RecordStatus[]),
+        : [],
   };
 };
 
@@ -69,7 +86,7 @@ export const useAdminOwnerList = (
   params?: AdminOwnerListQuery,
   enabled = true,
 ) => {
-  return useQuery<PaginatedResponse<LocationRecord>>({
+  return useQuery<PaginatedResponse<OwnerLocationRecord>>({
     queryKey: adminOwnerQueryKeys.list(params),
     queryFn: async () => {
       const response = await ownerApi.listOwners(params);
@@ -91,18 +108,22 @@ export const useUpdateAdminOwnerStatus = () => {
     mutationFn: ({
       userId,
       status,
+      rejectReason,
     }: {
       userId: string;
       status: UpdateAdminOwnerStatus;
-    }) => ownerApi.updateOwnerStatus(userId, status),
+      rejectReason?: string;
+    }) => ownerApi.updateOwnerStatus(userId, status, rejectReason),
     onSuccess: async () => {
       message.success("Đã cập nhật trạng thái chủ phòng thành công.");
       await queryClient.invalidateQueries({
         queryKey: adminOwnerQueryKeys.all,
       });
     },
-    onError: (error: Error) => {
-      message.error(error.message || "Không cập nhật được trạng thái.");
+    onError: (error: unknown) => {
+      message.error(
+        extractApiError(error, "Không cập nhật được trạng thái."),
+      );
     },
   });
 };

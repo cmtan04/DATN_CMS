@@ -5,7 +5,6 @@ import {
   ClockCircleOutlined,
   CloseCircleOutlined,
   EyeOutlined,
-  StopOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import type { LocationRecord, RecordStatus } from "@shared/types";
@@ -157,31 +156,7 @@ export const getOwnerColumns = (
                 />
               </Tooltip>
             </>
-          ) : record.status === "active" ? (
-            <Tooltip title="Thu hồi quyền chủ phòng">
-              <Button
-                type="text"
-                danger
-                size="small"
-                icon={<StopOutlined />}
-                loading={isLoading}
-                onClick={() => handlers.onStatusChange?.(record, "rejected")}
-                aria-label="Thu hồi quyền chủ phòng"
-              />
-            </Tooltip>
-          ) : (
-            <Tooltip title="Duyệt lại hồ sơ">
-              <Button
-                type="text"
-                size="small"
-                icon={<CheckCircleOutlined />}
-                style={{ color: "var(--cms-success)" }}
-                loading={isLoading}
-                onClick={() => handlers.onStatusChange?.(record, "active")}
-                aria-label="Duyệt lại hồ sơ"
-              />
-            </Tooltip>
-          )}
+          ) : null}
         </Space>
       );
     },

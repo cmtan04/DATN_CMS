@@ -13,9 +13,9 @@
 
 | Status | Count | Use Cases |
 | :--- | :---: | :--- |
-| **`PASS`** | **24** | `UC-01.1`–`UC-01.5`, `UC-01.7`, `UC-02.1`–`UC-02.3`, `UC-05.2`, `UC-05.3`, `UC-06.2`–`UC-06.4`, `UC-07.1`–`UC-07.7`, `UC-08.1`–`UC-08.3` |
-| **`PARTIAL`** | **5** | `UC-09.3`, `UC-09.4`, `UC-10.2`, `UC-10.3`, `UC-10.4` |
-| **`MISMATCH`** | **3** | `UC-09.1`, `UC-09.2`, `UC-10.1` |
+| **`PASS`** | **28** | `UC-01.1`–`UC-01.5`, `UC-01.7`, `UC-02.1`–`UC-02.3`, `UC-05.2`, `UC-05.3`, `UC-06.2`–`UC-06.4`, `UC-07.1`–`UC-07.7`, `UC-08.1`–`UC-08.3`, `UC-09.1`–`UC-09.4` |
+| **`PARTIAL`** | **3** | `UC-10.2`, `UC-10.3`, `UC-10.4` |
+| **`MISMATCH`** | **1** | `UC-10.1` |
 | **`MISSING`** | **0** | — |
 | **`N/A`** | **14** | `UC-01.6`, `UC-02.4`, `UC-03.1`–`UC-03.5`, `UC-04.1`–`UC-04.5`, `UC-05.1`, `UC-06.1` |
 | **Total** | **46** | `UC-01.1` – `UC-10.4` (32 CMS-applicable) |
@@ -191,28 +191,24 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 ## UC-09: Quản trị người dùng và phân quyền
 
 ### `UC-09.1`: Tra cứu và lọc danh sách người dùng
-- **Status**: `[MISMATCH]`
-- **UI Finalized**: `AdminUsersPage` table + Detail Drawer.
-- **Remaining Work**: Replace `cmsMockService` (`useAdminUsers.ts:133`) with `GET /admin/users`; add role filter (`Customer`/`Owner`) in `userToolbar.config.ts`; add tests.
-- **Gap Ref**: `CMS-09`.
+- **Status**: `[PASS]`
+- **Details**: `useAdminUsers` calls `GET /admin/users` when `!isMockModeEnabled()`, mapping profile/role/status (`2` -> `locked`, else `active`).
+- **Verification (`2026-12-21`)**: `npm run lint` (`0`), `npm run build` (`0`), mocked Playwright `e2e/uc09-admin-users-owners.spec.ts` (`1/1`, `3.7s`).
 
 ### `UC-09.2`: Khóa / mở khóa tài khoản người dùng
-- **Status**: `[MISMATCH]`
-- **UI Finalized**: Lock/Unlock buttons + `modal.confirm` in `userColumns.tsx` & `AdminUsersPage`.
-- **Remaining Work**: Replace `cmsMockService.updateRecordStatus` (`useAdminUsers.ts:160`) with `PATCH /admin/users/:id/status`; add lock reason input + self-lock guard (`3a` against current Admin `user.id`); add tests.
-- **Gap Ref**: `CMS-09`.
+- **Status**: `[PASS]`
+- **Details**: Calls `PATCH /admin/users/:id/status` with `{ status: 2 | 0, reason? }`, adds optional lock reason textarea, disables self-lock (`record.statusReadonly`) against current `user.id`, and surfaces BE errors.
+- **Verification (`2026-12-21`)**: mocked Playwright `e2e/uc09-admin-users-owners.spec.ts` (`1/1`, `3.7s`).
 
 ### `UC-09.3`: Xem danh sách hồ sơ đăng ký Chủ cơ sở
-- **Status**: `[PARTIAL]`
-- **UI Finalized**: `AdminOwnersPage` (`GET /admin/owners`) + Detail Drawer.
-- **Remaining Work**: Extend `AdminOwner` (`owner.types.ts`) & Drawer with `businessName`, `businessAddress`, `identityDocUrl`, `description`, `rejectReason`; add tests.
-- **Gap Ref**: `CMS-16`.
+- **Status**: `[PASS]`
+- **Details**: Extended `AdminOwner` with `application` (`businessName`, `businessAddress`, `identityDocUrl`, `description`, `rejectReason`) and rendered all fields in the Detail Drawer.
+- **Verification (`2026-12-21`)**: mocked Playwright `e2e/uc09-admin-users-owners.spec.ts` (`1/1`, `3.7s`).
 
 ### `UC-09.4`: Phê duyệt / từ chối hồ sơ đăng ký Chủ cơ sở
-- **Status**: `[PARTIAL]`
-- **UI Finalized**: Approve/Reject buttons + `modal.confirm` (`PATCH /admin/owners/:userId/status`).
-- **Remaining Work**: Add mandatory `rejectReason` form input when rejecting (`2a`); lock transitions for non-`PENDING` records & handle concurrent update (`3a`); remove premature optimistic Drawer state update (`AdminOwnersPage:62-64`); add tests.
-- **Gap Ref**: `CMS-16`.
+- **Status**: `[PASS]`
+- **Details**: `updateOwnerStatus` sends `rejectReason` (mandatory textarea when rejecting), hides approve/reject actions for non-`pending` records, waits for `mutateAsync` before updating Drawer state, and surfaces BE errors.
+- **Verification (`2026-12-21`)**: mocked Playwright `e2e/uc09-admin-users-owners.spec.ts` (`1/1`, `3.7s`).
 
 ---
 
