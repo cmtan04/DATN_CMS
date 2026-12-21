@@ -2,11 +2,17 @@ import { describe, it, expect, beforeEach } from "vitest";
 import type { InternalAxiosRequestConfig } from "axios";
 import { cmsMockAdapter, resetCmsMockState } from "./cmsMockAdapter";
 
-const callMock = (method: string, url: string, data?: unknown) =>
+const callMock = (
+  method: string,
+  url: string,
+  data?: unknown,
+  params?: Record<string, unknown>,
+) =>
   cmsMockAdapter({
     method,
     url,
     data,
+    params,
     headers: {},
   } as InternalAxiosRequestConfig);
 
@@ -36,5 +42,39 @@ describe("cmsMockAdapter", () => {
     });
     expect(checkOut.status).toBe(200);
     expect(checkOut.data.booking.status).toBe("COMPLETED");
+  });
+
+  it("returns AdminOwner schema and updates owner status", async () => {
+    const list = await callMock("get", "/admin/owners", undefined, {
+      status: "pending",
+    });
+    expect(list.status).toBe(200);
+    expect(list.data.data.length).toBeGreaterThan(0);
+    const pendingOwner = list.data.data[0];
+    expect(pendingOwner.ownerRequestStatus).toBe(1);
+    expect(pendingOwner.profile.fullName).toBeTruthy();
+
+    const updated = await callMock(
+      "patch",
+      `/admin/owners/${pendingOwner.id}/status`,
+      { status: "approved" },
+    );
+    expect(updated.data.ownerRequestStatus).toBe(2);
+  });
+
+  it("filters location reviews and persists reply and visibility updates", async () => {
+    const res = await callMock("get", "/location-reviews/location/1");
+    expect(res.status).toBe(200);
+    expect(res.data.items.length).toBe(2);
+
+    const reply = await callMock("patch", "/location-reviews/2/reply", {
+      ownerReply: "Cảm ơn bạn đã góp ý!",
+    });
+    expect(reply.data.ownerReply).toBe("Cảm ơn bạn đã góp ý!");
+
+    const vis = await callMock("patch", "/location-reviews/2/visibility", {
+      isHidden: true,
+    });
+    expect(vis.data.isHidden).toBe(true);
   });
 });

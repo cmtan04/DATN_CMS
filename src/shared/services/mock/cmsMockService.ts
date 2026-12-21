@@ -12,7 +12,8 @@ import type {
 import { formatCurrency, statusLabel } from "../../utils";
 import { accounts, records } from "./fixtures";
 
-const storageKey = "cms-datn-records-v3";
+export const CMS_MOCK_RECORDS_STORAGE_KEY = "cms-datn-records-v4";
+const storageKey = CMS_MOCK_RECORDS_STORAGE_KEY;
 
 type RecordStore = Record<CmsSection, LocationRecord[]>;
 
@@ -60,7 +61,11 @@ const canSeeRecord = (
     return true;
   }
 
-  return record.ownerId === ownerId || !record.ownerId;
+  return (
+    record.ownerId === ownerId ||
+    !record.ownerId ||
+    (ownerId === "102" && record.ownerId === "owner-1")
+  );
 };
 
 const formatShortDate = (value: string) =>

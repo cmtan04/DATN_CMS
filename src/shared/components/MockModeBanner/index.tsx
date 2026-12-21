@@ -49,8 +49,8 @@ export function MockModeBanner() {
     <div
       data-testid="cms-mock-banner"
       style={{
-        background: "#0f172a",
-        color: "#f8fafc",
+        background: "var(--cms-surface)",
+        color: "var(--cms-text)",
         padding: "6px 20px",
         display: "flex",
         alignItems: "center",
@@ -58,29 +58,29 @@ export function MockModeBanner() {
         gap: 12,
         flexWrap: "wrap",
         fontSize: 13,
-        borderBottom: "1px solid #1e293b",
+        borderBottom: "1px solid var(--cms-border)",
       }}
     >
       <Space size={8} wrap>
         <Tag
           icon={<ExperimentOutlined />}
-          color="#f97316"
-          style={{ margin: 0, fontWeight: 600, border: "none" }}
+          color="warning"
+          style={{ margin: 0, fontWeight: 600 }}
         >
           CMS MOCK MODE
         </Tag>
-        <span style={{ color: "#cbd5e1" }}>
-          Đang chạy dữ liệu mẫu offline (`VITE_USE_MOCK=true`, OTP demo:{" "}
-          <strong style={{ color: "#fff" }}>123456</strong>).
+        <span style={{ color: "var(--cms-text-secondary)" }}>
+          Đang chạy dữ liệu mẫu offline (<code>VITE_USE_MOCK=true</code>, OTP demo:{" "}
+          <strong style={{ color: "var(--cms-text)" }}>123456</strong>).
         </span>
       </Space>
 
       <Space size={6} wrap>
         <Button
           size="small"
+          type="primary"
           icon={<SafetyOutlined />}
           onClick={() => handleSwitch("admin")}
-          style={{ background: "#0f766e", color: "#fff", borderColor: "#0f766e" }}
         >
           Admin Demo
         </Button>
@@ -88,7 +88,10 @@ export function MockModeBanner() {
           size="small"
           icon={<ShopOutlined />}
           onClick={() => handleSwitch("owner")}
-          style={{ background: "#0284c7", color: "#fff", borderColor: "#0284c7" }}
+          style={{
+            borderColor: "var(--cms-info)",
+            color: "var(--cms-info)",
+          }}
         >
           Owner Demo
         </Button>
@@ -116,7 +119,7 @@ export function MockModeBanner() {
         <Button
           size="small"
           type="text"
-          icon={<CloseOutlined style={{ color: "#94a3b8" }} />}
+          icon={<CloseOutlined style={{ color: "var(--cms-text-secondary)" }} />}
           onClick={() => setCollapsed(true)}
           aria-label="Thu gọn thanh Mock Mode"
         />

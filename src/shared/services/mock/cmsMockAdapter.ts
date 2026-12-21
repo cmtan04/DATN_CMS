@@ -1,10 +1,11 @@
+import { AxiosError } from "axios";
 import type {
   AxiosAdapter,
   AxiosResponse,
   InternalAxiosRequestConfig,
 } from "axios";
-import { AxiosError } from "axios";
 import { emitCmsMockSse } from "./mockConfig";
+import { CMS_MOCK_RECORDS_STORAGE_KEY } from "./cmsMockService";
 
 export interface CmsMockUser {
   id: number;
@@ -12,7 +13,7 @@ export interface CmsMockUser {
   fullName: string;
   phoneNumber: string;
   avatarUrl: string | null;
-  userRole: 0 | 1;
+  userRole: number;
   ownerId?: number;
   status: string;
 }
@@ -26,7 +27,7 @@ export interface CmsMockRefund {
   bankName: string;
   bankAccountNumber: string;
   bankAccountHolder: string;
-  status: "PENDING" | "APPROVED" | "REJECTED" | "COMPLETED";
+  status: "PENDING" | "APPROVED" | "COMPLETED" | "REJECTED";
   reason: string;
   createdAt: string;
 }
@@ -57,7 +58,7 @@ export interface CmsMockNotification {
   updatedAt: string;
 }
 
-const STORAGE_KEY = "stayhub-cms-mock-state-v1";
+const STORAGE_KEY = "stayhub-cms-mock-state-v2";
 
 const ADMIN_USER: CmsMockUser = {
   id: 1,
@@ -80,6 +81,68 @@ const OWNER_USER: CmsMockUser = {
   status: "ACTIVE",
 };
 
+interface CmsMockOwner {
+  id: number;
+  email: string;
+  userRole: number;
+  ownerRequestStatus: number; // 1 = pending, 2 = approved, 3 = rejected
+  profile: {
+    fullName: string;
+    phoneNumber: string;
+    avatarUrl?: string;
+  };
+  updatedAt: string;
+}
+
+interface CmsMockLocation {
+  id: number;
+  name: string;
+  description: string | null;
+  ownerId: number;
+  price: number;
+  priceUnit: string;
+  hourlyPrice: number;
+  nightlyPrice: number;
+  minHours: number;
+  bufferMinutes: number;
+  area: number;
+  averageRating: number;
+  status: string;
+  isActive: boolean;
+  isLocked: boolean;
+  createdAt: string;
+  address: {
+    id: number;
+    fullAddress: string;
+    province: string;
+    district: string;
+    country: string;
+    region: string;
+    lat: number;
+    lng: number;
+  };
+  type: {
+    id: number;
+    name: string;
+    code: string;
+  };
+  thumbnailMedia: null;
+}
+
+interface CmsMockReview {
+  id: number;
+  locationId: number;
+  bookingId: number;
+  userId: number;
+  userFullName: string;
+  userAvatarUrl: string | null;
+  rating: number;
+  comment: string;
+  ownerReply: string | null;
+  isHidden: boolean;
+  createdAt: string;
+}
+
 interface CmsMockState {
   currentUser: CmsMockUser;
   notifications: CmsMockNotification[];
@@ -87,10 +150,10 @@ interface CmsMockState {
   services: CmsMockService[];
   refunds: CmsMockRefund[];
   bookings: Array<Record<string, unknown>>;
-  locations: Array<Record<string, unknown>>;
-  owners: Array<Record<string, unknown>>;
+  locations: CmsMockLocation[];
+  owners: CmsMockOwner[];
   users: Array<Record<string, unknown>>;
-  reviews: Array<Record<string, unknown>>;
+  reviews: CmsMockReview[];
 }
 
 const nowIso = () => new Date().toISOString();
@@ -116,6 +179,33 @@ const createInitialState = (): CmsMockState => ({
       createdAt: "2026-12-21T07:30:00.000Z",
       updatedAt: "2026-12-21T07:30:00.000Z",
     },
+    {
+      id: 3,
+      userId: 1,
+      title: "Yêu cầu hoàn tiền mới cần đối soát",
+      message: "Khách Phạm Gia Huy yêu cầu hoàn 133.500đ cho đơn SHB-20261219-09.",
+      isRead: false,
+      createdAt: "2026-12-20T18:10:00.000Z",
+      updatedAt: "2026-12-20T18:10:00.000Z",
+    },
+    {
+      id: 4,
+      userId: 102,
+      title: "Đánh giá 5 sao mới",
+      message: "Nguyễn Minh Anh vừa đánh giá 5 sao cho The Coastal Teal Suite.",
+      isRead: true,
+      createdAt: "2026-12-19T11:20:00.000Z",
+      updatedAt: "2026-12-19T11:20:00.000Z",
+    },
+    {
+      id: 5,
+      userId: 1,
+      title: "Hoàn tất đối soát kỳ T12",
+      message: "Đã giải ngân thành công 28.900.000đ cho chủ phòng Nguyễn Đức Minh.",
+      isRead: true,
+      createdAt: "2026-12-18T16:00:00.000Z",
+      updatedAt: "2026-12-18T16:00:00.000Z",
+    },
   ],
   categories: [
     { id: 1, name: "Khách sạn Boutique", code: "HOTEL", typeUnit: "phòng", canHaveMultiRoom: true, isActive: true },
@@ -130,6 +220,7 @@ const createInitialState = (): CmsMockState => ({
     { id: 3, name: "Bãi đỗ xe miễn phí", icon: "car", isActive: true },
     { id: 4, name: "Hồ bơi vô cực", icon: "pool", isActive: true },
     { id: 5, name: "Tự nhận phòng 24/7", icon: "key", isActive: true },
+    { id: 6, name: "Bữa sáng miễn phí", icon: "coffee", isActive: true },
   ],
   refunds: [
     {
@@ -158,64 +249,226 @@ const createInitialState = (): CmsMockState => ({
       reason: "Thay đổi lịch trình công tác.",
       createdAt: "2026-12-17T09:05:00.000Z",
     },
+    {
+      id: 1003,
+      bookingCode: "SHB-20261221-06",
+      customerName: "Hoàng Tuấn Kiệt",
+      locationName: "Sơn Trà Breeze Studio — Mỹ Khê",
+      amount: 360000,
+      bankName: "MB Bank",
+      bankAccountNumber: "0988665544001",
+      bankAccountHolder: "HOANG TUAN KIET",
+      status: "APPROVED",
+      reason: "Cơ sở bảo trì đột xuất, hoàn tiền toàn bộ.",
+      createdAt: "2026-12-16T10:15:00.000Z",
+    },
+    {
+      id: 1004,
+      bookingCode: "SHB-20261214-12",
+      customerName: "Trần Mai Phương",
+      locationName: "Saigon Horizon Loft — Quận 1",
+      amount: 172500,
+      bankName: "ACB",
+      bankAccountNumber: "112233445566",
+      bankAccountHolder: "TRAN MAI PHUONG",
+      status: "PENDING",
+      reason: "Đặt nhầm ngày nhận phòng, yêu cầu hủy đổi.",
+      createdAt: "2026-12-14T15:40:00.000Z",
+    },
+    {
+      id: 1005,
+      bookingCode: "SHB-20261210-08",
+      customerName: "Đỗ Quang Vinh",
+      locationName: "Đà Lạt Pinewood Cabin",
+      amount: 202500,
+      bankName: "BIDV",
+      bankAccountNumber: "3141000998877",
+      bankAccountHolder: "DO QUANG VINH",
+      status: "REJECTED",
+      reason: "Hủy sát giờ nhận phòng (< 12h), không đủ điều kiện hoàn cọc.",
+      createdAt: "2026-12-10T20:00:00.000Z",
+    },
   ],
   locations: [
     {
       id: 1,
       name: "The Coastal Teal Suite — Hồ Tây",
+      description: "Suite hướng hồ thoáng đãng, nội thất tối giản, phù hợp nghỉ dưỡng và làm việc từ xa.",
       ownerId: 102,
-      ownerName: "Trần Quốc Bảo",
       price: 890000,
+      priceUnit: "đêm",
       hourlyPrice: 220000,
       nightlyPrice: 890000,
+      minHours: 2,
+      bufferMinutes: 30,
+      area: 42,
+      averageRating: 4.9,
       status: "active",
       isActive: true,
       isLocked: false,
-      area: 42,
-      maxGuestCount: 3,
-      quantity: 6,
-      averageRating: 4.9,
-      address: { fullAddress: "28 Quảng An, Tây Hồ, Hà Nội", province: "Hà Nội" },
-      type: { id: 1, name: "Khách sạn Boutique", code: "HOTEL" },
       createdAt: "2026-11-01T08:00:00.000Z",
+      address: {
+        id: 11,
+        fullAddress: "28 Quảng An, Tây Hồ, Hà Nội",
+        province: "Hà Nội",
+        district: "Tây Hồ",
+        country: "Việt Nam",
+        region: "Miền Bắc",
+        lat: 21.0616,
+        lng: 105.8239,
+      },
+      type: { id: 1, name: "Khách sạn Boutique", code: "HOTEL" },
+      thumbnailMedia: null,
     },
     {
       id: 2,
       name: "Sơn Trà Breeze Studio — Mỹ Khê",
+      description: "Studio ngập ánh sáng cách bãi biển Mỹ Khê 200m, ban công rộng.",
       ownerId: 102,
-      ownerName: "Trần Quốc Bảo",
       price: 720000,
+      priceUnit: "đêm",
       hourlyPrice: 180000,
       nightlyPrice: 720000,
+      minHours: 2,
+      bufferMinutes: 30,
+      area: 36,
+      averageRating: 4.8,
       status: "active",
       isActive: true,
       isLocked: false,
-      area: 36,
-      maxGuestCount: 2,
-      quantity: 4,
-      averageRating: 4.8,
-      address: { fullAddress: "112 Võ Nguyên Giáp, Sơn Trà, Đà Nẵng", province: "Đà Nẵng" },
-      type: { id: 2, name: "Căn hộ Studio", code: "STUDIO" },
       createdAt: "2026-11-05T08:00:00.000Z",
+      address: {
+        id: 12,
+        fullAddress: "112 Võ Nguyên Giáp, Sơn Trà, Đà Nẵng",
+        province: "Đà Nẵng",
+        district: "Sơn Trà",
+        country: "Việt Nam",
+        region: "Miền Trung",
+        lat: 16.0678,
+        lng: 108.2471,
+      },
+      type: { id: 2, name: "Căn hộ Studio", code: "STUDIO" },
+      thumbnailMedia: null,
     },
     {
       id: 3,
       name: "Saigon Horizon Loft — Quận 1",
+      description: "Căn hộ loft trần cao ngay trung tâm Quận 1, tiện nghi cao cấp.",
       ownerId: 102,
-      ownerName: "Trần Quốc Bảo",
       price: 1150000,
+      priceUnit: "đêm",
       hourlyPrice: 280000,
       nightlyPrice: 1150000,
+      minHours: 3,
+      bufferMinutes: 45,
+      area: 54,
+      averageRating: 4.7,
       status: "active",
       isActive: true,
       isLocked: false,
-      area: 54,
-      maxGuestCount: 4,
-      quantity: 5,
-      averageRating: 4.7,
-      address: { fullAddress: "45 Lý Tự Trọng, Quận 1, TP. Hồ Chí Minh", province: "TP. Hồ Chí Minh" },
-      type: { id: 2, name: "Căn hộ Studio", code: "STUDIO" },
       createdAt: "2026-11-08T08:00:00.000Z",
+      address: {
+        id: 13,
+        fullAddress: "45 Lý Tự Trọng, Quận 1, TP. Hồ Chí Minh",
+        province: "TP. Hồ Chí Minh",
+        district: "Quận 1",
+        country: "Việt Nam",
+        region: "Miền Nam",
+        lat: 10.7798,
+        lng: 106.7011,
+      },
+      type: { id: 2, name: "Căn hộ Studio", code: "STUDIO" },
+      thumbnailMedia: null,
+    },
+    {
+      id: 4,
+      name: "Hội An Lantern Villa — Cẩm Nam",
+      description: "Villa nguyên căn có hồ bơi riêng, cách phố cổ 5 phút đi bộ.",
+      ownerId: 201,
+      price: 2400000,
+      priceUnit: "đêm",
+      hourlyPrice: 450000,
+      nightlyPrice: 2400000,
+      minHours: 4,
+      bufferMinutes: 60,
+      area: 120,
+      averageRating: 4.9,
+      status: "pending",
+      isActive: false,
+      isLocked: false,
+      createdAt: "2026-12-20T09:00:00.000Z",
+      address: {
+        id: 14,
+        fullAddress: "18 Nguyễn Duy Hiệu, Cẩm Nam, Hội An",
+        province: "Quảng Nam",
+        district: "Hội An",
+        country: "Việt Nam",
+        region: "Miền Trung",
+        lat: 15.8758,
+        lng: 108.3352,
+      },
+      type: { id: 3, name: "Villa nghỉ dưỡng", code: "VILLA" },
+      thumbnailMedia: null,
+    },
+    {
+      id: 5,
+      name: "Đà Lạt Pinewood Cabin",
+      description: "Nhà gỗ giữa rừng thông có lò sưởi, thích hợp cho nhóm bạn hoặc cặp đôi.",
+      ownerId: 202,
+      price: 1350000,
+      priceUnit: "đêm",
+      hourlyPrice: 300000,
+      nightlyPrice: 1350000,
+      minHours: 3,
+      bufferMinutes: 30,
+      area: 68,
+      averageRating: 4.8,
+      status: "active",
+      isActive: true,
+      isLocked: false,
+      createdAt: "2026-12-02T08:00:00.000Z",
+      address: {
+        id: 15,
+        fullAddress: "12 Khe Sanh, Phường 10, Đà Lạt",
+        province: "Lâm Đồng",
+        district: "Đà Lạt",
+        country: "Việt Nam",
+        region: "Tây Nguyên",
+        lat: 11.9355,
+        lng: 108.4581,
+      },
+      type: { id: 4, name: "Homestay", code: "HOMESTAY" },
+      thumbnailMedia: null,
+    },
+    {
+      id: 6,
+      name: "Nha Trang Pearl Penthouse",
+      description: "Penthouse view vịnh Nha Trang, tạm ẩn để nâng cấp nội thất.",
+      ownerId: 102,
+      price: 1950000,
+      priceUnit: "đêm",
+      hourlyPrice: 400000,
+      nightlyPrice: 1950000,
+      minHours: 3,
+      bufferMinutes: 45,
+      area: 95,
+      averageRating: 4.6,
+      status: "hidden",
+      isActive: false,
+      isLocked: false,
+      createdAt: "2026-12-14T08:00:00.000Z",
+      address: {
+        id: 16,
+        fullAddress: "88 Trần Phú, Lộc Thọ, Nha Trang",
+        province: "Khánh Hòa",
+        district: "Nha Trang",
+        country: "Việt Nam",
+        region: "Miền Trung",
+        lat: 12.2388,
+        lng: 109.1967,
+      },
+      type: { id: 1, name: "Khách sạn Boutique", code: "HOTEL" },
+      thumbnailMedia: null,
     },
   ],
   bookings: [
@@ -227,10 +480,10 @@ const createInitialState = (): CmsMockState => ({
       customerName: "Nguyễn Minh Anh",
       customerEmail: "customer@stayhub.vn",
       bookingType: "NIGHTLY",
-      startDate: "2026-12-23",
-      endDate: "2026-12-24",
-      totalAmount: 890000,
-      depositAmount: 133500,
+      startDate: "2026-12-21",
+      endDate: "2026-12-23",
+      totalAmount: 1780000,
+      depositAmount: 267000,
       status: "CONFIRMED",
       paymentStatus: "PAID",
       createdAt: "2026-12-21T07:25:00.000Z",
@@ -251,44 +504,207 @@ const createInitialState = (): CmsMockState => ({
       paymentStatus: "PAID",
       createdAt: "2026-12-21T06:00:00.000Z",
     },
+    {
+      id: 503,
+      bookingCode: "SHB-20261221-03",
+      locationId: 3,
+      locationName: "Saigon Horizon Loft — Quận 1",
+      customerName: "Vũ Khánh Linh",
+      customerEmail: "linh.vu@stayhub.vn",
+      bookingType: "NIGHTLY",
+      startDate: "2026-12-22",
+      endDate: "2026-12-23",
+      totalAmount: 1150000,
+      depositAmount: 172500,
+      status: "PENDING",
+      paymentStatus: "PENDING",
+      createdAt: "2026-12-20T14:10:00.000Z",
+    },
+    {
+      id: 504,
+      bookingCode: "SHB-20261221-04",
+      locationId: 1,
+      locationName: "The Coastal Teal Suite — Hồ Tây",
+      customerName: "Trần Mai Phương",
+      customerEmail: "phuong.tran@stayhub.vn",
+      bookingType: "NIGHTLY",
+      startDate: "2026-12-24",
+      endDate: "2026-12-27",
+      totalAmount: 2670000,
+      depositAmount: 400500,
+      status: "CONFIRMED",
+      paymentStatus: "PAID",
+      createdAt: "2026-12-19T09:40:00.000Z",
+    },
+    {
+      id: 505,
+      bookingCode: "SHB-20261221-05",
+      locationId: 5,
+      locationName: "Đà Lạt Pinewood Cabin",
+      customerName: "Đỗ Quang Vinh",
+      customerEmail: "vinh.do@stayhub.vn",
+      bookingType: "NIGHTLY",
+      startDate: "2026-12-18",
+      endDate: "2026-12-20",
+      totalAmount: 2700000,
+      depositAmount: 405000,
+      status: "COMPLETED",
+      paymentStatus: "PAID",
+      createdAt: "2026-12-17T11:20:00.000Z",
+    },
+    {
+      id: 506,
+      bookingCode: "SHB-20261221-06",
+      locationId: 2,
+      locationName: "Sơn Trà Breeze Studio — Mỹ Khê",
+      customerName: "Hoàng Tuấn Kiệt",
+      customerEmail: "kiet.hoang@stayhub.vn",
+      bookingType: "NIGHTLY",
+      startDate: "2026-12-16",
+      endDate: "2026-12-17",
+      totalAmount: 720000,
+      depositAmount: 108000,
+      status: "CANCELLED",
+      paymentStatus: "REFUNDED",
+      createdAt: "2026-12-15T15:30:00.000Z",
+    },
   ],
   owners: [
     {
-      userId: 102,
-      fullName: "Trần Quốc Bảo",
+      id: 102,
       email: "owner@stayhub.vn",
-      phoneNumber: "0987654321",
-      businessName: "Coastal Teal Hospitality",
-      businessAddress: "28 Quảng An, Tây Hồ, Hà Nội",
-      status: "APPROVED",
-      createdAt: "2026-10-12T08:00:00.000Z",
+      userRole: 1,
+      ownerRequestStatus: 2,
+      profile: { fullName: "Trần Quốc Bảo", phoneNumber: "0987654321" },
+      updatedAt: "2026-12-01T08:00:00.000Z",
     },
     {
-      userId: 201,
-      fullName: "Lê Thu Hà",
+      id: 201,
       email: "ha.le@stayhub.vn",
-      phoneNumber: "0905123987",
-      businessName: "Hội An Lantern Villa",
-      businessAddress: "18 Nguyễn Duy Hiệu, Hội An",
-      status: "PENDING",
-      createdAt: "2026-12-20T10:30:00.000Z",
+      userRole: 1,
+      ownerRequestStatus: 1,
+      profile: { fullName: "Lê Thu Hà", phoneNumber: "0905123987" },
+      updatedAt: "2026-12-20T10:30:00.000Z",
+    },
+    {
+      id: 202,
+      email: "minh.nguyen@stayhub.vn",
+      userRole: 1,
+      ownerRequestStatus: 2,
+      profile: { fullName: "Nguyễn Đức Minh", phoneNumber: "0918445566" },
+      updatedAt: "2026-12-10T09:15:00.000Z",
+    },
+    {
+      id: 203,
+      email: "vy.pham@stayhub.vn",
+      userRole: 1,
+      ownerRequestStatus: 1,
+      profile: { fullName: "Phạm Thảo Vy", phoneNumber: "0977332211" },
+      updatedAt: "2026-12-19T14:00:00.000Z",
+    },
+    {
+      id: 204,
+      email: "nam.vo@stayhub.vn",
+      userRole: 1,
+      ownerRequestStatus: 3,
+      profile: { fullName: "Võ Hoàng Nam", phoneNumber: "0934567890" },
+      updatedAt: "2026-12-12T16:45:00.000Z",
+    },
+    {
+      id: 205,
+      email: "anh.dang@stayhub.vn",
+      userRole: 1,
+      ownerRequestStatus: 2,
+      profile: { fullName: "Đặng Ngọc Ánh", phoneNumber: "0966112233" },
+      updatedAt: "2026-12-15T11:20:00.000Z",
     },
   ],
   users: [
     { id: 101, fullName: "Nguyễn Minh Anh", email: "customer@stayhub.vn", phoneNumber: "0912345678", userRole: 2, status: "ACTIVE", createdAt: "2026-10-01T08:00:00.000Z" },
     { id: 102, fullName: "Trần Quốc Bảo", email: "owner@stayhub.vn", phoneNumber: "0987654321", userRole: 1, status: "ACTIVE", createdAt: "2026-10-12T08:00:00.000Z" },
-    { id: 201, fullName: "Lê Thu Hà", email: "ha.le@stayhub.vn", phoneNumber: "0905123987", userRole: 2, status: "ACTIVE", createdAt: "2026-12-01T08:00:00.000Z" },
+    { id: 103, fullName: "Phạm Gia Huy", email: "huy.pham@stayhub.vn", phoneNumber: "0903112244", userRole: 2, status: "ACTIVE", createdAt: "2026-11-02T08:00:00.000Z" },
+    { id: 104, fullName: "Vũ Khánh Linh", email: "linh.vu@stayhub.vn", phoneNumber: "0945778899", userRole: 2, status: "ACTIVE", createdAt: "2026-11-15T08:00:00.000Z" },
+    { id: 105, fullName: "Hoàng Tuấn Kiệt", email: "kiet.hoang@stayhub.vn", phoneNumber: "0988665544", userRole: 2, status: "LOCKED", createdAt: "2026-11-20T08:00:00.000Z" },
+    { id: 106, fullName: "Trần Mai Phương", email: "phuong.tran@stayhub.vn", phoneNumber: "0933221100", userRole: 2, status: "ACTIVE", createdAt: "2026-12-03T08:00:00.000Z" },
   ],
   reviews: [
     {
       id: 1,
       locationId: 1,
+      bookingId: 501,
+      userId: 101,
       userFullName: "Nguyễn Minh Anh",
+      userAvatarUrl: null,
       rating: 5,
-      comment: "Phòng sạch đẹp, view Hồ Tây tuyệt vời, check-in QR nhanh.",
-      ownerReply: "Cảm ơn bạn đã ủng hộ StayHub!",
+      comment: "Phòng sạch đẹp, view Hồ Tây tuyệt vời, check-in QR cực nhanh.",
+      ownerReply: "Cảm ơn bạn đã ủng hộ StayHub! Hẹn gặp lại bạn sớm.",
       isHidden: false,
-      createdAt: "2026-12-10T10:00:00.000Z",
+      createdAt: "2026-12-19T10:00:00.000Z",
+    },
+    {
+      id: 2,
+      locationId: 1,
+      bookingId: 504,
+      userId: 106,
+      userFullName: "Trần Mai Phương",
+      userAvatarUrl: null,
+      rating: 4,
+      comment: "Nội thất hiện đại, yên tĩnh. Buổi sáng hơi nhiều ánh nắng.",
+      ownerReply: null,
+      isHidden: false,
+      createdAt: "2026-12-18T14:30:00.000Z",
+    },
+    {
+      id: 3,
+      locationId: 2,
+      bookingId: 502,
+      userId: 103,
+      userFullName: "Phạm Gia Huy",
+      userAvatarUrl: null,
+      rating: 5,
+      comment: "Gần biển Mỹ Khê, đi bộ 3 phút tới nơi, chủ nhà nhiệt tình.",
+      ownerReply: "Cảm ơn anh Huy đã đánh giá 5 sao cho studio.",
+      isHidden: false,
+      createdAt: "2026-12-17T09:15:00.000Z",
+    },
+    {
+      id: 4,
+      locationId: 2,
+      bookingId: 506,
+      userId: 105,
+      userFullName: "Hoàng Tuấn Kiệt",
+      userAvatarUrl: null,
+      rating: 2,
+      comment: "Bình luận chứa từ ngữ không phù hợp đã được kiểm duyệt.",
+      ownerReply: null,
+      isHidden: true,
+      createdAt: "2026-12-16T18:00:00.000Z",
+    },
+    {
+      id: 5,
+      locationId: 3,
+      bookingId: 503,
+      userId: 104,
+      userFullName: "Vũ Khánh Linh",
+      userAvatarUrl: null,
+      rating: 5,
+      comment: "Vị trí Quận 1 quá tiện, phòng trần cao rất thoáng.",
+      ownerReply: null,
+      isHidden: false,
+      createdAt: "2026-12-15T12:45:00.000Z",
+    },
+    {
+      id: 6,
+      locationId: 3,
+      bookingId: 507,
+      userId: 107,
+      userFullName: "Bùi Lan Anh",
+      userAvatarUrl: null,
+      rating: 4,
+      comment: "Đầy đủ tiện nghi, wifi mạnh phù hợp workation.",
+      ownerReply: "Cảm ơn Lan Anh đã chọn Saigon Horizon Loft!",
+      isHidden: false,
+      createdAt: "2026-12-14T20:10:00.000Z",
     },
   ],
 });
@@ -320,6 +736,13 @@ const writeState = (state: CmsMockState) => {
 export const resetCmsMockState = () => {
   const initial = createInitialState();
   writeState(initial);
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.removeItem(CMS_MOCK_RECORDS_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+  }
   return initial;
 };
 
@@ -401,6 +824,7 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
   const method = (config.method || "get").toLowerCase();
   const path = getPath(config.url);
   const body = parseBody(config.data);
+  const params = (config.params ?? {}) as Record<string, unknown>;
   const state = readState();
 
   // --- AUTH ---
@@ -545,32 +969,133 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
     return makeResponse(config, { message: "Check-out hoàn tất!", booking: target });
   }
 
-  // --- LOCATIONS / OWNERS / REVIEWS / USERS ---
+  // --- LOCATIONS ---
   if (method === "get" && (path === "/owner/location" || path === "/admin/locations" || path === "/locations")) {
+    let filtered = [...state.locations];
+    const keyword = String(params.keyword || "").trim().toLowerCase();
+    const locationTypeId = params.locationTypeId ? Number(params.locationTypeId) : undefined;
+    if (keyword) {
+      filtered = filtered.filter(
+        (loc) =>
+          loc.name.toLowerCase().includes(keyword) ||
+          loc.address.fullAddress.toLowerCase().includes(keyword),
+      );
+    }
+    if (locationTypeId) {
+      filtered = filtered.filter((loc) => loc.type.id === locationTypeId);
+    }
     return makeResponse(config, {
-      data: state.locations,
-      meta: { page: 1, limit: 20, total: state.locations.length, totalPages: 1 },
+      data: filtered,
+      meta: { page: 1, limit: 20, total: filtered.length, totalPages: 1 },
     });
   }
+  if (method === "post" && path === "/owner/location") {
+    const created: CmsMockLocation = {
+      id: Date.now(),
+      name: String(body.name || "Địa điểm mới"),
+      description: String(body.description || ""),
+      ownerId: state.currentUser.id,
+      price: Number(body.nightlyPrice ?? body.price ?? 850000),
+      priceUnit: "đêm",
+      hourlyPrice: Number(body.hourlyPrice ?? 200000),
+      nightlyPrice: Number(body.nightlyPrice ?? body.price ?? 850000),
+      minHours: Number(body.minHours ?? 2),
+      bufferMinutes: Number(body.bufferMinutes ?? 30),
+      area: Number(body.area ?? 40),
+      averageRating: 5,
+      status: "pending",
+      isActive: false,
+      isLocked: false,
+      createdAt: nowIso(),
+      address: {
+        id: Date.now() + 1,
+        fullAddress: String(body.fullAddress || "Hà Nội, Việt Nam"),
+        province: String(body.province || "Hà Nội"),
+        district: String(body.district || "Hoàn Kiếm"),
+        country: "Việt Nam",
+        region: "Miền Bắc",
+        lat: 21.0285,
+        lng: 105.8542,
+      },
+      type: state.categories[0]
+        ? { id: state.categories[0].id, name: state.categories[0].name, code: state.categories[0].code }
+        : { id: 1, name: "Khách sạn Boutique", code: "HOTEL" },
+      thumbnailMedia: null,
+    };
+    state.locations = [created, ...state.locations];
+    writeState(state);
+    return makeResponse(config, created, 201);
+  }
+  const locationMatch = path.match(/^\/owner\/location\/(\d+)$/);
+  if (method === "patch" && locationMatch) {
+    const id = Number(locationMatch[1]);
+    state.locations = state.locations.map((loc) =>
+      loc.id === id ? { ...loc, ...body } : loc,
+    );
+    writeState(state);
+    return makeResponse(config, state.locations.find((loc) => loc.id === id) ?? {});
+  }
+
+  // --- OWNERS ---
   if (method === "get" && path === "/admin/owners") {
+    let filtered = [...state.owners];
+    const keyword = String(params.keyword || "").trim().toLowerCase();
+    const status = String(params.status || "").trim().toLowerCase();
+    if (keyword) {
+      filtered = filtered.filter(
+        (owner) =>
+          owner.email.toLowerCase().includes(keyword) ||
+          owner.profile.fullName.toLowerCase().includes(keyword) ||
+          owner.profile.phoneNumber.includes(keyword),
+      );
+    }
+    if (status === "pending") {
+      filtered = filtered.filter((owner) => owner.ownerRequestStatus === 1);
+    } else if (status === "approved") {
+      filtered = filtered.filter((owner) => owner.ownerRequestStatus === 2);
+    } else if (status === "rejected") {
+      filtered = filtered.filter((owner) => owner.ownerRequestStatus === 3);
+    }
     return makeResponse(config, {
-      data: state.owners,
-      meta: { page: 1, limit: 20, total: state.owners.length, totalPages: 1 },
+      data: filtered,
+      meta: { page: 1, limit: 20, total: filtered.length, totalPages: 1 },
     });
   }
   const ownerStatusMatch = path.match(/^\/admin\/owners\/(\d+)\/status$/);
   if (method === "patch" && ownerStatusMatch) {
-    const userId = Number(ownerStatusMatch[1]);
-    state.owners = state.owners.map((o) =>
-      Number(o.userId) === userId ? { ...o, status: String(body.status || "APPROVED") } : o,
+    const id = Number(ownerStatusMatch[1]);
+    const nextStatus = String(body.status || "approved").toLowerCase();
+    const statusCode = nextStatus === "rejected" ? 3 : 2;
+    state.owners = state.owners.map((owner) =>
+      owner.id === id
+        ? { ...owner, ownerRequestStatus: statusCode, updatedAt: nowIso() }
+        : owner,
     );
     writeState(state);
-    return makeResponse(config, state.owners.find((o) => Number(o.userId) === userId));
+    return makeResponse(config, state.owners.find((owner) => owner.id === id) ?? {});
   }
+
+  // --- USERS ---
   if (method === "get" && path === "/admin/users") {
     return makeResponse(config, {
       data: state.users,
       meta: { page: 1, limit: 20, total: state.users.length, totalPages: 1 },
+    });
+  }
+
+  // --- REVIEWS ---
+  const reviewsByLocationMatch = path.match(/^\/location-reviews\/location\/(\d+)$/);
+  if (method === "get" && reviewsByLocationMatch) {
+    const locationId = Number(reviewsByLocationMatch[1]);
+    const items = state.reviews.filter((r) => r.locationId === locationId);
+    const avg = items.length
+      ? Number((items.reduce((sum, r) => sum + r.rating, 0) / items.length).toFixed(2))
+      : 0;
+    return makeResponse(config, {
+      items,
+      data: items,
+      total: items.length,
+      averageRating: avg,
     });
   }
   if (method === "get" && path.startsWith("/location-reviews")) {
@@ -578,12 +1103,29 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
       items: state.reviews,
       data: state.reviews,
       total: state.reviews.length,
-      averageRating: 4.9,
+      averageRating: 4.2,
     });
   }
-  if (method === "patch" && path.startsWith("/location-reviews/")) {
-    return makeResponse(config, { ...state.reviews[0], ...body });
+  const reviewReplyMatch = path.match(/^\/location-reviews\/(\d+)\/reply$/);
+  if (method === "patch" && reviewReplyMatch) {
+    const id = Number(reviewReplyMatch[1]);
+    state.reviews = state.reviews.map((r) =>
+      r.id === id ? { ...r, ownerReply: String(body.ownerReply ?? "") } : r,
+    );
+    writeState(state);
+    return makeResponse(config, state.reviews.find((r) => r.id === id) ?? {});
   }
+  const reviewVisibilityMatch = path.match(/^\/location-reviews\/(\d+)\/visibility$/);
+  if (method === "patch" && reviewVisibilityMatch) {
+    const id = Number(reviewVisibilityMatch[1]);
+    state.reviews = state.reviews.map((r) =>
+      r.id === id ? { ...r, isHidden: Boolean(body.isHidden) } : r,
+    );
+    writeState(state);
+    return makeResponse(config, state.reviews.find((r) => r.id === id) ?? {});
+  }
+
+  // --- BOOKINGS ---
   if (method === "get" && (path === "/owner/bookings" || path === "/admin/bookings")) {
     return makeResponse(config, {
       data: state.bookings,
