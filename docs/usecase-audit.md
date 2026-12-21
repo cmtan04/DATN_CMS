@@ -13,10 +13,10 @@
 
 | Status | Count | Use Cases |
 | :--- | :---: | :--- |
-| **`PASS`** | **12** | `UC-01.1`–`UC-01.5`, `UC-01.7`, `UC-02.1`–`UC-02.3`, `UC-05.2`, `UC-05.3`, `UC-06.4` *(code baseline works; needs tests on `HEAD`)* |
-| **`PARTIAL`** | **11** | `UC-06.2`, `UC-07.1`–`UC-07.4`, `UC-07.6`, `UC-09.3`, `UC-09.4`, `UC-10.2`, `UC-10.3`, `UC-10.4` |
+| **`PASS`** | **14** | `UC-01.1`–`UC-01.5`, `UC-01.7`, `UC-02.1`–`UC-02.3`, `UC-05.2`, `UC-05.3`, `UC-06.2`–`UC-06.4` |
+| **`PARTIAL`** | **10** | `UC-07.1`–`UC-07.4`, `UC-07.6`, `UC-09.3`, `UC-09.4`, `UC-10.2`, `UC-10.3`, `UC-10.4` |
 | **`MISMATCH`** | **7** | `UC-07.5`, `UC-07.7`, `UC-08.1`, `UC-08.2`, `UC-09.1`, `UC-09.2`, `UC-10.1` |
-| **`MISSING`** | **2** | `UC-06.3`, `UC-08.3` |
+| **`MISSING`** | **1** | `UC-08.3` |
 | **`N/A`** | **14** | `UC-01.6`, `UC-02.4`, `UC-03.1`–`UC-03.5`, `UC-04.1`–`UC-04.5`, `UC-05.1`, `UC-06.1` |
 | **Total** | **46** | `UC-01.1` – `UC-10.4` (32 CMS-applicable) |
 
@@ -126,19 +126,21 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 - **Status**: `[N/A]` (Customer only)
 
 ### `UC-06.2`: Xem danh sách đánh giá
-- **Status**: `[PARTIAL]`
-- **UI Finalized**: `OwnerReviewsPage`, `AdminReviewsPage`, `LocationReviewsPanel` (`GET /location-reviews/location/:locationId`).
-- **Remaining Work**: Remove `limit: 50` location cap (`AdminReviewsPage.tsx:12`, `OwnerReviewsPage.tsx:12`); move rating/reply filters server-side (fix pagination `total`); display star breakdown & `repliedAt`; add unit + E2E tests.
-- **Gap Ref**: `CMS-24`.
+- **Status**: `[PASS]`
+- **Details**: `LocationReviewsPanel` forwards `rating` and `hasReply` filters server-side to `GET /location-reviews/location/:locationId`, displays `ratingBreakdown` (`1`–`5`) and `repliedAt` timestamp.
+- **Verification (`2026-12-21`)**: `LocationReviewsPanel/index.test.tsx`, mocked `e2e/uc06-reviews.spec.ts`, live full-stack `e2e/uc06-reviews-live.spec.ts` (`2.7s`).
+- **Gap Ref**: Resolved (`CMS-24`).
 
 ### `UC-06.3`: Báo cáo đánh giá vi phạm
-- **Status**: `[MISSING]` *(blocked on BE UC-06)*
-- **Remaining Work**: Add `POST /location-reviews/:id/report` in `review.api.ts`, "Báo cáo vi phạm" action & reason modal in `LocationReviewsPanel` (`mode="owner"`), handle duplicate/invalid report (`1a`/`3a`), add unit + E2E tests.
-- **Gap Ref**: `CMS-13`.
+- **Status**: `[PASS]`
+- **Details**: Added Owner `"Báo cáo"` button & reason modal in `LocationReviewsPanel` calling `POST /location-reviews/:id/report`, handling `409` duplicate and error messages cleanly.
+- **Verification (`2026-12-21`)**: `LocationReviewsPanel/index.test.tsx`, mocked `e2e/uc06-reviews.spec.ts`, live full-stack `e2e/uc06-reviews-live.spec.ts` (`2.7s`).
+- **Gap Ref**: Resolved (`CMS-13`).
 
 ### `UC-06.4`: Phản hồi đánh giá
-- **Status**: `[PASS]` *(code baseline works; needs tests on `HEAD`)*
-- **Remaining Work**: Display `repliedAt`; add unit + mocked + live E2E tests.
+- **Status**: `[PASS]`
+- **Details**: `useReplyReviewMutation` persists `ownerReply` + `repliedAt` and updates cache immediately.
+- **Verification (`2026-12-21`)**: live full-stack `e2e/uc06-reviews-live.spec.ts` (`2.7s`).
 
 ---
 

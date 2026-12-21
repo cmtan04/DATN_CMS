@@ -6,6 +6,7 @@ export interface LocationReviewItem {
   rating: number;
   comment: string | null;
   ownerReply: string | null;
+  repliedAt?: string | null;
   isHidden: boolean;
   createdAt: string;
   updatedAt: string;
@@ -16,6 +17,8 @@ export interface LocationReviewItem {
 export interface GetLocationReviewsQuery {
   page?: number;
   limit?: number;
+  rating?: number;
+  hasReply?: boolean;
 }
 
 export interface GetLocationReviewsResponse {
@@ -24,4 +27,5 @@ export interface GetLocationReviewsResponse {
   page: number;
   limit: number;
   averageRating: number;
+  ratingBreakdown?: Record<string, number>;
 }

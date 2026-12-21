@@ -38,4 +38,12 @@ export const reviewApi = {
     );
     return data;
   },
+
+  async reportReview(reviewId: number, reason: string): Promise<{ id: number; status: string }> {
+    const { data } = await axiosClient.post<{ id: number; status: string }>(
+      `/location-reviews/${reviewId}/report`,
+      { reason },
+    );
+    return data;
+  },
 };
