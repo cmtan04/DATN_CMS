@@ -22,9 +22,15 @@ const defaultCenter: LatLngExpression = MAP_CONFIG.DEFAULT_CENTER;
 
 const selectedLocationIcon = L.divIcon({
   className: "create-location-modal__map-marker",
-  html: "<span></span>",
-  iconAnchor: [10, 28],
-  iconSize: [20, 28],
+  html: `<div class="create-location-modal__map-pin">
+    <span class="create-location-modal__map-pin-pulse"></span>
+    <svg viewBox="0 0 32 42" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M16 1C7.716 1 1 7.716 1 16c0 10.68 13.06 23.43 14.08 24.4a1.33 1.33 0 0 0 1.84 0C17.94 39.43 31 26.68 31 16 31 7.716 24.284 1 16 1Z" fill="var(--cms-accent)" stroke="#ffffff" stroke-width="2"/>
+      <circle cx="16" cy="16" r="5.5" fill="#ffffff"/>
+    </svg>
+  </div>`,
+  iconAnchor: [16, 40],
+  iconSize: [32, 42],
 });
 
 export function LocationMap({
@@ -94,9 +100,24 @@ export function LocationMap({
       return;
     }
 
+    const map = mapRef.current;
+
     window.setTimeout(() => {
-      mapRef.current?.invalidateSize();
+      map.invalidateSize();
     }, 0);
+
+    if (typeof ResizeObserver === "undefined" || !containerRef.current) {
+      return;
+    }
+
+    const observer = new ResizeObserver(() => {
+      map.invalidateSize();
+    });
+    observer.observe(containerRef.current);
+
+    return () => {
+      observer.disconnect();
+    };
   }, [open]);
 
   useEffect(() => {

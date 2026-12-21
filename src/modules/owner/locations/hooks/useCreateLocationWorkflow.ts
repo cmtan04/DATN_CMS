@@ -1,6 +1,12 @@
 import { Form } from "antd";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { CreateLocationFormValues } from "../types/createLocation";
+import type { LocationRecord } from "@shared/types";
+import type {
+  CreateLocationFormValues,
+  RentalMode,
+  SelectedPosition,
+  UpdateLocationPayload,
+} from "../types/createLocation";
 import { mapCreateLocationFormToRequest } from "../utils/createLocationRequest";
 import { useCreateLocationServicePicker } from "./useCreateLocationServicePicker";
 import {
@@ -8,21 +14,55 @@ import {
   useCreateLocationService,
   useLocationServices,
   useLocationTypes,
+  useUpdateLocation,
 } from "./useLocationQueries";
 import { useLocationPicker } from "./useLocationPicker";
 
 interface UseCreateLocationWorkflowParams {
   open: boolean;
+  record?: LocationRecord | null;
   onClose: () => void;
 }
 
-const STEP_FIELDS: (keyof CreateLocationFormValues)[][] = [
-  ["name", "locationTypeId", "price", "priceUnit", "area", "quantity"],
-  ["fullAddress", "province", "district", "country", "lat", "lng"],
-  ["images"],
-];
+const getStepFields = (
+  step: number,
+  rentalMode: RentalMode,
+): (keyof CreateLocationFormValues)[] => {
+  if (step === 0) {
+    const fields: (keyof CreateLocationFormValues)[] = [
+      "name",
+      "locationTypeId",
+      "rentalMode",
+      "area",
+      "quantity",
+    ];
+    if (rentalMode === "NIGHTLY" || rentalMode === "BOTH") {
+      fields.push("nightlyPrice");
+    }
+    if (rentalMode === "HOURLY" || rentalMode === "BOTH") {
+      fields.push("hourlyPrice");
+    }
+    return fields;
+  }
+  if (step === 1) {
+    return ["fullAddress", "province", "district", "country", "lat", "lng"];
+  }
+  return ["images"];
+};
+
+const inferRentalMode = (record: LocationRecord): RentalMode => {
+  const hasHourly = Boolean(record.hourlyPrice && record.hourlyPrice > 0);
+  const hasNightly = Boolean(
+    (record.nightlyPrice ?? record.amount) &&
+      (record.nightlyPrice ?? record.amount)! > 0,
+  );
+  if (hasHourly && hasNightly) return "BOTH";
+  if (hasHourly) return "HOURLY";
+  return "NIGHTLY";
+};
 
 export const CREATE_LOCATION_INITIAL_VALUES: Partial<CreateLocationFormValues> = {
+  rentalMode: "NIGHTLY",
   country: "Việt Nam",
   priceUnit: "VND/đêm",
   minHours: 1,
@@ -32,14 +72,19 @@ export const CREATE_LOCATION_INITIAL_VALUES: Partial<CreateLocationFormValues> =
 
 export const useCreateLocationWorkflow = ({
   open,
+  record,
   onClose,
 }: UseCreateLocationWorkflowParams) => {
   const [form] = Form.useForm<CreateLocationFormValues>();
   const [currentStep, setCurrentStep] = useState(0);
+  const isEditMode = Boolean(record);
+
   const locationTypesQuery = useLocationTypes(open);
   const locationServicesQuery = useLocationServices(open);
   const createLocation = useCreateLocation();
+  const updateLocation = useUpdateLocation();
   const createLocationService = useCreateLocationService();
+
   const selectedTypeId = Form.useWatch("locationTypeId", form);
   const selectedLocationType = useMemo(
     () =>
@@ -49,10 +94,18 @@ export const useCreateLocationWorkflow = ({
     [locationTypesQuery.data, selectedTypeId],
   );
 
+  const initialPosition = useMemo<SelectedPosition | null>(() => {
+    if (record?.address?.lat != null && record?.address?.lng != null) {
+      return { lat: record.address.lat, lng: record.address.lng };
+    }
+    return null;
+  }, [record]);
+
   const locationPicker = useLocationPicker({
     form,
     open,
     isLocationStepActive: currentStep === 1,
+    initialPosition,
   });
   const servicePicker = useCreateLocationServicePicker({
     form,
@@ -60,6 +113,54 @@ export const useCreateLocationWorkflow = ({
   });
   const resetLocationState = locationPicker.resetLocationState;
   const resetServiceState = servicePicker.resetServiceState;
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    if (record) {
+      const rentalMode = inferRentalMode(record);
+      form.setFieldsValue({
+        name: record.title,
+        description: record.description ?? "",
+        locationTypeId: record.locationTypeId,
+        rentalMode,
+        price: record.amount ?? 1,
+        priceUnit:
+          rentalMode === "HOURLY" ? "VND/giờ" : (record.priceUnit ?? "VND/đêm"),
+        hourlyPrice: record.hourlyPrice ?? undefined,
+        nightlyPrice: record.nightlyPrice ?? record.amount ?? undefined,
+        minHours: record.minHours ?? 1,
+        bufferMinutes: record.bufferMinutes ?? 0,
+        area: record.area ?? undefined,
+        quantity: record.quantity ?? 1,
+        fullAddress: record.address?.fullAddress ?? "",
+        province: record.address?.province ?? "",
+        district: record.address?.district ?? "",
+        country: record.address?.country ?? "Việt Nam",
+        lat: record.address?.lat,
+        lng: record.address?.lng,
+        images: record.thumbnailUrl
+          ? [
+              {
+                uid: "existing-0",
+                name: record.title,
+                status: "done",
+                url: record.thumbnailUrl,
+              },
+            ]
+          : [],
+        serviceIds: [],
+        serviceConfig: {},
+      });
+    } else {
+      form.resetFields();
+      form.setFieldsValue(CREATE_LOCATION_INITIAL_VALUES);
+      resetLocationState();
+      resetServiceState();
+    }
+  }, [form, open, record, resetLocationState, resetServiceState]);
 
   useEffect(() => {
     if (selectedLocationType?.canHaveMultiLocation == 0) {
@@ -81,8 +182,9 @@ export const useCreateLocationWorkflow = ({
 
   const next = useCallback(async () => {
     try {
-      await form.validateFields(STEP_FIELDS[currentStep]);
-      setCurrentStep((step) => Math.min(step + 1, STEP_FIELDS.length - 1));
+      const mode = (form.getFieldValue("rentalMode") as RentalMode) ?? "NIGHTLY";
+      await form.validateFields(getStepFields(currentStep, mode));
+      setCurrentStep((step) => Math.min(step + 1, 2));
     } catch {
       // AntD Form displays field-level validation messages.
     }
@@ -95,35 +197,127 @@ export const useCreateLocationWorkflow = ({
   const submit = useCallback(
     async (values: CreateLocationFormValues) => {
       try {
-        const normalizedValues =
-          selectedLocationType?.canHaveMultiLocation == 0
-            ? { ...values, quantity: 1 }
-            : values;
+        const allValues = {
+          ...form.getFieldsValue(true),
+          ...values,
+        } as CreateLocationFormValues;
+        const rentalMode: RentalMode = allValues.rentalMode ?? "NIGHTLY";
+        const nightlyPrice =
+          rentalMode === "NIGHTLY" || rentalMode === "BOTH"
+            ? allValues.nightlyPrice
+            : undefined;
+        const hourlyPrice =
+          rentalMode === "HOURLY" || rentalMode === "BOTH"
+            ? allValues.hourlyPrice
+            : undefined;
+        const derivedPrice =
+          rentalMode === "HOURLY"
+            ? (hourlyPrice ?? 0)
+            : (nightlyPrice ?? allValues.price ?? 0);
+        const derivedPriceUnit =
+          rentalMode === "HOURLY" ? "VND/giờ" : "VND/đêm";
 
-        await createLocation.mutateAsync(
-          mapCreateLocationFormToRequest(
-            normalizedValues,
-            values.serviceIds ?? [],
-          ),
-        );
+        const normalizedValues: CreateLocationFormValues = {
+          ...allValues,
+          rentalMode,
+          price: derivedPrice,
+          priceUnit: derivedPriceUnit,
+          nightlyPrice,
+          hourlyPrice,
+          quantity:
+            selectedLocationType?.canHaveMultiLocation == 0
+              ? 1
+              : allValues.quantity,
+        };
+
+        if (record) {
+          const payload: UpdateLocationPayload = {
+            name: (normalizedValues.name ?? record.title).trim(),
+            description: normalizedValues.description?.trim()
+              ? normalizedValues.description.trim()
+              : null,
+            price: derivedPrice,
+            priceUnit: derivedPriceUnit,
+            hourlyPrice:
+              rentalMode === "HOURLY" || rentalMode === "BOTH"
+                ? (hourlyPrice ?? null)
+                : null,
+            nightlyPrice:
+              rentalMode === "NIGHTLY" || rentalMode === "BOTH"
+                ? (nightlyPrice ?? null)
+                : null,
+            minHours:
+              rentalMode === "HOURLY" || rentalMode === "BOTH"
+                ? (normalizedValues.minHours ?? 1)
+                : 1,
+            bufferMinutes: normalizedValues.bufferMinutes ?? 0,
+            area: normalizedValues.area,
+            quantity: normalizedValues.quantity,
+            locationTypeId: normalizedValues.locationTypeId,
+            ...(normalizedValues.fullAddress &&
+            normalizedValues.lat != null &&
+            normalizedValues.lng != null
+              ? {
+                  address: {
+                    fullAddress: normalizedValues.fullAddress,
+                    province: normalizedValues.province,
+                    district: normalizedValues.district,
+                    country: normalizedValues.country,
+                    lat: normalizedValues.lat,
+                    lng: normalizedValues.lng,
+                  },
+                }
+              : {}),
+          };
+
+          await updateLocation.mutateAsync({ id: record.id, payload });
+        } else {
+          await createLocation.mutateAsync(
+            mapCreateLocationFormToRequest(
+              normalizedValues,
+              allValues.serviceIds ?? [],
+            ),
+          );
+        }
+
         reset();
         onClose();
       } catch {
         // The mutation displays the error; keep the draft available for correction and retry.
       }
     },
-    [createLocation, onClose, reset, selectedLocationType],
+    [
+      createLocation,
+      form,
+      onClose,
+      record,
+      reset,
+      selectedLocationType,
+      updateLocation,
+    ],
   );
+
+  const saveEdit = useCallback(async () => {
+    try {
+      const mode = (form.getFieldValue("rentalMode") as RentalMode) ?? "NIGHTLY";
+      await form.validateFields(getStepFields(currentStep, mode));
+      await submit(form.getFieldsValue(true) as CreateLocationFormValues);
+    } catch {
+      // AntD Form displays field-level validation messages.
+    }
+  }, [currentStep, form, submit]);
 
   return {
     form,
+    isEditMode,
     currentStep,
+    setCurrentStep,
     locationTypes: locationTypesQuery.data ?? [],
     services: locationServicesQuery.data ?? [],
     selectedLocationType,
     isLoadingOptions:
       locationTypesQuery.isLoading || locationServicesQuery.isLoading,
-    isSubmitting: createLocation.isPending,
+    isSubmitting: createLocation.isPending || updateLocation.isPending,
     isCreatingService: createLocationService.isPending,
     locationPicker,
     servicePicker,
@@ -131,5 +325,6 @@ export const useCreateLocationWorkflow = ({
     back,
     close,
     submit,
+    saveEdit,
   };
 };

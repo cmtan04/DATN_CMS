@@ -6,11 +6,14 @@ export interface ServiceConfigValue {
   priceUnit?: string;
 }
 
+export type RentalMode = "NIGHTLY" | "HOURLY" | "BOTH";
+
 export interface CreateLocationFormValues {
   name: string;
   description?: string;
-  price: number;
-  priceUnit: string;
+  rentalMode: RentalMode;
+  price?: number;
+  priceUnit?: string;
   hourlyPrice?: number;
   nightlyPrice?: number;
   minHours?: number;
@@ -212,6 +215,8 @@ export interface UpdateLocationPayload {
   bufferMinutes?: number;
   area?: number;
   quantity?: number;
+  locationTypeId?: number;
+  address?: CreateLocationPayload["address"];
 }
 
 export interface CreateUploadSignatureResponse {

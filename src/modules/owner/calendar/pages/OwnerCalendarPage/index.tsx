@@ -98,19 +98,27 @@ export function OwnerCalendarPage() {
       <ul className="owner-calendar-page__events">
         {visible.map((booking) => {
           const isHourly = booking.bookingType === "HOURLY";
+          const isCheckedIn = booking.status === "checked_in";
           const badgeStatus =
             booking.status === "pending"
               ? "warning"
-              : isHourly
+              : isCheckedIn
                 ? "processing"
-                : "success";
-          const label = isHourly
+                : isHourly
+                  ? "processing"
+                  : "success";
+          const baseLabel = isHourly
             ? `${formatBookingTimeWindow(booking)} ${booking.title}`
             : booking.title;
+          const label = isCheckedIn ? `[Đã check-in] ${baseLabel}` : baseLabel;
 
           return (
             <li key={booking.id} className="owner-calendar-page__event-item">
-              <Badge status={badgeStatus} text={label} />
+              <Badge
+                status={badgeStatus}
+                color={isCheckedIn ? "#0891b2" : undefined}
+                text={label}
+              />
             </li>
           );
         })}

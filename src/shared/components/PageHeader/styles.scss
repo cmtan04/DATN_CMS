@@ -3,24 +3,29 @@
   display: flex;
   gap: 16px;
   justify-content: space-between;
-  margin-bottom: 22px;
+  margin-bottom: 20px;
 
   h2.ant-typography {
     color: var(--cms-text);
-    font-size: 28px;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
+    font-family: var(--cms-font-heading);
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.25;
     margin: 0;
     overflow-wrap: anywhere;
   }
 
   .ant-typography-secondary {
     color: var(--cms-text-secondary);
+    font-size: 13.5px;
+    line-height: 1.5;
   }
 }
 
 @media (max-width: 768px) {
   .page-header {
     flex-direction: column;
+    gap: 12px;
   }
 }

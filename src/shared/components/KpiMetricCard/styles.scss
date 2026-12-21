@@ -1,0 +1,126 @@
+.kpi-metric-card {
+  background: var(--cms-surface);
+  border: 1px solid var(--cms-border);
+  border-radius: 12px;
+  box-shadow: var(--cms-shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  padding: 18px 20px;
+  position: relative;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+
+  &:hover {
+    border-color: var(--cms-border-strong);
+    box-shadow: var(--cms-shadow-md);
+  }
+
+  &__head {
+    align-items: center;
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+  }
+
+  &__label {
+    color: var(--cms-text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+
+  &__icon {
+    align-items: center;
+    border-radius: 10px;
+    display: inline-flex;
+    flex-shrink: 0;
+    font-size: 16px;
+    height: 36px;
+    justify-content: center;
+    width: 36px;
+  }
+
+  &__value {
+    color: var(--cms-text);
+    font-family: var(--cms-font-heading);
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  &__footer {
+    align-items: center;
+    display: flex;
+    margin-top: auto;
+  }
+
+  &__trend-pill {
+    align-items: center;
+    background: var(--cms-surface-subtle);
+    border: 1px solid var(--cms-border);
+    border-radius: 999px;
+    color: var(--cms-text-secondary);
+    display: inline-flex;
+    font-size: 12px;
+    font-weight: 500;
+    gap: 6px;
+    line-height: 1.25;
+    padding: 3px 10px;
+  }
+
+  &__trend-dot {
+    border-radius: 999px;
+    flex-shrink: 0;
+    height: 6px;
+    width: 6px;
+  }
+
+  &--blue {
+    .kpi-metric-card__icon {
+      background: var(--cms-accent-soft);
+      color: var(--cms-accent);
+    }
+
+    .kpi-metric-card__trend-dot {
+      background: var(--cms-accent);
+    }
+  }
+
+  &--green {
+    .kpi-metric-card__icon {
+      background: var(--cms-success-soft);
+      color: var(--cms-success);
+    }
+
+    .kpi-metric-card__trend-dot {
+      background: var(--cms-success);
+    }
+  }
+
+  &--orange {
+    .kpi-metric-card__icon {
+      background: var(--cms-warning-soft);
+      color: var(--cms-warning);
+    }
+
+    .kpi-metric-card__trend-dot {
+      background: var(--cms-warning);
+    }
+  }
+
+  &--red {
+    .kpi-metric-card__icon {
+      background: var(--cms-danger-soft);
+      color: var(--cms-danger);
+    }
+
+    .kpi-metric-card__trend-dot {
+      background: var(--cms-danger);
+    }
+  }
+}

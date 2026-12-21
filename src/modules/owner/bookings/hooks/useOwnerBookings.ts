@@ -1,7 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { TablePaginationConfig } from "antd/es/table";
-import { App } from "antd";
 import { useQuery } from "@tanstack/react-query";
 import type {
   BookingType,
@@ -13,10 +12,13 @@ import type {
 } from "@shared/types";
 import { cmsMockService } from "@shared/services";
 import { bookingToolbarConfig, getBookingColumns } from "../config";
+import type { BookingActionHandlers } from "../config/bookingColumns";
 
-export const useOwnerBookings = (ownerId?: string) => {
+export const useOwnerBookings = (
+  ownerId?: string,
+  actionHandlers: BookingActionHandlers = {},
+) => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { message } = App.useApp();
 
   const toolbarConfig = bookingToolbarConfig;
 
@@ -113,6 +115,31 @@ export const useOwnerBookings = (ownerId?: string) => {
     [updateQueryParams],
   );
 
+  const allBookingsQuery = useQuery<LocationRecord[]>({
+    queryKey: ["owner-bookings", "counts", ownerId],
+    queryFn: () =>
+      cmsMockService.listRecords({
+        section: "bookings",
+        role: "owner",
+        ownerId,
+        page: 1,
+        limit: 500,
+        sortBy: "date",
+        sortOrder: "DESC",
+        locationTypeId: "",
+      }),
+  });
+
+  const statusCounts = useMemo(() => {
+    const items = allBookingsQuery.data ?? [];
+    return {
+      confirmed: items.filter((item) => item.status === "confirmed").length,
+      checked_in: items.filter((item) => item.status === "checked_in").length,
+      completed: items.filter((item) => item.status === "completed").length,
+      pending: items.filter((item) => item.status === "pending").length,
+    };
+  }, [allBookingsQuery.data]);
+
   const queryParams: ListRecordsParams = useMemo(
     () => ({
       section: "bookings",
@@ -151,11 +178,11 @@ export const useOwnerBookings = (ownerId?: string) => {
     placeholderData: (prev) => prev,
   });
 
-  const columns = useMemo(() => {
-    return getBookingColumns({
-      onView: (rec) => message.info(`Xem chi tiết đặt phòng: ${rec.title}`),
-    });
-  }, [message]);
+  const { onView, onCheckIn, onCheckOut } = actionHandlers;
+  const columns = useMemo(
+    () => getBookingColumns({ onView, onCheckIn, onCheckOut }),
+    [onView, onCheckIn, onCheckOut],
+  );
 
   return {
     toolbarConfig,
@@ -165,7 +192,9 @@ export const useOwnerBookings = (ownerId?: string) => {
     sortBy,
     sortOrder,
     keyword,
+    status,
     filterValues,
+    statusCounts,
     handleSearchChange,
     handleFilterChange,
     handleSortChange,

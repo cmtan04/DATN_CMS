@@ -22,9 +22,11 @@ export const validateLocationImages = (_: unknown, fileList?: UploadFile[]) => {
   const hasInvalidType = files.some((file: UploadFile) => {
     const nativeFile = file.originFileObj;
 
-    return nativeFile
-      ? !ALLOWED_LOCATION_IMAGE_MIME_TYPES.has(nativeFile.type)
-      : true;
+    if (!nativeFile) {
+      return !file.url;
+    }
+
+    return !ALLOWED_LOCATION_IMAGE_MIME_TYPES.has(nativeFile.type);
   });
 
   if (hasInvalidType) {
@@ -34,7 +36,11 @@ export const validateLocationImages = (_: unknown, fileList?: UploadFile[]) => {
   const hasOversizedFile = files.some((file: UploadFile) => {
     const nativeFile = file.originFileObj;
 
-    return nativeFile ? nativeFile.size > MAX_LOCATION_IMAGE_SIZE : true;
+    if (!nativeFile) {
+      return !file.url;
+    }
+
+    return nativeFile.size > MAX_LOCATION_IMAGE_SIZE;
   });
 
   if (hasOversizedFile) {
@@ -57,8 +63,8 @@ export const mapCreateLocationFormToRequest = (
     payload: {
       name: values.name,
       description: values.description,
-      price: values.price,
-      priceUnit: values.priceUnit,
+      price: values.price ?? values.nightlyPrice ?? values.hourlyPrice ?? 0,
+      priceUnit: values.priceUnit ?? "VND/đêm",
       ...(values.hourlyPrice !== undefined && values.hourlyPrice !== null
         ? { hourlyPrice: values.hourlyPrice }
         : {}),

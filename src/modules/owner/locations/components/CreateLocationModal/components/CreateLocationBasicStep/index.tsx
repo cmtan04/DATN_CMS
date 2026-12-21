@@ -1,5 +1,6 @@
-import { Form, Input, InputNumber, Select, Tooltip } from "antd";
-import type { LocationTypeResponse } from "../../../../types";
+import { Form, Input, Select, Tooltip } from "antd";
+import { FormattedNumberInput } from "@shared/components";
+import type { LocationTypeResponse, RentalMode } from "../../../../types";
 import "./styles.scss";
 
 interface CreateLocationBasicStepProps {
@@ -7,10 +8,22 @@ interface CreateLocationBasicStepProps {
   selectedLocationType?: LocationTypeResponse;
 }
 
+const RENTAL_MODE_OPTIONS: { label: string; value: RentalMode }[] = [
+  { label: "Theo đêm", value: "NIGHTLY" },
+  { label: "Theo giờ", value: "HOURLY" },
+  { label: "Cả hai (Giờ & Đêm)", value: "BOTH" },
+];
+
 export function CreateLocationBasicStep({
   locationTypes,
   selectedLocationType,
 }: CreateLocationBasicStepProps) {
+  const form = Form.useFormInstance();
+  const rentalMode =
+    (Form.useWatch("rentalMode", form) as RentalMode | undefined) ?? "NIGHTLY";
+  const showNightly = rentalMode === "NIGHTLY" || rentalMode === "BOTH";
+  const showHourly = rentalMode === "HOURLY" || rentalMode === "BOTH";
+
   const isSingleLocationType = selectedLocationType?.canHaveMultiLocation == 0;
   const quantityTooltip = isSingleLocationType
     ? `${selectedLocationType.name} chỉ được có số lượng tối đa là 1.`
@@ -18,7 +31,7 @@ export function CreateLocationBasicStep({
 
   return (
     <div className="create-location-basic-step">
-      <div className="create-location-modal__grid">
+      <div className="create-location-basic-step__grid">
         <Form.Item
           name="name"
           label="Tên địa điểm"
@@ -40,84 +53,86 @@ export function CreateLocationBasicStep({
           />
         </Form.Item>
         <Form.Item
-          name="price"
-          label="Giá"
-          rules={[{ required: true, message: "Vui lòng nhập giá" }]}
+          name="rentalMode"
+          label="Hình thức thuê"
+          rules={[{ required: true, message: "Vui lòng chọn hình thức thuê" }]}
         >
-          <InputNumber
-            min={1}
-            precision={0}
-            placeholder="Nhập giá"
-            className="create-location-modal__full-control"
-          />
+          <Select options={RENTAL_MODE_OPTIONS} />
         </Form.Item>
-        <Form.Item
-          name="priceUnit"
-          label="Đơn vị giá"
-          rules={[{ required: true, message: "Vui lòng nhập đơn vị giá" }]}
-        >
-          <Input maxLength={50} placeholder="Ví dụ: VND/đêm" />
-        </Form.Item>
-        <Form.Item
-          name="hourlyPrice"
-          label="Giá theo giờ (VND)"
-          tooltip="Để trống nếu không hỗ trợ đặt theo giờ"
-        >
-          <InputNumber
-            min={0}
-            precision={0}
-            placeholder="Ví dụ: 150000"
-            className="create-location-modal__full-control"
-          />
-        </Form.Item>
+
         <Form.Item
           name="nightlyPrice"
-          label="Giá theo đêm (VND)"
-          tooltip="Để trống sẽ dùng giá mặc định"
+          label="Đơn giá theo đêm (VND)"
+          dependencies={["rentalMode"]}
+          rules={
+            showNightly
+              ? [{ required: true, message: "Vui lòng nhập giá theo đêm" }]
+              : []
+          }
         >
-          <InputNumber
-            min={0}
-            precision={0}
-            placeholder="Ví dụ: 800000"
+          <FormattedNumberInput
+            min={1}
+            disabled={!showNightly}
+            placeholder={showNightly ? "Ví dụ: 800.000" : "Không áp dụng"}
             className="create-location-modal__full-control"
           />
         </Form.Item>
+
+        <Form.Item
+          name="hourlyPrice"
+          label="Đơn giá theo giờ (VND)"
+          dependencies={["rentalMode"]}
+          rules={
+            showHourly
+              ? [{ required: true, message: "Vui lòng nhập đơn giá theo giờ" }]
+              : []
+          }
+        >
+          <FormattedNumberInput
+            min={1}
+            disabled={!showHourly}
+            placeholder={showHourly ? "Ví dụ: 150.000" : "Không áp dụng"}
+            className="create-location-modal__full-control"
+          />
+        </Form.Item>
+
         <Form.Item
           name="minHours"
           label="Số giờ thuê tối thiểu"
           tooltip="Áp dụng cho đơn đặt theo giờ (mặc định 1 giờ)"
         >
-          <InputNumber
+          <FormattedNumberInput
             min={1}
-            precision={0}
-            placeholder="1"
+            disabled={!showHourly}
+            placeholder={showHourly ? "1" : "Không áp dụng"}
             className="create-location-modal__full-control"
           />
         </Form.Item>
+
         <Form.Item
           name="bufferMinutes"
           label="Thời gian đệm dọn phòng (phút)"
           tooltip="Khoảng nghỉ giữa 2 lượt đặt liên tiếp (mặc định 0 phút)"
         >
-          <InputNumber
+          <FormattedNumberInput
             min={0}
-            precision={0}
             placeholder="0"
             className="create-location-modal__full-control"
           />
         </Form.Item>
+
         <Form.Item
           name="area"
           label="Diện tích (m²)"
           rules={[{ required: true, message: "Vui lòng nhập diện tích" }]}
         >
-          <InputNumber
+          <FormattedNumberInput
             min={1}
-            precision={0}
             placeholder="Nhập diện tích"
             className="create-location-modal__full-control"
           />
         </Form.Item>
+
         <Form.Item label="Số lượng" required>
           <Tooltip title={quantityTooltip} trigger={["hover", "click"]}>
             <span className="create-location-modal__quantity-control">
@@ -126,10 +141,9 @@ export function CreateLocationBasicStep({
                 noStyle
                 rules={[{ required: true, message: "Vui lòng nhập số lượng" }]}
               >
-                <InputNumber
+                <FormattedNumberInput
                   key={selectedLocationType?.id ?? "no-location-type"}
                   min={1}
-                  precision={0}
                   disabled={isSingleLocationType}
                   className="create-location-modal__full-control"
                 />
@@ -138,9 +152,10 @@ export function CreateLocationBasicStep({
           </Tooltip>
         </Form.Item>
       </div>
+
       <Form.Item name="description" label="Mô tả">
         <Input.TextArea
-          rows={4}
+          rows={3}
           maxLength={2000}
           showCount
           placeholder="Mô tả chi tiết về địa điểm..."

@@ -1,4 +1,5 @@
 import { Button, Form, Modal, Spin, Steps } from "antd";
+import type { LocationRecord } from "@shared/types";
 import {
   CREATE_LOCATION_INITIAL_VALUES,
   useCreateLocationWorkflow,
@@ -10,6 +11,7 @@ import "./styles.scss";
 
 interface CreateLocationModalProps {
   open: boolean;
+  record?: LocationRecord | null;
   onClose: () => void;
 }
 
@@ -21,9 +23,10 @@ const STEP_ITEMS = [
 
 export function CreateLocationModal({
   open,
+  record,
   onClose,
 }: CreateLocationModalProps) {
-  const workflow = useCreateLocationWorkflow({ open, onClose });
+  const workflow = useCreateLocationWorkflow({ open, record, onClose });
 
   const content = [
     <CreateLocationBasicStep
@@ -48,7 +51,7 @@ export function CreateLocationModal({
 
   return (
     <Modal
-      title="Thêm địa điểm"
+      title={workflow.isEditMode ? "Chỉnh sửa địa điểm" : "Thêm địa điểm"}
       width="80vw"
       open={open}
       rootClassName="create-location-modal"
@@ -68,30 +71,47 @@ export function CreateLocationModal({
           </Button>
         ) : null,
         workflow.currentStep < STEP_ITEMS.length - 1 ? (
-          <Button key="next" type="primary" onClick={workflow.next}>
+          <Button
+            key="next"
+            type={workflow.isEditMode ? "default" : "primary"}
+            onClick={workflow.next}
+          >
             Tiếp tục
           </Button>
-        ) : (
+        ) : null,
+        workflow.isEditMode && workflow.currentStep < STEP_ITEMS.length - 1 ? (
+          <Button
+            key="save-inline"
+            type="primary"
+            loading={workflow.isSubmitting}
+            onClick={() => void workflow.saveEdit()}
+          >
+            Lưu thay đổi
+          </Button>
+        ) : null,
+        workflow.currentStep === STEP_ITEMS.length - 1 ? (
           <Button
             key="submit"
             type="primary"
             loading={workflow.isSubmitting}
             onClick={() => workflow.form.submit()}
           >
-            Tạo địa điểm
+            {workflow.isEditMode ? "Lưu thay đổi" : "Tạo địa điểm"}
           </Button>
-        ),
+        ) : null,
       ]}
     >
       <Steps
         current={workflow.currentStep}
         items={STEP_ITEMS}
+        onChange={workflow.isEditMode ? workflow.setCurrentStep : undefined}
         className="create-location-modal__steps"
       />
       <Spin spinning={workflow.isLoadingOptions}>
         <Form
           form={workflow.form}
           layout="vertical"
+          preserve
           initialValues={CREATE_LOCATION_INITIAL_VALUES}
           onFinish={workflow.submit}
           disabled={workflow.isSubmitting}

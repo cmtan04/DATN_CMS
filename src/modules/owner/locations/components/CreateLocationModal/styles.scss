@@ -70,9 +70,10 @@
 }
 
 .create-location-modal__location {
+  align-items: start;
   display: grid;
-  gap: 16px;
-  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  gap: 20px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .create-location-modal__map-panel {
@@ -91,7 +92,7 @@
   max-width: calc(100% - 24px);
   position: absolute;
   top: 12px;
-  width: 320px;
+  width: calc(100% - 24px);
   z-index: 500;
 }
 
@@ -106,28 +107,61 @@
 }
 
 .create-location-modal__map-marker {
-  background: var(--cms-accent);
-  border: 2px solid #ffffff;
-  border-radius: 50% 50% 50% 0;
-  box-shadow: 0 6px 16px rgb(0 0 0 / 28%);
-  height: 20px;
-  transform: rotate(-45deg);
-  width: 20px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  pointer-events: auto;
 }
 
-.create-location-modal__map-marker span {
-  background: #ffffff;
+.create-location-modal__map-pin {
+  align-items: center;
+  display: flex;
+  filter: drop-shadow(0 6px 10px rgba(9, 9, 11, 0.3));
+  height: 42px;
+  justify-content: center;
+  position: relative;
+  width: 32px;
+
+  svg {
+    display: block;
+    height: 42px;
+    position: relative;
+    width: 32px;
+    z-index: 1;
+  }
+}
+
+.create-location-modal__map-pin-pulse {
+  animation: cms-map-pin-pulse 2s ease-out infinite;
+  background: var(--cms-accent-soft);
+  border: 1.5px solid var(--cms-accent);
   border-radius: 50%;
-  display: block;
-  height: 6px;
-  margin: 5px;
-  width: 6px;
+  bottom: 0;
+  height: 10px;
+  left: 50%;
+  pointer-events: none;
+  position: absolute;
+  transform: translateX(-50%);
+  width: 18px;
+}
+
+@keyframes cms-map-pin-pulse {
+  0% {
+    opacity: 0.75;
+    transform: translateX(-50%) scale(0.7);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) scale(1.9);
+  }
 }
 
 .create-location-modal__media-services {
   display: grid;
+  flex: 1;
   gap: 16px;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  grid-template-rows: minmax(0, 1fr);
   height: 100%;
   min-height: 0;
 }
@@ -136,8 +170,13 @@
   display: flex;
   flex-direction: column;
   height: 100%;
+  min-height: 0;
   min-width: 0;
   overflow: hidden;
+}
+
+.create-location-modal__step-card .ant-card-head {
+  flex: 0 0 auto;
 }
 
 .create-location-modal__step-card .ant-card-body {
@@ -153,6 +192,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
+  height: 100%;
   margin-bottom: 0;
   min-height: 0;
   overflow: hidden;
@@ -180,6 +220,7 @@
   display: grid;
   flex: 1;
   grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
   min-height: 0;
   overflow: hidden;
 }
@@ -190,6 +231,7 @@
 }
 
 .create-location-modal__upload-item .ant-upload-list {
+  flex: 1;
   height: 100%;
   min-height: 0;
   overflow-x: hidden;
@@ -207,8 +249,9 @@
 }
 
 .create-location-modal__service-list {
-  display: grid;
+  display: flex;
   flex: 1;
+  flex-direction: column;
   gap: 10px;
   min-height: 0;
   overflow-x: hidden;
@@ -223,10 +266,15 @@
   border: 1px solid var(--cms-border);
   border-radius: 8px;
   display: grid;
+  flex-shrink: 0;
   gap: 10px;
-  grid-template-columns: minmax(100px, 1fr) 82px minmax(90px, 110px) minmax(100px, 120px);
+  grid-template-columns: minmax(100px, 1fr) max-content minmax(90px, 110px) minmax(100px, 120px);
   padding: 12px;
   width: 100%;
+
+  .ant-checkbox-wrapper {
+    white-space: nowrap;
+  }
 }
 
 .create-location-modal__service-row .ant-form-item {
@@ -275,6 +323,7 @@
     white-space: normal;
   }
 
+  .create-location-media-services-step,
   .create-location-modal__media-services {
     height: auto;
   }

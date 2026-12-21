@@ -7,9 +7,9 @@ export const bookingToolbarConfig: SectionToolbarConfig = {
       key: "status",
       placeholder: "Trạng thái",
       options: [
-        { label: "Chờ xác nhận", value: "pending" },
+        { label: "Chờ xử lý", value: "pending" },
         { label: "Đã xác nhận", value: "confirmed" },
-        { label: "Đang xử lý", value: "processing" },
+        { label: "Đã check-in", value: "checked_in" },
         { label: "Hoàn tất", value: "completed" },
         { label: "Đã hủy", value: "cancelled" },
       ],

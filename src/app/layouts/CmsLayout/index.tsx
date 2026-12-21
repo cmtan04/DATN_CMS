@@ -6,7 +6,7 @@ import {
   getUserRoleName,
   useAuth,
 } from "@modules/auth";
-import { SideBar } from "@shared/components";
+import { Header, SideBar } from "@shared/components";
 import "./styles.scss";
 
 const { Content } = Layout;
@@ -26,11 +26,13 @@ export function CmsLayout() {
       <SideBar
         collapsed={collapsed}
         onToggleCollapse={() => setCollapsed((value) => !value)}
-        onOpenAccountSettings={() => setAccountModalOpen(true)}
       />
-      <Layout>
+      <Layout className="cms-layout__main">
+        <Header onOpenAccountSettings={() => setAccountModalOpen(true)} />
         <Content className="cms-content">
-          <Outlet />
+          <div className="cms-content__inner">
+            <Outlet />
+          </div>
         </Content>
       </Layout>
       <AccountSettingsModal

@@ -44,6 +44,7 @@ import {
 } from "../../constants/validation";
 import { useOtpCooldown } from "../../hooks";
 import type { OwnerRegisterRequest } from "../../types";
+import { ThemeToggle } from "@shared/components/ThemeToggle";
 import "./styles.scss";
 
 type RegisterStep = 0 | 1 | 2;
@@ -174,6 +175,9 @@ export function OwnerRegisterPage() {
 
   return (
     <main className="owner-register-page">
+      <div className="owner-register-page__theme-toggle">
+        <ThemeToggle />
+      </div>
       <Card className="owner-register-page__card" variant="borderless">
         <div className="owner-register-page__header">
           <Typography.Title level={3} className="owner-register-page__title">

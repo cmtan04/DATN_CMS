@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { TablePaginationConfig } from "antd/es/table";
+import { App } from "antd";
 import type { LocationRecord, SortOrder } from "@shared/types";
 import type { GetLocations, SortBy } from "../types";
 import { adminLocationToolbarConfig, getAdminLocationColumns } from "../config";
@@ -16,6 +17,7 @@ export const useAdminLocations = () => {
     null,
   );
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const { modal } = App.useApp();
 
   const { data: locationTypes = [] } = useLocationTypes();
 
@@ -146,13 +148,38 @@ export const useAdminLocations = () => {
 
   const handleToggleStatus = useCallback(
     (record: LocationRecord) => {
-      const nextStatus = record.status === "active" ? "hidden" : "active";
-      updateStatus.mutate({
-        recordId: record.id,
-        status: nextStatus,
+      const isActive = record.status === "active";
+      const nextStatus = isActive ? "hidden" : "active";
+
+      modal.confirm({
+        title: isActive
+          ? "Tạm ngưng hoạt động địa điểm"
+          : "Tiếp tục hoạt động địa điểm",
+        content: isActive
+          ? `Bạn có chắc chắn muốn tạm ngưng hoạt động địa điểm "${record.title}"? Địa điểm sẽ tạm ẩn khỏi danh sách tìm kiếm của khách hàng.`
+          : `Bạn có chắc chắn muốn tiếp tục hoạt động địa điểm "${record.title}"? Địa điểm sẽ hiển thị trở lại để khách hàng đặt phòng.`,
+        okText: isActive ? "Tạm ngưng" : "Tiếp tục hoạt động",
+        cancelText: "Hủy",
+        centered: true,
+        okButtonProps: isActive ? { danger: true } : undefined,
+        onOk: () => {
+          updateStatus.mutate(
+            {
+              recordId: record.id,
+              status: nextStatus,
+            },
+            {
+              onSuccess: () => {
+                setSelectedRecord((prev) =>
+                  prev?.id === record.id ? { ...prev, status: nextStatus } : prev,
+                );
+              },
+            },
+          );
+        },
       });
     },
-    [updateStatus],
+    [modal, updateStatus],
   );
 
   const columns = useMemo(() => {

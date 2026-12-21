@@ -62,19 +62,30 @@ const customerColumns: ColumnsType<ReportCustomerPoint> = [
     dataIndex: "bookings",
     key: "bookings",
     width: 110,
+    align: "right",
+    render: (value: number) => <span className="tabular-nums">{value}</span>,
   },
   {
     title: "Doanh thu",
     dataIndex: "revenue",
     key: "revenue",
     width: 150,
-    render: (value: number) => formatCurrency(value),
+    align: "right",
+    render: (value: number) => (
+      <Typography.Text strong className="tabular-nums">
+        {formatCurrency(value)}
+      </Typography.Text>
+    ),
   },
   {
     title: "Gần nhất",
     dataIndex: "lastBookingDate",
     key: "lastBookingDate",
-    width: 120,
+    width: 125,
+    align: "left",
+    render: (value: string) => (
+      <span className="tabular-nums">{value || "-"}</span>
+    ),
   },
 ];
 
@@ -92,13 +103,20 @@ const locationColumns: ColumnsType<TopLocationReport> = [
     dataIndex: "bookings",
     key: "bookings",
     width: 110,
+    align: "right",
+    render: (value: number) => <span className="tabular-nums">{value}</span>,
   },
   {
     title: "Doanh thu",
     dataIndex: "revenue",
     key: "revenue",
     width: 150,
-    render: (value: number) => formatCurrency(value),
+    align: "right",
+    render: (value: number) => (
+      <Typography.Text strong className="tabular-nums">
+        {formatCurrency(value)}
+      </Typography.Text>
+    ),
   },
 ];
 
@@ -343,6 +361,8 @@ export function ReportsDashboard({
                 </div>
                 <Table
                   rowKey="locationId"
+                  className="app-data-table"
+                  scroll={{ x: "max-content" }}
                   columns={locationColumns}
                   dataSource={data.topLocations}
                   pagination={false}
@@ -360,6 +380,8 @@ export function ReportsDashboard({
           >
             <Table
               rowKey="customerId"
+              className="app-data-table"
+              scroll={{ x: "max-content" }}
               columns={customerColumns}
               dataSource={data.recentCustomers}
               locale={{

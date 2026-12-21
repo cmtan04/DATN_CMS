@@ -12,9 +12,15 @@ import {
   useUpdateAdminOwnerStatus,
 } from "./useAdminOwnerQueries";
 
-export const useAdminOwnerManagement = () => {
+interface UseAdminOwnerManagementOptions {
+  onViewProfile?: (record: LocationRecord) => void;
+}
+
+export const useAdminOwnerManagement = (
+  options: UseAdminOwnerManagementOptions = {},
+) => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const toolbarConfig = ownerToolbarConfig;
 
   const rawPage = parseInt(searchParams.get("page") || "1", 10);
@@ -122,30 +128,69 @@ export const useAdminOwnerManagement = () => {
   const updateStatus = useUpdateAdminOwnerStatus();
 
   const handleStatusChange = useCallback(
-    (recordId: string, nextStatus: RecordStatus) => {
+    (
+      record: LocationRecord,
+      nextStatus: RecordStatus,
+      onConfirmed?: () => void,
+    ) => {
       try {
         const updateStatusVal = mapRecordStatusToUpdateOwnerStatus(nextStatus);
-        updateStatus.mutate({ userId: recordId, status: updateStatusVal });
+
+        const isRevoking =
+          record.status === "active" && nextStatus === "rejected";
+        const isRejecting = nextStatus === "rejected";
+        const title = isRevoking
+          ? "Thu hồi quyền chủ phòng"
+          : isRejecting
+            ? "Từ chối hồ sơ chủ phòng"
+            : record.status === "pending"
+              ? "Duyệt hồ sơ chủ phòng"
+              : "Duyệt lại hồ sơ chủ phòng";
+        const content = isRevoking
+          ? `Bạn có chắc chắn muốn thu hồi quyền chủ phòng của "${record.title}"? Tài khoản này sẽ chuyển sang trạng thái đã từ chối và không còn quyền quản lý cơ sở lưu trú.`
+          : isRejecting
+            ? `Bạn có chắc chắn muốn từ chối hồ sơ đăng ký chủ phòng của "${record.title}"?`
+            : `Xác nhận cấp quyền chủ phòng cho "${record.title}"?`;
+        const okText = isRevoking
+          ? "Thu hồi"
+          : isRejecting
+            ? "Từ chối"
+            : record.status === "pending"
+              ? "Duyệt"
+              : "Duyệt lại";
+
+        modal.confirm({
+          title,
+          content,
+          okText,
+          cancelText: "Hủy",
+          centered: true,
+          okButtonProps: isRejecting ? { danger: true } : undefined,
+          onOk: () => {
+            updateStatus.mutate({ userId: record.id, status: updateStatusVal });
+            onConfirmed?.();
+          },
+        });
       } catch (err: unknown) {
         const errorMessage =
           err instanceof Error ? err.message : "Trạng thái không hợp lệ.";
         message.error(errorMessage);
       }
     },
-    [message, updateStatus],
+    [message, modal, updateStatus],
   );
 
+  const { onViewProfile } = options;
   const columns = useMemo(() => {
     const isUpdating = (id: string) =>
       updateStatus.isPending && updateStatus.variables?.userId === id;
 
     return getOwnerColumns({
-      onViewProfile: (rec: LocationRecord) =>
-        message.info(`Xem hồ sơ chủ phòng: ${rec.title}`),
+      onViewProfile,
       onStatusChange: handleStatusChange,
       isUpdating,
     });
-  }, [handleStatusChange, message, updateStatus]);
+  }, [handleStatusChange, onViewProfile, updateStatus]);
 
   return {
     toolbarConfig,
@@ -160,6 +205,8 @@ export const useAdminOwnerManagement = () => {
     handleFilterChange,
     handleSortChange,
     handlePaginationChange,
+    handleStatusChange,
+    isUpdatingOwner: updateStatus.isPending,
     ownersQuery,
   };
 };

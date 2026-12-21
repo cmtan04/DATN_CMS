@@ -7,11 +7,17 @@ import {
   Row,
   Skeleton,
   Space,
-  Statistic,
   Tag,
-  Typography,
 } from "antd";
+import {
+  CalendarOutlined,
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  RiseOutlined,
+  WarningOutlined,
+} from "@ant-design/icons";
 import dayjs from "dayjs";
+import { KpiMetricCard, type KpiTone } from "@shared/components";
 import type { DashboardData } from "@shared/types";
 import { statusColor, statusLabel } from "@shared/utils";
 import { DashboardCharts } from "../DashboardCharts";
@@ -23,11 +29,11 @@ interface DashboardSummaryProps {
   isError: boolean;
 }
 
-const metricToneClass = {
-  blue: "dashboard-metric--blue",
-  green: "dashboard-metric--green",
-  orange: "dashboard-metric--orange",
-  red: "dashboard-metric--red",
+const toneIcon: Record<KpiTone, React.ReactNode> = {
+  blue: <RiseOutlined />,
+  green: <CheckCircleOutlined />,
+  orange: <ClockCircleOutlined />,
+  red: <WarningOutlined />,
 };
 
 export function DashboardSummary({
@@ -48,14 +54,13 @@ export function DashboardSummary({
       <Row gutter={[16, 16]}>
         {data.metrics.map((metric) => (
           <Col xs={24} sm={12} xl={6} key={metric.label}>
-            <Card
-              className={`dashboard-metric ${metricToneClass[metric.tone]}`}
-            >
-              <Statistic title={metric.label} value={metric.value} />
-              <Typography.Text type="secondary">
-                {metric.trend}
-              </Typography.Text>
-            </Card>
+            <KpiMetricCard
+              label={metric.label}
+              value={metric.value}
+              trend={metric.trend}
+              tone={metric.tone}
+              icon={toneIcon[metric.tone] ?? <CalendarOutlined />}
+            />
           </Col>
         ))}
       </Row>
@@ -71,7 +76,7 @@ export function DashboardSummary({
           <List
             dataSource={data.recentRecords}
             renderItem={(item) => (
-              <List.Item>
+              <List.Item className="dashboard-activity__item">
                 <List.Item.Meta
                   title={item.title}
                   description={`${item.subtitle} · ${dayjs(item.date).format(

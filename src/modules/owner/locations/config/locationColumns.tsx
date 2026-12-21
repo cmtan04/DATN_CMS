@@ -2,7 +2,6 @@ import type { ColumnsType } from "antd/es/table";
 import {
   Button,
   Image,
-  Popconfirm,
   Space,
   Tag,
   Tooltip,
@@ -69,6 +68,7 @@ export const getLocationColumns = (
     title: "Phụ trách",
     dataIndex: "owner",
     key: "owner",
+    width: 150,
     align: "left",
     responsive: ["md"],
     render: (value: string) => (
@@ -91,10 +91,12 @@ export const getLocationColumns = (
       return (
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2 }}>
           {nightly ? (
-            <Typography.Text strong>{formatCurrency(nightly)} / đêm</Typography.Text>
+            <Typography.Text strong className="tabular-nums">
+              {formatCurrency(nightly)} / đêm
+            </Typography.Text>
           ) : null}
           {hourly ? (
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            <Typography.Text type="secondary" className="tabular-nums" style={{ fontSize: 12 }}>
               {formatCurrency(hourly)} / giờ
             </Typography.Text>
           ) : null}
@@ -106,10 +108,13 @@ export const getLocationColumns = (
     title: "Ngày tạo",
     dataIndex: "date",
     key: "createdAt",
-    width: 150,
-    align: "center",
-    render: (value: string) =>
-      value ? dayjs(value).format("DD/MM/YYYY HH:mm") : "-",
+    width: 155,
+    align: "left",
+    render: (value: string) => (
+      <span className="tabular-nums">
+        {value ? dayjs(value).format("DD/MM/YYYY HH:mm") : "-"}
+      </span>
+    ),
   },
   {
     title: "Trạng thái",
@@ -128,7 +133,7 @@ export const getLocationColumns = (
     key: "actions",
     width: 170,
     fixed: "right",
-    align: "center",
+    align: "left",
     render: (_, record) => {
       const isLoading = handlers.isUpdating?.(record.id) ?? false;
       const isActive = record.status === "active";
@@ -158,7 +163,11 @@ export const getLocationColumns = (
             </Tooltip>
           ) : null}
           {handlers.onToggleStatus ? (
-            <Tooltip title={isActive ? "Tạm ngưng hoạt động" : "Kích hoạt lại"}>
+            <Tooltip
+              title={
+                isActive ? "Tạm ngưng hoạt động" : "Tiếp tục hoạt động"
+              }
+            >
               <Button
                 type="text"
                 size="small"
@@ -175,24 +184,16 @@ export const getLocationColumns = (
             </Tooltip>
           ) : null}
           {handlers.onDelete ? (
-            <Popconfirm
-              title="Xác nhận xóa"
-              description="Bạn có chắc chắn muốn xóa địa điểm này?"
-              okText="Xóa"
-              cancelText="Hủy"
-              okButtonProps={{ danger: true }}
-              onConfirm={() => handlers.onDelete?.(record)}
-            >
-              <Tooltip title="Xóa địa điểm">
-                <Button
-                  type="text"
-                  size="small"
-                  danger
-                  icon={<DeleteOutlined />}
-                  disabled={isLoading}
-                />
-              </Tooltip>
-            </Popconfirm>
+            <Tooltip title="Xóa địa điểm">
+              <Button
+                type="text"
+                size="small"
+                danger
+                icon={<DeleteOutlined />}
+                onClick={() => handlers.onDelete?.(record)}
+                disabled={isLoading}
+              />
+            </Tooltip>
           ) : null}
         </Space>
       );

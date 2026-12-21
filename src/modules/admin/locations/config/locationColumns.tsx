@@ -86,12 +86,16 @@ export const getAdminLocationColumns = (
           }}
         >
           {nightly ? (
-            <Typography.Text strong>
+            <Typography.Text strong className="tabular-nums">
               {formatCurrency(nightly)} / đêm
             </Typography.Text>
           ) : null}
           {hourly ? (
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            <Typography.Text
+              type="secondary"
+              className="tabular-nums"
+              style={{ fontSize: 12 }}
+            >
               {formatCurrency(hourly)} / giờ
             </Typography.Text>
           ) : null}
@@ -103,10 +107,13 @@ export const getAdminLocationColumns = (
     title: "Ngày tạo",
     dataIndex: "date",
     key: "createdAt",
-    width: 150,
-    align: "center",
-    render: (value: string) =>
-      value ? dayjs(value).format("DD/MM/YYYY HH:mm") : "-",
+    width: 155,
+    align: "left",
+    render: (value: string) => (
+      <span className="tabular-nums">
+        {value ? dayjs(value).format("DD/MM/YYYY HH:mm") : "-"}
+      </span>
+    ),
   },
   {
     title: "Trạng thái",
@@ -125,7 +132,7 @@ export const getAdminLocationColumns = (
     key: "actions",
     width: 120,
     fixed: "right",
-    align: "center",
+    align: "left",
     render: (_, record) => {
       const isLoading = handlers.isUpdating?.(record.id) ?? false;
       const isActive = record.status === "active";
@@ -144,7 +151,11 @@ export const getAdminLocationColumns = (
             </Tooltip>
           ) : null}
           {handlers.onToggleStatus ? (
-            <Tooltip title={isActive ? "Tạm ngưng hoạt động" : "Kích hoạt lại"}>
+            <Tooltip
+              title={
+                isActive ? "Tạm ngưng hoạt động" : "Tiếp tục hoạt động"
+              }
+            >
               <Button
                 type="text"
                 size="small"

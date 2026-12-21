@@ -1,34 +1,79 @@
 .owner-calendar-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
+
+  .page-header {
+    margin-bottom: 0;
+  }
 
   &__card {
-    border-radius: 12px;
-    border: 1px solid var(--cms-border);
     background: var(--cms-surface);
-    padding: 16px;
+    border: 1px solid var(--cms-border);
+    border-radius: 12px;
+    box-shadow: var(--cms-shadow-sm);
+    padding: 0;
+
+    .ant-card-body {
+      padding: 12px 14px;
+    }
+
+    .ant-picker-calendar-header {
+      padding: 0 0 8px;
+    }
+
+    .ant-picker-panel .ant-picker-content th {
+      font-size: 12px;
+      padding-bottom: 6px;
+    }
+
+    .ant-picker-calendar-date {
+      height: 74px;
+      margin: 0 2px;
+      padding: 4px 6px;
+    }
+
+    .ant-picker-calendar-date-value {
+      font-size: 12px;
+      line-height: 18px;
+    }
+
+    .ant-picker-calendar-date-content {
+      height: 46px;
+      overflow: hidden;
+    }
   }
 
   &__events {
-    list-style: none;
-    margin: 0;
-    padding: 0;
     display: flex;
     flex-direction: column;
     gap: 2px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
   }
 
   &__event-item {
+    background: var(--cms-surface-subtle);
+    border-radius: 5px;
+    font-size: 11px;
+    line-height: 1.25;
     overflow: hidden;
+    padding: 1px 5px;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 12px;
+
+    .ant-badge-status-text {
+      font-size: 11px;
+      margin-inline-start: 4px;
+    }
   }
 
   &__event-more {
-    font-size: 11px;
-    opacity: 0.75;
+    color: var(--cms-text-secondary);
+    font-size: 10.5px;
+    font-weight: 500;
+    line-height: 1.2;
   }
 
   &__drawer-item {
@@ -36,5 +81,17 @@
     flex-direction: column;
     gap: 6px;
     width: 100%;
+  }
+}
+
+@media (max-height: 820px) {
+  .owner-calendar-page__card {
+    .ant-picker-calendar-date {
+      height: 64px;
+    }
+
+    .ant-picker-calendar-date-content {
+      height: 36px;
+    }
   }
 }

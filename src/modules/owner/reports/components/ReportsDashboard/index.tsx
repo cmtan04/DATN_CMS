@@ -6,10 +6,16 @@ import {
   Row,
   Skeleton,
   Space,
-  Statistic,
   Table,
   Typography,
 } from "antd";
+import {
+  CalendarOutlined,
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  RiseOutlined,
+  WarningOutlined,
+} from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
 import {
   Area,
@@ -27,6 +33,7 @@ import {
   YAxis,
 } from "recharts";
 import { useTheme } from "@app/providers";
+import { KpiMetricCard, type KpiTone } from "@shared/components";
 import type {
   ReportCustomerPoint,
   ReportData,
@@ -41,11 +48,11 @@ interface ReportsDashboardProps {
   isLoading: boolean;
 }
 
-const metricToneClass = {
-  blue: "reports-metric--blue",
-  green: "reports-metric--green",
-  orange: "reports-metric--orange",
-  red: "reports-metric--red",
+const toneIcon: Record<KpiTone, React.ReactNode> = {
+  blue: <RiseOutlined />,
+  green: <CheckCircleOutlined />,
+  orange: <ClockCircleOutlined />,
+  red: <WarningOutlined />,
 };
 
 const customerColumns: ColumnsType<ReportCustomerPoint> = [
@@ -62,19 +69,30 @@ const customerColumns: ColumnsType<ReportCustomerPoint> = [
     dataIndex: "bookings",
     key: "bookings",
     width: 110,
+    align: "right",
+    render: (value: number) => <span className="tabular-nums">{value}</span>,
   },
   {
     title: "Doanh thu",
     dataIndex: "revenue",
     key: "revenue",
     width: 150,
-    render: (value: number) => formatCurrency(value),
+    align: "right",
+    render: (value: number) => (
+      <Typography.Text strong className="tabular-nums">
+        {formatCurrency(value)}
+      </Typography.Text>
+    ),
   },
   {
     title: "Gần nhất",
     dataIndex: "lastBookingDate",
     key: "lastBookingDate",
-    width: 120,
+    width: 125,
+    align: "left",
+    render: (value: string) => (
+      <span className="tabular-nums">{value || "-"}</span>
+    ),
   },
 ];
 
@@ -92,13 +110,20 @@ const locationColumns: ColumnsType<TopLocationReport> = [
     dataIndex: "bookings",
     key: "bookings",
     width: 110,
+    align: "right",
+    render: (value: number) => <span className="tabular-nums">{value}</span>,
   },
   {
     title: "Doanh thu",
     dataIndex: "revenue",
     key: "revenue",
     width: 150,
-    render: (value: number) => formatCurrency(value),
+    align: "right",
+    render: (value: number) => (
+      <Typography.Text strong className="tabular-nums">
+        {formatCurrency(value)}
+      </Typography.Text>
+    ),
   },
 ];
 
@@ -118,10 +143,12 @@ export function ReportsDashboard({
   const gridColor = isDark ? "#27272a" : "#e4e4e7";
   const axisColor = isDark ? "#a1a1aa" : "#71717a";
   const tooltipStyle = {
-    background: isDark ? "#18181b" : "#ffffff",
+    background: isDark ? "#1e1e24" : "#ffffff",
     border: `1px solid ${isDark ? "#3f3f46" : "#e4e4e7"}`,
-    borderRadius: 8,
+    borderRadius: 10,
+    boxShadow: "var(--cms-shadow-popover)",
     color: isDark ? "#fafafa" : "#09090b",
+    fontSize: 13,
   };
 
   if (isLoading) {
@@ -137,10 +164,13 @@ export function ReportsDashboard({
       <Row gutter={[16, 16]}>
         {data.metrics.map((metric) => (
           <Col xs={24} sm={12} xl={6} key={metric.label}>
-            <Card className={`reports-metric ${metricToneClass[metric.tone]}`}>
-              <Statistic title={metric.label} value={metric.value} />
-              <Typography.Text type="secondary">{metric.trend}</Typography.Text>
-            </Card>
+            <KpiMetricCard
+              label={metric.label}
+              value={metric.value}
+              trend={metric.trend}
+              tone={metric.tone}
+              icon={toneIcon[metric.tone] ?? <CalendarOutlined />}
+            />
           </Col>
         ))}
       </Row>
@@ -343,6 +373,8 @@ export function ReportsDashboard({
                 </div>
                 <Table
                   rowKey="locationId"
+                  className="app-data-table"
+                  scroll={{ x: "max-content" }}
                   columns={locationColumns}
                   dataSource={data.topLocations}
                   pagination={false}
@@ -360,6 +392,8 @@ export function ReportsDashboard({
           >
             <Table
               rowKey="customerId"
+              className="app-data-table"
+              scroll={{ x: "max-content" }}
               columns={customerColumns}
               dataSource={data.recentCustomers}
               locale={{

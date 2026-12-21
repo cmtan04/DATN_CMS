@@ -1,3 +1,21 @@
 .create-location-basic-step {
   display: block;
+
+  &__grid {
+    display: grid;
+    gap: 0 16px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .create-location-basic-step__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .create-location-basic-step__grid {
+    grid-template-columns: 1fr;
+  }
 }
