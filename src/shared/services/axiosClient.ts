@@ -1,4 +1,6 @@
 import axios, { type InternalAxiosRequestConfig } from "axios";
+import { cmsMockAdapter } from "./mock/cmsMockAdapter";
+import { isMockModeEnabled } from "./mock/mockConfig";
 
 const rawBaseURL = import.meta.env.VITE_API_BASE_URL || "";
 const baseURL = rawBaseURL.replace(/\/+$/, "");
@@ -10,6 +12,7 @@ export const axiosClient = axios.create({
     "Content-Type": "application/json",
     "ngrok-skip-browser-warning": "69420",
   },
+  ...(isMockModeEnabled() ? { adapter: cmsMockAdapter } : {}),
 });
 
 let onSessionExpired: (() => void) | null = null;

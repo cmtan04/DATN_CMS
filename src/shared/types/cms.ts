@@ -28,6 +28,7 @@ export type CmsSection =
   | "revenue"
   | "payments"
   | "refunds"
+  | "categories"
   | "payouts"
   | "complaints"
   | "moderation"
