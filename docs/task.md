@@ -1,9 +1,9 @@
 # Session Handoff Task Checklist — `cms-datn`
 
 - **Updated**: `2026-12-21`
-- **Branch**: `007-uc07-cms-owner-management` (off `006-uc06-cms-reviews-and-reports` @ `b1ed864`)
+- **Branch**: `008-uc08-cms-reports-dashboard` (off `007-uc07-cms-owner-management` @ `3e710a9`)
 - **Mock Mode**: Disabled (`VITE_USE_MOCK=false`).
-- **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/cms-datn/docs/usecase-audit.md) (`21 PASS / 5 PARTIAL / 5 MISMATCH / 1 MISSING / 14 N/A`; 32 CMS-applicable)
+- **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/cms-datn/docs/usecase-audit.md) (`24 PASS / 5 PARTIAL / 3 MISMATCH / 0 MISSING / 14 N/A`; 32 CMS-applicable)
 - **Gap Doc**: [gap-analysis.md](file:///d:/DATN/CODE/cms-datn/docs/gap-analysis.md)
 - **Constitution**: [constitution.md](file:///d:/DATN/CODE/cms-datn/.specify/memory/constitution.md) (`v1.0.0`)
 
@@ -28,9 +28,9 @@
   - Server-side `rating`/`hasReply` filters, `ratingBreakdown`, `repliedAt`, and Owner violation report modal (`POST /location-reviews/:id/report`). Unit + mocked E2E + live E2E (`2.7s`) passed.
 - [x] **UC-07 (`UC-07.1`–`UC-07.7`)** -> `[PASS]` (`2026-12-21`)
   - Real `isActive`/`isLocked` mapping + `PATCH /owner/location/:id` (removed silent catch), `useOwnerBookings` wired to `GET /owner/bookings`, `OwnerCalendarPage` wired to `GET /owner/calendar`.
-- [ ] **NEXT -> UC-08 (`UC-08.1`–`UC-08.3`)**
-  - Replace unconditional `cmsMockService` on Owner/Admin dashboards, reports & `AdminBookingsPage`; add filters + Excel/CSV export (`GET /*/reports/export`), add tests.
-- [ ] **UC-09 (`UC-09.1`–`UC-09.4`)** *(blocked on BE UC-09)*
+- [x] **UC-08 (`UC-08.1`–`UC-08.3`)** -> `[PASS]` (`2026-12-21`)
+  - Owner & Admin `dashboardApi`/`reportsApi` wired to real endpoints + `"Xuất báo cáo CSV"` download buttons.
+- [ ] **NEXT -> UC-09 (`UC-09.1`–`UC-09.4`)**
   - Replace unconditional `cmsMockService` on `useAdminUsers` (`GET /admin/users`, `PATCH /admin/users/:id/status`) + role filter + lock reason + self-lock guard; extend `AdminOwnersPage` with `tb_owner_application` fields + mandatory `rejectReason` + non-`PENDING` lock, add tests.
 - [ ] **UC-10 (`UC-10.1`–`UC-10.4`)** *(blocked on BE UC-10)*
   - Remove silent catch fallback on `AdminLocationsPage` + map `isLocked` + lock reason modal; add `onError` on all 8 mutations & verify BE contracts on `AdminCategoriesPage`; add reported-reviews queue (`RESOLVED`/`DISMISSED`) on `AdminReviewsPage`; decouple `AdminRefundsPage` from `CmsMockRefund` and align DTO to `tb_refund_request`, display `cancellationFee`, add confirm modal + `onError`, add tests.

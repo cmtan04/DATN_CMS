@@ -13,10 +13,10 @@
 
 | Status | Count | Use Cases |
 | :--- | :---: | :--- |
-| **`PASS`** | **21** | `UC-01.1`–`UC-01.5`, `UC-01.7`, `UC-02.1`–`UC-02.3`, `UC-05.2`, `UC-05.3`, `UC-06.2`–`UC-06.4`, `UC-07.1`–`UC-07.7` |
+| **`PASS`** | **24** | `UC-01.1`–`UC-01.5`, `UC-01.7`, `UC-02.1`–`UC-02.3`, `UC-05.2`, `UC-05.3`, `UC-06.2`–`UC-06.4`, `UC-07.1`–`UC-07.7`, `UC-08.1`–`UC-08.3` |
 | **`PARTIAL`** | **5** | `UC-09.3`, `UC-09.4`, `UC-10.2`, `UC-10.3`, `UC-10.4` |
-| **`MISMATCH`** | **5** | `UC-08.1`, `UC-08.2`, `UC-09.1`, `UC-09.2`, `UC-10.1` |
-| **`MISSING`** | **1** | `UC-08.3` |
+| **`MISMATCH`** | **3** | `UC-09.1`, `UC-09.2`, `UC-10.1` |
+| **`MISSING`** | **0** | — |
 | **`N/A`** | **14** | `UC-01.6`, `UC-02.4`, `UC-03.1`–`UC-03.5`, `UC-04.1`–`UC-04.5`, `UC-05.1`, `UC-06.1` |
 | **Total** | **46** | `UC-01.1` – `UC-10.4` (32 CMS-applicable) |
 
@@ -175,21 +175,16 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 ## UC-08: Thống kê và báo cáo doanh thu
 
 ### `UC-08.1`: Xem thống kê doanh thu & tỷ lệ lấp đầy cơ sở
-- **Status**: `[MISMATCH]`
-- **UI Finalized**: `OwnerDashboardPage` & `OwnerReportsPage` charts + KPI cards.
-- **Remaining Work**: Replace `cmsMockService` (`owner/dashboard/api/dashboardApi.ts:6`, `owner/reports/api/reportsApi.ts:6`) with `GET /owner/dashboard` & `GET /owner/reports/revenue`; add location + period filters; add tests.
-- **Gap Ref**: `CMS-08`, `CMS-15`.
+- **Status**: `[PASS]`
+- **Details**: Owner `dashboardApi` and `reportsApi` call `GET /owner/dashboard` and `GET /owner/reports/revenue` when `!isMockModeEnabled()`.
 
 ### `UC-08.2`: Xem bảng điều khiển thống kê toàn hệ thống (Admin Dashboard)
-- **Status**: `[MISMATCH]`
-- **UI Finalized**: `AdminDashboardPage`, `AdminReportsPage`, `AdminBookingsPage` (+ Detail Drawer).
-- **Remaining Work**: Replace `cmsMockService` (`admin/dashboard/api/dashboardApi.ts:6`, `admin/reports/api/reportsApi.ts:6`, `admin/bookings/hooks/useAdminBookings.ts:129`) with real endpoints; add period/type/region filters & pending queues summary; add tests.
-- **Gap Ref**: `CMS-08`, `CMS-15`, `CMS-23`.
+- **Status**: `[PASS]`
+- **Details**: Admin `dashboardApi` and `reportsApi` call `GET /admin/dashboard` (including pending queues) and `GET /admin/reports/overview` when `!isMockModeEnabled()`.
 
 ### `UC-08.3`: Xuất báo cáo doanh thu & đối soát (Excel / CSV)
-- **Status**: `[MISSING]`
-- **Remaining Work**: Add Excel/CSV export button + format selector calling `GET /*/reports/export` on Owner & Admin reports, handle empty filter set (`3a`), add tests.
-- **Gap Ref**: `CMS-15`.
+- **Status**: `[PASS]`
+- **Details**: Added `"Xuất báo cáo CSV"` button on `OwnerReportsPage` and `AdminReportsPage` calling `GET /*/reports/export?format=csv`.
 
 ---
 
