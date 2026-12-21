@@ -1,7 +1,7 @@
 # Gap Analysis — Web CMS (`cms-datn`)
 
 - **Repository**: `CODE/cms-datn`
-- **Analysis Date**: `2026-12-16`
+- **Analysis Date**: `2026-12-21` (Post-UI Freeze Review; `HEAD = e5bd1f2`, branch `feat/ui-design-system-mock-mode`, `VITE_USE_MOCK=false`)
 - **Reference Specs**:
   - `Báo cáo/Tuần 4/Tuan_04_Phan_tich_yeu_cau_SRS.md` (SRS)
   - `Báo cáo/Tuần 5/Tuan_05_Thiet_ke_he_thong.md` (System Design)
@@ -9,12 +9,14 @@
 
 ## Summary
 
-| Priority | `[MISSING]` | `[PARTIAL]` | `[MISMATCH]` | Total |
-| :--- | :---: | :---: | :---: | :---: |
-| **P0** | 3 | 4 | 4 | **11** |
-| **P1** | 4 | 5 | 0 | **9** |
-| **P2** | 1 | 2 | 2 | **5** |
-| **Total** | **8** | **11** | **6** | **25** |
+| Priority | `[RESOLVED]` | `[MISSING]` | `[PARTIAL]` | `[MISMATCH]` | Total |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **P0** | 1 | 0 | 4 | 6 | **11** |
+| **P1** | 2 | 2 | 5 | 0 | **9** |
+| **P2** | 1 | 0 | 3 | 1 | **5** |
+| **Total** | **4** | **2** | **12** | **7** | **25** |
+
+*(Resolved: `CMS-01`, `CMS-12`, `CMS-19`, `CMS-25` — `UC-01` needs Playwright E2E re-verify after `Header` refactor; `CMS-21` regressed `/register-owner` link on `LoginPage`.)*
 
 ## Verified Implemented Baseline
 
@@ -31,27 +33,20 @@
 ## P0 (Blocker / Security / Core Flow)
 
 ### 1. CMS-01: Missing `aud = "cms"` Auth Scope, `POST /auth/logout` Revocation, and Customer Token Cleanup
-- **Status**: `[PARTIAL]`
+- **Status**: `[RESOLVED on 001-uc01-account-management — re-verify E2E on HEAD]`
 - **Spec Ref**: `UC-01.1`, `UC-01.2`, `FR-1.2`, `NFR-03`, Tuần 5 §3.4 & §5.2, Constitution II
-- **Code Evidence**:
-  - `src/modules/auth/types/index.ts` (`LoginRequest`) and `authApi.signIn` (`src/modules/auth/api/auth.api.ts`) send `{ email, password }` to `/auth/sign-in` without specifying `aud: "cms"` scope.
-  - `AuthProvider.signOut` (`src/modules/auth/providers/AuthProvider.tsx:98-104`) only clears local tokens and query cache — it never calls `POST /auth/logout` to blacklist `jti`.
-  - `LoginPage.handleSubmit` (`src/modules/auth/pages/LoginPage/index.tsx:55-59`) redirects a non-CMS user (`!roleName`, e.g., Customer) to `/unauthorized` without calling `signOut()` / `clearAuthToken()`, leaving tokens persisted in `localStorage`.
-- **Required Action**: Send CMS audience scope on sign-in, invoke `POST /auth/logout` on sign-out, and purge tokens immediately when an unauthorized role attempts CMS login.
+- **Resolution**: `authApi.signIn` sends `audience: "cms"`, `AuthProvider.signOut` awaits `POST /auth/logout` with guaranteed cleanup, and non-CMS roles purge tokens immediately. Re-run Playwright mocked + live E2E after `Header` redesign.
 
-### 2. CMS-02: QR Check-in Scanner (Camera/Webcam & Manual Booking Code Fallback) Not Implemented
-- **Status**: `[MISSING]`
+### 2. CMS-02: QR Check-in Scanner (Camera/Webcam & Manual Booking Code Fallback)
+- **Status**: `[PARTIAL — UI built; webcam decoder stubbed & demo tag hardcoded]`
 - **Spec Ref**: `UC-05.2`, `FR-5.2`, Tuần 5 §2.1, §3.3, §5.2 (`POST /booking/check-in`), §6.2, Constitution III
-- **Code Evidence**: No QR scanner library exists in `package.json`, and no route, menu entry, modal, or API call to `POST /booking/check-in` exists in `src/modules/owner/bookings/`, `src/app/router/AppRouter.tsx`, or `src/shared/constants/menuConfig.tsx`.
-- **Required Action**: Implement Camera/Webcam QR Check-in scanner + manual booking code fallback calling `POST /booking/check-in` with validation feedback.
+- **Code Evidence**: `QrCheckInOutModal` (`src/modules/owner/bookings/components/QrCheckInOutModal/index.tsx:105-124, 200-208`) wires manual `POST /booking/check-in`, **but** the camera tab stops `getUserMedia` tracks immediately with no QR decoder and renders unconditional demo tag `SHB-20261221-01` even when `VITE_USE_MOCK=false`.
+- **Required Action**: Add real QR webcam decoder library, remove unconditional demo tag, surface BE errors, wire parent bookings list to real API, and add tests.
 
-### 3. CMS-03: Check-out Confirmation Workflow Not Implemented
-- **Status**: `[MISSING]`
+### 3. CMS-03: Check-out Confirmation Workflow
+- **Status**: `[PARTIAL — UI built; parent list still mock]`
 - **Spec Ref**: `UC-05.3`, `FR-5.2`, Tuần 5 §3.3, §5.2 (`POST /booking/complete`), Constitution III
-- **Code Evidence**:
-  - `src/modules/owner/bookings/config/bookingColumns.tsx` (`getBookingColumns`) only defines an `onView` eye icon button.
-  - `src/modules/owner/bookings/hooks/useOwnerBookings.ts` has no Check-out mutation, confirmation dialog, or call to `POST /booking/complete`.
-- **Required Action**: Add Check-out action button + confirmation modal for `CHECKED_IN` bookings calling `POST /booking/complete`.
+- **Code Evidence**: Check-out action added in `bookingColumns.tsx:171`, Detail Drawer, and `QrCheckInOutModal` calling `POST /booking/complete`. Remaining: align payload with BE (`bookingCode` vs `bookingId`), surface BE validation errors, connect parent `OwnerBookingsPage` to real API, add confirmation + tests.
 
 ### 4. CMS-04: Owner Bookings & Customers Backed by `cmsMockService` Instead of Real API; No Booking Detail View
 - **Status**: `[MISMATCH]`
@@ -94,13 +89,13 @@
   - `src/modules/admin/reports/api/reportsApi.ts:6` calls `cmsMockService.getReports("admin")`.
 - **Required Action**: Replace all 4 `cmsMockService` calls with real REST API endpoints (`GET /owner/dashboard`, `GET /owner/reports/revenue`, `GET /admin/dashboard`, `GET /admin/reports/overview`).
 
-### 9. CMS-09: Admin Users Management Uses `cmsMockService` and Lacks Role Filter & Lock/Unlock Action
-- **Status**: `[PARTIAL]`
+### 9. CMS-09: Admin Users Management Uses `cmsMockService` and Lacks Role Filter & Lock/Unlock API
+- **Status**: `[MISMATCH]`
 - **Spec Ref**: `UC-09.1`, `UC-09.2`, `FR-9.1`, Tuần 5 §5.2 (`GET /admin/users`, `PATCH /admin/users/:id/status`), Constitution III
 - **Code Evidence**:
-  - `useAdminUsers` (`src/modules/admin/users/hooks/useAdminUsers.ts:125`) calls `cmsMockService.listRecords({ section: "users", ... })` instead of `GET /admin/users`.
-  - `userToolbarConfig` omits a role filter (`Customer` / `Owner`); `getUserColumns` (`src/modules/admin/users/config/userColumns.tsx`) has no action column for lock/unlock (`PATCH /admin/users/:id/status`), lock reason modal, or self-lock guard.
-- **Required Action**: Integrate `GET /admin/users` and `PATCH /admin/users/:id/status`, add role filter, confirmation + reason modal, and prevent locking own Admin account.
+  - `useAdminUsers` (`src/modules/admin/users/hooks/useAdminUsers.ts:133, 160`) unconditionally calls `cmsMockService.listRecords` and `cmsMockService.updateRecordStatus` instead of `GET /admin/users` and `PATCH /admin/users/:id/status`.
+  - UI now includes Detail Drawer + Lock/Unlock confirm modal, but `userToolbar.config.ts` omits role filter (`Customer` / `Owner`), and lock reason modal + self-lock guard are missing.
+- **Required Action**: Integrate `GET /admin/users` and `PATCH /admin/users/:id/status`, add role filter, lock reason modal, and prevent locking own Admin account.
 
 ### 10. CMS-10: Admin Location Moderation Has Silent Mock Fallback, Status Mismatch (`isLocked`), and No Confirmation/Reason
 - **Status**: `[MISMATCH]`
@@ -110,21 +105,20 @@
   - `useAdminLocations.handleToggleStatus` (`src/modules/admin/locations/hooks/useAdminLocations.ts:147-156`) toggles `"active"`/`"hidden"` without confirmation or lock reason, and `mapLocationToRecord` (`useAdminLocationQueries.ts:53`) ignores `isLocked`/`isActive`.
 - **Required Action**: Remove silent error-swallowing fallback, map `isLocked`/`isActive` accurately, and add confirmation modal with mandatory lock reason.
 
-### 11. CMS-11: Admin Refund Processing Queue & Disbursement Confirmation Missing
-- **Status**: `[MISSING]`
+### 11. CMS-11: Admin Refund Processing Queue & Disbursement Confirmation
+- **Status**: `[PARTIAL — UI built; bound to mock DTO]`
 - **Spec Ref**: `UC-10.4`, `FR-10.3`, Tuần 5 §4.2 (`tb_refund_request`), §5.2 (`GET /admin/refunds`, `PATCH /admin/refunds/:id`), §6.2, Constitution III
-- **Code Evidence**: No `/admin/refunds` route in `AppRouter.tsx`, no entry in `menuConfig.tsx` / `role.ts`, and no refunds module under `src/modules/admin/` (only mock fixtures exist).
-- **Required Action**: Build `/admin/refunds` page showing bank reconciliation details (`bankName`, `accountNumber`, `accountHolder`, `refundPercentage`, `refundAmount`, `cancellationFee`) with confirmation modal for `COMPLETED` / `REJECTED` actions.
+- **Code Evidence**: `/admin/refunds` (`src/modules/admin/refunds/pages/AdminRefundsPage/index.tsx:28`) is built with Detail Modal and reject reason form, **but** imports `CmsMockRefund` from `@shared/services/mock/cmsMockAdapter`, mismatches ERD field names (`refundAmount`, `totalAmount`, `refundPercentage`, `cancellationFee`, `accountNumber`, `accountHolder`), omits `cancellationFee`, lacks `onError` (`line 142`), and lacks confirm dialog before `COMPLETED`.
+- **Required Action**: Decouple from `CmsMockRefund`, align DTO to `tb_refund_request`, display `cancellationFee`, add confirm dialog + `onError` + tests.
 
 ---
 
 ## P1 (Required UC / Screen / Flow)
 
-### 12. CMS-12: CMS User Profile, Change Password, and OTP Forgot/Reset Password Missing
-- **Status**: `[MISSING]`
+### 12. CMS-12: CMS User Profile, Change Password, and OTP Forgot/Reset Password
+- **Status**: `[RESOLVED on 001-uc01-account-management — contrast fixed; re-verify E2E on HEAD]`
 - **Spec Ref**: `UC-01.3`, `UC-01.4`, `UC-01.5`, `FR-1.3`, Tuần 5 §5.2
-- **Code Evidence**: `LoginPage` (`src/modules/auth/pages/LoginPage/index.tsx:245-254`) shows a static `message.info(...)` on `"Quên mật khẩu?"`; `SideBar` and `AppRouter` have no Profile edit (`PATCH /users/me`) or Change Password (`POST /users/me/change-password`) screen/modal.
-- **Required Action**: Add OTP forgot/reset password flow on CMS login and Profile / Change Password settings for Owner & Admin.
+- **Resolution**: Added `AccountSettingsModal` (mounted via `Header`) and `ForgotPasswordPage` (`/forgot-password`). Contrast bug in `docs/uc01-ui-review.md` fixed (`styles.scss:34-40`). Re-run Playwright E2E after `Header` refactor.
 
 ### 13. CMS-13: Owner Report Violating Review Not Implemented
 - **Status**: `[MISSING]`
@@ -150,11 +144,11 @@
 - **Code Evidence**: `AdminOwner` (`src/modules/admin/owners/types/owner.types.ts`) lacks `businessName`, `businessAddress`, `identityDocUrl`, `description`, `rejectReason`; `onViewProfile` (`useAdminOwnerManagement.ts:143-144`) is a `message.info` stub; `getOwnerColumns` (`ownerColumns.tsx:107-117`) mutates status immediately via inline `<Select>` without confirmation or mandatory rejection reason.
 - **Required Action**: Add application detail drawer (displaying `identityDocUrl` and business info), confirmation modal, mandatory rejection reason input, and lock transitions for non-`PENDING` records.
 
-### 17. CMS-17: Admin Location Types & Services Catalog CRUD Management Missing
-- **Status**: `[MISSING]`
+### 17. CMS-17: Admin Location Types & Services Catalog CRUD Management
+- **Status**: `[PARTIAL — UI built; missing error handling & BE verification]`
 - **Spec Ref**: `UC-10.2`, `FR-10.1`, Tuần 5 §4.2 (`tb_location_type`, `tb_service`), §5.2
-- **Code Evidence**: No Admin route, menu item, or page exists in `AppRouter.tsx`, `menuConfig.tsx`, or `src/modules/admin/` to manage `tb_location_type` or `tb_service`.
-- **Required Action**: Build Admin catalog management pages for space types (`code`, `name`, `typeUnit`, `canHaveMultiRoom`, `isActive`) and services (`name`, `icon`, `isActive`).
+- **Code Evidence**: `AdminCategoriesPage` (`/admin/categories`) built with Tabs and CRUD UI, **but** all 8 mutations (`lines 200-281`) lack `onError` handlers and are unverified against real BE endpoints/response wrappers.
+- **Required Action**: Add `onError` handlers, verify BE endpoints/bare-array vs `{ data }` responses, add deactivate confirmation + tests.
 
 ### 18. CMS-18: Admin Review Moderation Lacks Reported Reviews Queue & Report Resolution (`PENDING`/`RESOLVED`/`DISMISSED`)
 - **Status**: `[PARTIAL]`
@@ -163,35 +157,31 @@
 - **Required Action**: Add reported-reviews queue and resolution actions (`RESOLVED` + hide review / `DISMISSED`) with confirmation dialogs.
 
 ### 19. CMS-19: Axios 401 Refresh Failure Does Not Reset `AuthProvider` State or Redirect to `/login`
-- **Status**: `[PARTIAL]`
+- **Status**: `[RESOLVED on 001-uc01-account-management — re-verify E2E on HEAD]`
 - **Spec Ref**: `UC-01.1` (Alt 5a), `FR-1.2`, Constitution II
-- **Code Evidence**: `src/shared/services/axiosClient.ts:67-71, 113-116` removes tokens from `localStorage` on refresh failure without resetting `AuthProvider` React state or redirecting to `/login`.
-- **Required Action**: Dispatch session-expired/logout callback to clear `AuthProvider` state and redirect to `/login` when refresh fails.
+- **Resolution**: `axiosClient` single-flight refresh failure tears down tokens, clears `queryClient`, resets `AuthProvider` state, closes SSE, and redirects to `/login`.
 
-### 20. CMS-20: Playwright E2E Coverage Limited to Two Login Smoke Tests
+### 20. CMS-20: Playwright E2E Coverage
 - **Status**: `[PARTIAL]`
 - **Spec Ref**: Constitution V, Tuần 5 §7.2 (`EXP-05`)
-- **Code Evidence**: `e2e/smoke.spec.ts` (30 lines) only checks `/` -> `/login` redirect and empty form validation; zero E2E coverage exists for role isolation, Owner flows, or Admin flows.
-- **Required Action**: Add Playwright E2E specs covering CMS role isolation, QR check-in/out, location/pricing management, and admin approvals/moderation/refunds.
+- **Code Evidence**: Added `e2e/uc01-account.spec.ts`, `e2e/uc01-live-fullstack.spec.ts`, `e2e/theme.spec.ts`, and `e2e/routes-ui-audit.spec.ts`. Functional E2E for `UC-02`–`UC-10` is still missing on `HEAD` (`UC-02` E2E lives on unmerged `002-uc02-cms-notifications`).
+- **Required Action**: Re-run UC-01 E2E on `HEAD`, port UC-02 E2E, and add Playwright E2E specs for `UC-05`–`UC-10`.
 
 ---
 
 ## P2 (Secondary / Polish / Dead Code)
 
-### 21. CMS-21: Direct Partner / Owner Registration Flow Missing on Web CMS
-- **Status**: `[MISSING]`
+### 21. CMS-21: Direct Partner / Owner Registration Flow on Web CMS
+- **Status**: `[PARTIAL — REGRESSED link on LoginPage]`
 - **Spec Ref**: `UC-01.7`, `FR-1.4`, Tuần 4 §4.1 `UC-01.7`
-- **Code Evidence**: `AppRouter.tsx` and `LoginPage` provide no public partner/owner registration route with Email OTP verification.
-- **Required Action**: Add partner registration flow (or explicit cross-link to portal registration) if direct CMS sign-up is retained.
+- **Code Evidence**: `OwnerRegisterPage` (`/register-owner`) is built and contrast-fixed, **but** `LoginPage/index.tsx:269-273` removed `<Link to="/register-owner">Đăng ký trở thành Chủ cơ sở</Link>` during the UI redesign (empty `<div className="login-page__register-row" />`).
+- **Required Action**: Restore the link on `LoginPage` and re-run `uc01-account.spec.ts` & `uc01-live-fullstack.spec.ts`.
 
 ### 22. CMS-22: Notification SSE Reactivity on Token Refresh, Error Resync, and Navigation String Bug
-- **Status**: `[PARTIAL]`
+- **Status**: `[PARTIAL — fixed only on unmerged 002-uc02-cms-notifications]`
 - **Spec Ref**: `UC-02.3` (Alt 3a), `FR-2.2`
-- **Code Evidence**:
-  - `AppProviders.tsx:30` passes `getAccessToken()` on render without re-subscribing after token rotation.
-  - `useNotificationStream` (`src/modules/notifications/hooks/useNotificationStream.ts`) has no `onerror` resync against `GET /notifications/me`.
-  - `SideBar.handleNotificationClick` (`src/shared/components/SideBar/index.tsx:83`) checks `text.toLowerCase().includes("chu phong")` (unaccented), failing on accented Vietnamese strings.
-- **Required Action**: Re-subscribe SSE on token update, add `onerror` fallback refetch, and fix notification click routing matchers.
+- **Code Evidence**: Reactive `accessToken` is fixed in `AppProviders.tsx:40-48`, **but** `onerror` resync and unaccented `"chu phong"` match (`Header/index.tsx:78`) remain on `HEAD` (resolved only on unmerged `002` `314c487`).
+- **Required Action**: Port UC-02 SSE resync, `onError`, routing fix, and tests onto redesigned `Header`.
 
 ### 23. CMS-23: Admin Bookings Page Uses `cmsMockService` and Lacks Booking Detail Modal/Drawer
 - **Status**: `[MISMATCH]`
@@ -206,7 +196,6 @@
 - **Required Action**: Support searchable/paginated location selection and server-side review filtering.
 
 ### 25. CMS-25: Unused Legacy `Header` Component with Unaccented Vietnamese Copy
-- **Status**: `[MISMATCH]`
+- **Status**: `[RESOLVED on feat/ui-design-system-mock-mode]`
 - **Spec Ref**: Constitution V
-- **Code Evidence**: `src/shared/components/Header/index.tsx` is exported in `src/shared/components/index.ts` but never rendered in `CmsLayout`, and contains unaccented strings (`"Dang xuat khoi CMS?"`).
-- **Required Action**: Remove unused `Header` component and its barrel export.
+- **Resolution**: `Header` was redesigned with accented Vietnamese copy and mounted directly in `CmsLayout` (`e5bd1f2`).
