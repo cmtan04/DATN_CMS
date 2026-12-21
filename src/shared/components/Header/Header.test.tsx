@@ -13,7 +13,7 @@ const renderHeader = (onOpenAccountSettings = vi.fn()) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  vi.spyOn(axiosClient, "get").mockResolvedValue({ data: [] });
+  vi.spyOn(axiosClient, "get").mockResolvedValue({ data: { items: [], unreadCount: 0 } });
 
   const authValue: AuthContextValue = {
     user: {

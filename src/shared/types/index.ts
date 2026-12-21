@@ -11,6 +11,7 @@ export type {
   DashboardTrendPoint,
   ListRecordsParams,
   NotificationItem,
+  NotificationList,
   PaginatedMeta,
   PaginatedResponse,
   RecordStatus,

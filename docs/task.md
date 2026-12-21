@@ -1,10 +1,9 @@
 # Session Handoff Task Checklist — `cms-datn`
 
 - **Updated**: `2026-12-21`
-- **Branch**: `feat/ui-design-system-mock-mode` (`HEAD = e5bd1f2`)
-- **Mock Mode**: Disabled (`VITE_USE_MOCK=false` in `.env`; verified `npm run lint` `0`, `npm run build` `0`, `npm test` `11/11` files / `35/35` tests).
-- **Branch Divergence Note**: Unmerged worktree branch `002-uc02-cms-notifications` (`314c487`) contains completed UC-02 logic, unit tests, and E2E specs targeting the old `SideBar`. Cherry-pick/port UC-02 logic & tests onto the redesigned `Header` (`e5bd1f2`) — do **NOT** overwrite `Header`.
-- **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/cms-datn/docs/usecase-audit.md) (`7 PASS / 16 PARTIAL / 7 MISMATCH / 2 MISSING / 14 N/A`; 32 CMS-applicable)
+- **Branch**: `002-uc02-cms-notifications-header` (off `feat/ui-design-system-mock-mode` @ `e5bd1f2`)
+- **Mock Mode**: Disabled (`VITE_USE_MOCK=false` in `.env`; verified `npm run lint` `0`, `npm run build` `0`, `npm test` `14/14` files / `42/42` tests, mocked E2E `7/7`, live full-stack E2E `2/2`, Independent Spec Reviewer `APPROVED`).
+- **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/cms-datn/docs/usecase-audit.md) (`10 PASS / 13 PARTIAL / 7 MISMATCH / 2 MISSING / 14 N/A`; 32 CMS-applicable)
 - **Gap Doc**: [gap-analysis.md](file:///d:/DATN/CODE/cms-datn/docs/gap-analysis.md)
 - **Constitution**: [constitution.md](file:///d:/DATN/CODE/cms-datn/.specify/memory/constitution.md) (`v1.0.0`)
 
@@ -18,12 +17,12 @@
 
 - [x] Bootstrap Spec Kit, `constitution.md` (`v1.0.0`), `docs/gap-analysis.md`, `docs/usecase-audit.md`
 - [x] Finalize CMS UI redesign (`feat/ui-design-system-mock-mode` @ `e5bd1f2`: light/dark theme, redesigned `Header`, drawers, `QrCheckInOutModal`, `AdminCategoriesPage`, `AdminRefundsPage`, contrast fix in `docs/uc01-ui-review.md`)
-- [ ] **Pre-UC-02 Regression Fix (`UC-01.7` + UC-01 E2E re-verify)**
-  - Restore `<Link to="/register-owner">Đăng ký trở thành Chủ cơ sở</Link>` in `src/modules/auth/pages/LoginPage/index.tsx:269-273`.
-  - Re-run Playwright mocked (`e2e/uc01-account.spec.ts`) & live (`e2e/uc01-live-fullstack.spec.ts`) suites on `HEAD` with `VITE_USE_MOCK=false`.
-- [ ] **NEXT -> UC-02 (`UC-02.1`–`UC-02.3`; `2.4` N/A)**
-  - Port `002-uc02-cms-notifications` (`314c487`) onto redesigned `Header`: add `useMarkNotificationRead` `onError`, SSE `onerror` resync, fix `"chu phong"` bug at `Header/index.tsx:78`, port unit + mocked/live E2E.
-- [ ] **UC-05 (`UC-05.2`, `UC-05.3`; `5.1` N/A)** *(blocked on BE UC-05)*
+- [x] **Pre-UC-02 Regression Fix (`UC-01.7` + UC-01 E2E re-verify)** -> `[PASS]` (`2026-12-21`)
+  - Restored `<Link to="/register-owner">Đăng ký trở thành Chủ cơ sở</Link>` in `src/modules/auth/pages/LoginPage/index.tsx:269-274`.
+  - Verified Playwright mocked (`e2e/uc01-account.spec.ts`: `4/4` passed) & live (`e2e/uc01-live-fullstack.spec.ts`: `1/1` passed) suites on `HEAD` with `VITE_USE_MOCK=false`.
+- [x] **UC-02 (`UC-02.1`–`UC-02.3`; `2.4` N/A)** -> `[PASS]` (`2026-12-21`)
+  - Ported `002-uc02-cms-notifications` (`314c487`) selectively onto redesigned `Header`: `NotificationBell`, `useNotifications`, `useMarkNotificationRead` (`onError`, cache-scope guard, 403/404 invalidation), `useNotificationStream` (`audience=cms`, `onopen` + terminal `onerror` reconcile, mock-mode branch kept), unit + mocked (`3/3`) + live E2E (`1/1`), Independent Spec Reviewer `APPROVED`.
+- [ ] **NEXT -> UC-05 (`UC-05.2`, `UC-05.3`; `5.1` N/A)** *(blocked on BE UC-05)*
   - Add real QR webcam decoder (no stub stream), remove unconditional `SHB-20261221-01` demo tag, align check-in/out payloads & error messages, wire real bookings list, add tests.
 - [ ] **UC-06 (`UC-06.2`–`UC-06.4`; `6.1` N/A)** *(blocked on BE UC-06)*
   - Remove `limit: 50` cap, move rating/reply filters server-side, display star breakdown & `repliedAt`, implement `UC-06.3` report modal (`POST /location-reviews/:id/report`), add tests.

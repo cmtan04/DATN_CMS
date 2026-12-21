@@ -1,0 +1,133 @@
+import { BellOutlined } from "@ant-design/icons";
+import { Alert, App, Badge, Button, Empty, Popover, Space, Tooltip, Typography } from "antd";
+import { useNavigate } from "react-router-dom";
+import type { NotificationItem } from "@shared/types";
+import { useMarkNotificationRead, useNotifications } from "../hooks/useNotifications";
+import "./styles.scss";
+
+const OWNER_APPLICATION_SUBMITTED = "OWNER_APPLICATION_SUBMITTED";
+const typeLabels = new Map([
+  ["BOOKING_CREATED", "Đặt phòng"],
+  ["PAYMENT_SUCCEEDED", "Thanh toán"],
+  ["HOLD_EXPIRED", "Hết hạn giữ chỗ"],
+  ["BOOKING_CANCELLED", "Hủy đặt phòng"],
+  ["REFUND_REQUESTED", "Yêu cầu hoàn tiền"],
+  ["REVIEW_REPLIED", "Phản hồi đánh giá"],
+  [OWNER_APPLICATION_SUBMITTED, "Hồ sơ Chủ cơ sở"],
+  ["OWNER_APPLICATION_DECIDED", "Kết quả hồ sơ"],
+]);
+
+interface NotificationBellProps {
+  userId?: number;
+  isAdmin: boolean;
+  className?: string;
+  sidebar?: "collapsed" | "expanded";
+}
+
+export function NotificationBell({ userId, isAdmin, className, sidebar }: NotificationBellProps) {
+  const notifications = useNotifications(userId);
+  const markRead = useMarkNotificationRead(userId);
+  const navigate = useNavigate();
+  const { message } = App.useApp();
+  const { items = [], unreadCount = 0 } = notifications.data ?? {};
+
+  const canOpenApplication = (item: NotificationItem) =>
+    isAdmin && item.type === OWNER_APPLICATION_SUBMITTED;
+
+  const select = (item: NotificationItem) => {
+    if (item.isRead) {
+      if (canOpenApplication(item)) navigate("/admin/owners");
+      return;
+    }
+
+    markRead.mutate(item.id, {
+      onSuccess: (confirmed) => {
+        if (confirmed && canOpenApplication(item)) navigate("/admin/owners");
+      },
+      onError: () => {
+        void message.error("Không thể đánh dấu thông báo đã đọc. Vui lòng thử lại.");
+      },
+    });
+  };
+
+  const content = (
+    <div className={sidebar ? "cms-sidebar__notifications cms-notification-panel" : "cms-notification-panel"}>
+      {sidebar && (
+        <div className="cms-sidebar__notifications-header">
+          <Typography.Text strong>Thông báo</Typography.Text>
+          <Badge count={unreadCount} overflowCount={unreadCount} size="small" />
+        </div>
+      )}
+      <div className="cms-notification-panel__body">
+        {notifications.isLoading && <p role="status">Đang tải thông báo…</p>}
+        {notifications.isError && (
+          <Alert
+            type="error"
+            title="Không thể tải thông báo."
+            action={<Button size="small" onClick={() => void notifications.refetch()}>Thử lại</Button>}
+          />
+        )}
+        {items.length > 0 && (
+          <ul className="cms-notification-list" aria-label="Danh sách thông báo">
+            {items.map((item) => {
+              const details = (
+                <Space orientation="vertical" size={2}>
+                  <Typography.Text strong={!item.isRead}>{item.title}</Typography.Text>
+                  <Typography.Text>{item.message}</Typography.Text>
+                  <Typography.Text type="secondary">
+                    {typeLabels.get(item.type) ?? "Chung"} · {new Date(item.createdAt).toLocaleString("vi-VN")}
+                  </Typography.Text>
+                </Space>
+              );
+
+              return (
+                <li key={item.id} className={item.isRead ? undefined : "cms-notification-list__unread"}>
+                  {item.isRead && !canOpenApplication(item) ? (
+                    <div className="cms-notification-list__item">{details}</div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="cms-notification-list__item"
+                      disabled={markRead.isPending}
+                      onClick={() => select(item)}
+                    >
+                      {details}
+                      {!item.isRead && <span className="cms-notification-list__sr-only">Chưa đọc</span>}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {!notifications.isLoading && !notifications.isError && items.length === 0 && (
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có thông báo." />
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <Popover
+      content={content}
+      title={sidebar ? undefined : "Thông báo"}
+      trigger="click"
+      placement={sidebar ? "rightBottom" : "bottomRight"}
+      classNames={sidebar ? { root: "cms-sidebar__popover" } : undefined}
+    >
+      <Tooltip title="Thông báo" placement={sidebar === "collapsed" ? "right" : "top"}>
+        <Button
+          className={className}
+          shape="circle"
+          icon={
+            <Badge count={unreadCount} overflowCount={unreadCount} size="small">
+              <BellOutlined />
+            </Badge>
+          }
+          aria-label="Thông báo"
+          aria-description={`${unreadCount} thông báo chưa đọc`}
+        />
+      </Tooltip>
+    </Popover>
+  );
+}
