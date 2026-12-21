@@ -10,12 +10,25 @@ export interface AdminOwnerProfile {
   avatarUrl?: string;
 }
 
+export interface AdminOwnerApplication {
+  id: number;
+  businessName: string;
+  businessAddress: string;
+  identityDocUrl?: string | null;
+  description?: string | null;
+  status: number;
+  rejectReason?: string | null;
+  reviewedBy?: number | null;
+  reviewedAt?: string | null;
+}
+
 export interface AdminOwner {
   id: number;
   email: string;
   userRole: number;
   ownerRequestStatus: number;
   profile: AdminOwnerProfile | null;
+  application?: AdminOwnerApplication | null;
   updatedAt: string;
 }
 

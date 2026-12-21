@@ -105,16 +105,17 @@ export function AdminUsersPage() {
         width={440}
         extra={
           selectedUser ? (
-            <Button
-              size="small"
-              danger={!isSelectedLocked}
-              type={isSelectedLocked ? "primary" : "default"}
-              icon={isSelectedLocked ? <UnlockOutlined /> : <LockOutlined />}
-              loading={isUpdatingUser}
-              onClick={() => handleToggleLock(selectedUser)}
-            >
-              {isSelectedLocked ? "Mở khóa tài khoản" : "Khóa tài khoản"}
-            </Button>
+              <Button
+                size="small"
+                danger={!isSelectedLocked}
+                type={isSelectedLocked ? "primary" : "default"}
+                disabled={Boolean(selectedUser.statusReadonly)}
+                icon={isSelectedLocked ? <UnlockOutlined /> : <LockOutlined />}
+                loading={isUpdatingUser}
+                onClick={() => handleToggleLock(selectedUser)}
+              >
+                {isSelectedLocked ? "Mở khóa tài khoản" : "Khóa tài khoản"}
+              </Button>
           ) : null
         }
       >

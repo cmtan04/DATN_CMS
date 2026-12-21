@@ -21,12 +21,15 @@ export const ownerApi = {
     return response.data;
   },
 
-  updateOwnerStatus: async (userId: string, status: UpdateAdminOwnerStatus) => {
+  updateOwnerStatus: async (
+    userId: string,
+    status: UpdateAdminOwnerStatus,
+    rejectReason?: string,
+  ) => {
+    const trimmedReason = rejectReason?.trim();
     const response = await axiosClient.patch<AdminOwner>(
       OWNER_ENDPOINTS.UPDATE_OWNER_STATUS(userId),
-      {
-        status,
-      },
+      trimmedReason ? { status, rejectReason: trimmedReason } : { status },
     );
 
     return response.data;

@@ -1,7 +1,7 @@
-import { useCallback, useMemo } from "react";
+import { createElement, useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { TablePaginationConfig } from "antd/es/table";
-import { App } from "antd";
+import { App, Input } from "antd";
 import type { LocationRecord, RecordStatus, SortOrder } from "@shared/types";
 import type { AdminOwnerListQuery, AdminOwnerSortBy } from "../types";
 import { ownerToolbarConfig, getOwnerColumns } from "../config";
@@ -131,33 +131,40 @@ export const useAdminOwnerManagement = (
     (
       record: LocationRecord,
       nextStatus: RecordStatus,
-      onConfirmed?: () => void,
+      onConfirmed?: (rejectReason?: string) => void,
     ) => {
+      if (record.status !== "pending") {
+        message.warning("Chỉ có thể duyệt hoặc từ chối hồ sơ đang chờ duyệt.");
+        return;
+      }
+
       try {
         const updateStatusVal = mapRecordStatusToUpdateOwnerStatus(nextStatus);
-
-        const isRevoking =
-          record.status === "active" && nextStatus === "rejected";
         const isRejecting = nextStatus === "rejected";
-        const title = isRevoking
-          ? "Thu hồi quyền chủ phòng"
-          : isRejecting
-            ? "Từ chối hồ sơ chủ phòng"
-            : record.status === "pending"
-              ? "Duyệt hồ sơ chủ phòng"
-              : "Duyệt lại hồ sơ chủ phòng";
-        const content = isRevoking
-          ? `Bạn có chắc chắn muốn thu hồi quyền chủ phòng của "${record.title}"? Tài khoản này sẽ chuyển sang trạng thái đã từ chối và không còn quyền quản lý cơ sở lưu trú.`
-          : isRejecting
-            ? `Bạn có chắc chắn muốn từ chối hồ sơ đăng ký chủ phòng của "${record.title}"?`
-            : `Xác nhận cấp quyền chủ phòng cho "${record.title}"?`;
-        const okText = isRevoking
-          ? "Thu hồi"
-          : isRejecting
-            ? "Từ chối"
-            : record.status === "pending"
-              ? "Duyệt"
-              : "Duyệt lại";
+        let rejectReason = "";
+
+        const title = isRejecting
+          ? "Từ chối hồ sơ chủ phòng"
+          : "Duyệt hồ sơ chủ phòng";
+        const content = isRejecting
+          ? createElement(
+              "div",
+              null,
+              createElement(
+                "p",
+                null,
+                `Vui lòng nhập lý do từ chối hồ sơ đăng ký chủ phòng của "${record.title}":`,
+              ),
+              createElement(Input.TextArea, {
+                rows: 3,
+                placeholder: "Nhập lý do từ chối (bắt buộc)",
+                onChange: (e) => {
+                  rejectReason = e.target.value;
+                },
+              }),
+            )
+          : `Xác nhận cấp quyền chủ phòng cho "${record.title}"?`;
+        const okText = isRejecting ? "Từ chối" : "Duyệt";
 
         modal.confirm({
           title,
@@ -166,9 +173,17 @@ export const useAdminOwnerManagement = (
           cancelText: "Hủy",
           centered: true,
           okButtonProps: isRejecting ? { danger: true } : undefined,
-          onOk: () => {
-            updateStatus.mutate({ userId: record.id, status: updateStatusVal });
-            onConfirmed?.();
+          onOk: async () => {
+            if (isRejecting && !rejectReason.trim()) {
+              message.warning("Vui lòng nhập lý do từ chối hồ sơ.");
+              return Promise.reject(new Error("Missing rejectReason"));
+            }
+            await updateStatus.mutateAsync({
+              userId: record.id,
+              status: updateStatusVal,
+              rejectReason: isRejecting ? rejectReason.trim() : undefined,
+            });
+            onConfirmed?.(isRejecting ? rejectReason.trim() : undefined);
           },
         });
       } catch (err: unknown) {

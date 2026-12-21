@@ -1,7 +1,7 @@
-import { useCallback, useMemo } from "react";
+import { createElement, useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { TablePaginationConfig } from "antd/es/table";
-import { App } from "antd";
+import { App, Input } from "antd";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   LocationRecord,
@@ -10,8 +10,39 @@ import type {
   RecordStatus,
   SortOrder,
 } from "@shared/types";
-import { cmsMockService } from "@shared/services";
+import { axiosClient, cmsMockService } from "@shared/services";
+import { isMockModeEnabled } from "@shared/services/mock/mockConfig";
+import { useAuth } from "@modules/auth";
 import { userToolbarConfig, getUserColumns } from "../config";
+
+interface AdminUserApiItem {
+  id: number;
+  email: string;
+  userRole: number;
+  status: number;
+  createdAt: string;
+  profile?: {
+    fullName?: string | null;
+    phoneNumber?: string | null;
+    avatarUrl?: string | null;
+  } | null;
+}
+
+const ROLE_LABEL: Record<number, string> = {
+  0: "Khách hàng",
+  1: "Chủ phòng",
+  2: "Quản trị viên",
+};
+
+const extractApiError = (error: unknown, fallback: string): string => {
+  const msg = (
+    error as { response?: { data?: { message?: string | string[] } } }
+  )?.response?.data?.message;
+  if (Array.isArray(msg) && msg.length > 0) return msg.join(", ");
+  if (typeof msg === "string" && msg.trim()) return msg;
+  if (error instanceof Error && error.message) return error.message;
+  return fallback;
+};
 
 interface UseAdminUsersOptions {
   onView?: (record: LocationRecord) => void;
@@ -21,6 +52,7 @@ interface UseAdminUsersOptions {
 export const useAdminUsers = (options: UseAdminUsersOptions = {}) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { message, modal } = App.useApp();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const toolbarConfig = userToolbarConfig;
 
@@ -128,21 +160,56 @@ export const useAdminUsers = (options: UseAdminUsersOptions = {}) => {
   );
 
   const usersQuery = useQuery<PaginatedResponse<LocationRecord>>({
-    queryKey: ["admin-users", queryParams],
+    queryKey: ["admin-users", queryParams, user?.id],
     queryFn: async () => {
-      const records = await cmsMockService.listRecords(queryParams);
-      const total = records.length;
-      const start = (page - 1) * limit;
-      const paged = records.slice(start, start + limit);
+      if (isMockModeEnabled()) {
+        const records = await cmsMockService.listRecords(queryParams);
+        const total = records.length;
+        const start = (page - 1) * limit;
+        const paged = records.slice(start, start + limit);
 
-      return {
-        data: paged,
-        meta: {
+        return {
+          data: paged,
+          meta: {
+            page,
+            limit,
+            total,
+            totalPages: Math.ceil(total / limit) || 1,
+          },
+        };
+      }
+
+      const statusParam =
+        status === "locked" ? 2 : status === "active" ? 0 : undefined;
+      const response = await axiosClient.get<
+        PaginatedResponse<AdminUserApiItem>
+      >("/admin/users", {
+        params: {
           page,
           limit,
-          total,
-          totalPages: Math.ceil(total / limit) || 1,
+          search: keyword || undefined,
+          status: statusParam,
         },
+      });
+
+      const mapped: LocationRecord[] = response.data.data.map((item) => {
+        const fullName = item.profile?.fullName?.trim();
+        const phone = item.profile?.phoneNumber?.trim();
+        return {
+          id: String(item.id),
+          title: fullName || item.email,
+          subtitle: ROLE_LABEL[item.userRole] || "Người dùng",
+          owner: phone ? `${item.email} / ${phone}` : item.email,
+          thumbnailUrl: item.profile?.avatarUrl ?? undefined,
+          status: item.status === 2 ? "locked" : "active",
+          date: item.createdAt,
+          statusReadonly: user?.id ? String(item.id) === String(user.id) : false,
+        };
+      });
+
+      return {
+        data: mapped,
+        meta: response.data.meta,
       };
     },
     placeholderData: (prev) => prev,
@@ -151,13 +218,28 @@ export const useAdminUsers = (options: UseAdminUsersOptions = {}) => {
   const { onView, onStatusUpdated } = options;
 
   const updateUserStatus = useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       recordId,
       nextStatus,
+      reason,
     }: {
       recordId: string;
       nextStatus: RecordStatus;
-    }) => cmsMockService.updateRecordStatus("users", recordId, nextStatus),
+      reason?: string;
+    }) => {
+      if (isMockModeEnabled()) {
+        return cmsMockService.updateRecordStatus("users", recordId, nextStatus);
+      }
+      const trimmedReason = reason?.trim();
+      const response = await axiosClient.patch(
+        `/admin/users/${recordId}/status`,
+        {
+          status: nextStatus === "locked" ? 2 : 0,
+          ...(trimmedReason ? { reason: trimmedReason } : {}),
+        },
+      );
+      return response.data;
+    },
     onSuccess: async (_, variables) => {
       message.success(
         variables.nextStatus === "locked"
@@ -167,15 +249,23 @@ export const useAdminUsers = (options: UseAdminUsersOptions = {}) => {
       onStatusUpdated?.(variables.recordId, variables.nextStatus);
       await queryClient.invalidateQueries({ queryKey: ["admin-users"] });
     },
-    onError: (error: Error) => {
-      message.error(error.message || "Không thể cập nhật trạng thái tài khoản.");
+    onError: (error: unknown) => {
+      message.error(
+        extractApiError(error, "Không thể cập nhật trạng thái tài khoản."),
+      );
     },
   });
 
   const handleToggleLock = useCallback(
     (record: LocationRecord) => {
+      if (record.statusReadonly || (user?.id && record.id === String(user.id))) {
+        message.warning("Không thể tự khóa tài khoản của chính mình.");
+        return;
+      }
+
       const isLocked = record.status === "locked";
       const nextStatus: RecordStatus = isLocked ? "active" : "locked";
+      let reason = "";
 
       modal.confirm({
         title: isLocked
@@ -183,17 +273,36 @@ export const useAdminUsers = (options: UseAdminUsersOptions = {}) => {
           : "Khóa tài khoản người dùng",
         content: isLocked
           ? `Xác nhận mở khóa tài khoản của "${record.title}"?`
-          : `Bạn có chắc chắn muốn khóa tài khoản của "${record.title}"? Người dùng này sẽ không thể đăng nhập hoặc đặt phòng trên hệ thống.`,
+          : createElement(
+              "div",
+              null,
+              createElement(
+                "p",
+                null,
+                `Bạn có chắc chắn muốn khóa tài khoản của "${record.title}"? Người dùng này sẽ không thể đăng nhập hoặc đặt phòng trên hệ thống.`,
+              ),
+              createElement(Input.TextArea, {
+                rows: 2,
+                placeholder: "Lý do khóa tài khoản (không bắt buộc)",
+                onChange: (e) => {
+                  reason = e.target.value;
+                },
+              }),
+            ),
         okText: isLocked ? "Mở khóa" : "Khóa tài khoản",
         cancelText: "Hủy",
         centered: true,
         okButtonProps: isLocked ? undefined : { danger: true },
         onOk: () => {
-          updateUserStatus.mutate({ recordId: record.id, nextStatus });
+          return updateUserStatus.mutateAsync({
+            recordId: record.id,
+            nextStatus,
+            reason: isLocked ? undefined : reason,
+          });
         },
       });
     },
-    [modal, updateUserStatus],
+    [message, modal, updateUserStatus, user],
   );
 
   const columns = useMemo(() => {

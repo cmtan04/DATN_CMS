@@ -20,7 +20,10 @@ import {
 import dayjs from "dayjs";
 import { PageHeader, DataTable, DataToolbar } from "@shared/components";
 import type { LocationRecord, RecordStatus } from "@shared/types";
-import { useAdminOwnerManagement } from "../../hooks";
+import {
+  useAdminOwnerManagement,
+  type OwnerLocationRecord,
+} from "../../hooks";
 import "./styles.scss";
 
 const getInitials = (name: string): string => {
@@ -31,12 +34,11 @@ const getInitials = (name: string): string => {
 };
 
 export function AdminOwnersPage() {
-  const [selectedOwner, setSelectedOwner] = useState<LocationRecord | null>(
-    null,
-  );
+  const [selectedOwner, setSelectedOwner] =
+    useState<OwnerLocationRecord | null>(null);
 
   const handleViewProfile = useCallback((record: LocationRecord) => {
-    setSelectedOwner(record);
+    setSelectedOwner(record as OwnerLocationRecord);
   }, []);
 
   const {
@@ -56,11 +58,20 @@ export function AdminOwnersPage() {
   } = useAdminOwnerManagement({ onViewProfile: handleViewProfile });
 
   const handleDrawerStatusAction = (
-    owner: LocationRecord,
+    owner: OwnerLocationRecord,
     nextStatus: RecordStatus,
   ) => {
-    handleStatusChange(owner, nextStatus, () => {
-      setSelectedOwner({ ...owner, status: nextStatus });
+    handleStatusChange(owner, nextStatus, (rejectReason) => {
+      setSelectedOwner({
+        ...owner,
+        status: nextStatus,
+        application: owner.application
+          ? {
+              ...owner.application,
+              rejectReason: rejectReason ?? owner.application.rejectReason,
+            }
+          : owner.application,
+      });
     });
   };
 
@@ -106,34 +117,30 @@ export function AdminOwnersPage() {
         title="Hồ sơ chủ phòng"
         width={440}
         extra={
-          selectedOwner ? (
+          selectedOwner && selectedOwner.status === "pending" ? (
             <Space size={6}>
-              {selectedOwner.status !== "active" ? (
-                <Button
-                  type="primary"
-                  size="small"
-                  icon={<CheckOutlined />}
-                  loading={isUpdatingOwner}
-                  onClick={() =>
-                    handleDrawerStatusAction(selectedOwner, "active")
-                  }
-                >
-                  {selectedOwner.status === "pending" ? "Duyệt" : "Duyệt lại"}
-                </Button>
-              ) : null}
-              {selectedOwner.status !== "rejected" ? (
-                <Button
-                  danger
-                  size="small"
-                  icon={<CloseOutlined />}
-                  loading={isUpdatingOwner}
-                  onClick={() =>
-                    handleDrawerStatusAction(selectedOwner, "rejected")
-                  }
-                >
-                  Từ chối
-                </Button>
-              ) : null}
+              <Button
+                type="primary"
+                size="small"
+                icon={<CheckOutlined />}
+                loading={isUpdatingOwner}
+                onClick={() =>
+                  handleDrawerStatusAction(selectedOwner, "active")
+                }
+              >
+                Duyệt
+              </Button>
+              <Button
+                danger
+                size="small"
+                icon={<CloseOutlined />}
+                loading={isUpdatingOwner}
+                onClick={() =>
+                  handleDrawerStatusAction(selectedOwner, "rejected")
+                }
+              >
+                Từ chối
+              </Button>
             </Space>
           ) : null
         }
@@ -185,6 +192,39 @@ export function AdminOwnersPage() {
                   </Tag>
                 )}
               </Descriptions.Item>
+              {selectedOwner.application ? (
+                <>
+                  <Descriptions.Item label="Tên cơ sở / doanh nghiệp">
+                    {selectedOwner.application.businessName}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Địa chỉ kinh doanh">
+                    {selectedOwner.application.businessAddress}
+                  </Descriptions.Item>
+                  {selectedOwner.application.description ? (
+                    <Descriptions.Item label="Mô tả">
+                      {selectedOwner.application.description}
+                    </Descriptions.Item>
+                  ) : null}
+                  {selectedOwner.application.identityDocUrl ? (
+                    <Descriptions.Item label="Giấy tờ xác minh">
+                      <a
+                        href={selectedOwner.application.identityDocUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Xem giấy tờ
+                      </a>
+                    </Descriptions.Item>
+                  ) : null}
+                  {selectedOwner.application.rejectReason ? (
+                    <Descriptions.Item label="Lý do từ chối">
+                      <Typography.Text type="danger">
+                        {selectedOwner.application.rejectReason}
+                      </Typography.Text>
+                    </Descriptions.Item>
+                  ) : null}
+                </>
+              ) : null}
             </Descriptions>
           </Space>
         ) : null}

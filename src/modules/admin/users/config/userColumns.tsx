@@ -107,11 +107,20 @@ export const getUserColumns = (
               aria-label="Xem thông tin"
             />
           </Tooltip>
-          <Tooltip title={isLocked ? "Mở khóa tài khoản" : "Khóa tài khoản"}>
+          <Tooltip
+            title={
+              record.statusReadonly
+                ? "Không thể tự khóa tài khoản của chính mình"
+                : isLocked
+                  ? "Mở khóa tài khoản"
+                  : "Khóa tài khoản"
+            }
+          >
             <Button
               type="text"
               size="small"
               danger={!isLocked}
+              disabled={Boolean(record.statusReadonly)}
               icon={
                 isLocked ? (
                   <UnlockOutlined style={{ color: "var(--cms-success)" }} />
