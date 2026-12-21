@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   Alert,
   Avatar,
@@ -21,6 +21,7 @@ import type { ColumnsType } from "antd/es/table";
 import {
   EyeInvisibleOutlined,
   EyeOutlined,
+  FlagOutlined,
   MessageOutlined,
   StarFilled,
 } from "@ant-design/icons";
@@ -29,6 +30,7 @@ import type { LocationListItem } from "@shared/types";
 import {
   useLocationReviewsQuery,
   useReplyReviewMutation,
+  useReportReviewMutation,
   useUpdateReviewVisibilityMutation,
 } from "../../hooks/useLocationReviews";
 import type { LocationReviewItem } from "../../types/review.types";
@@ -65,33 +67,53 @@ export function LocationReviewsPanel({
   const [replyTarget, setReplyTarget] = useState<LocationReviewItem | null>(
     null,
   );
+  const [reportTarget, setReportTarget] = useState<LocationReviewItem | null>(
+    null,
+  );
   const [replyForm] = Form.useForm<{ ownerReply: string }>();
+  const [reportForm] = Form.useForm<{ reason: string }>();
 
   const activeLocationId = selectedLocationId ?? locations[0]?.id;
-  const query = { page, limit };
+  const query = {
+    page,
+    limit,
+    ...(ratingFilter !== "ALL" ? { rating: ratingFilter } : {}),
+    ...(replyFilter === "REPLIED"
+      ? { hasReply: true }
+      : replyFilter === "UNREPLIED"
+        ? { hasReply: false }
+        : {}),
+  };
 
   const reviewsQuery = useLocationReviewsQuery(activeLocationId, query);
   const replyMutation = useReplyReviewMutation(activeLocationId, query);
+  const reportMutation = useReportReviewMutation();
   const visibilityMutation = useUpdateReviewVisibilityMutation(
     activeLocationId,
     query,
   );
 
-  const filteredItems = useMemo(() => {
-    const items = reviewsQuery.data?.items ?? [];
-    return items.filter((item) => {
-      if (ratingFilter !== "ALL" && item.rating !== ratingFilter) {
-        return false;
-      }
-      if (replyFilter === "UNREPLIED" && Boolean(item.ownerReply?.trim())) {
-        return false;
-      }
-      if (replyFilter === "REPLIED" && !item.ownerReply?.trim()) {
-        return false;
-      }
-      return true;
+  const items = reviewsQuery.data?.items ?? [];
+  const breakdown = reviewsQuery.data?.ratingBreakdown;
+
+  const openReportModal = (review: LocationReviewItem) => {
+    setReportTarget(review);
+    reportForm.resetFields();
+  };
+
+  const closeReportModal = () => {
+    setReportTarget(null);
+    reportForm.resetFields();
+  };
+
+  const handleSubmitReport = async (values: { reason: string }) => {
+    if (!reportTarget) return;
+    await reportMutation.mutateAsync({
+      reviewId: reportTarget.id,
+      reason: values.reason.trim(),
     });
-  }, [reviewsQuery.data?.items, ratingFilter, replyFilter]);
+    closeReportModal();
+  };
 
   const openReplyModal = (review: LocationReviewItem) => {
     setReplyTarget(review);
@@ -185,7 +207,11 @@ export function LocationReviewsPanel({
               }}
             >
               <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                Phản hồi của chủ cơ sở:
+                Phản hồi của chủ cơ sở
+                {record.repliedAt
+                  ? ` · ${dayjs(record.repliedAt).format("DD/MM/YYYY HH:mm")}`
+                  : ""}
+                :
               </Typography.Text>
               <div>
                 <Typography.Text>{record.ownerReply}</Typography.Text>
@@ -219,14 +245,24 @@ export function LocationReviewsPanel({
       align: "left",
       render: (_, record) =>
         mode === "owner" ? (
-          <Button
-            type={record.ownerReply ? "default" : "primary"}
-            size="small"
-            icon={<MessageOutlined />}
-            onClick={() => openReplyModal(record)}
-          >
-            {record.ownerReply ? "Sửa phản hồi" : "Phản hồi"}
-          </Button>
+          <Space size={4} wrap>
+            <Button
+              type={record.ownerReply ? "default" : "primary"}
+              size="small"
+              icon={<MessageOutlined />}
+              onClick={() => openReplyModal(record)}
+            >
+              {record.ownerReply ? "Sửa phản hồi" : "Phản hồi"}
+            </Button>
+            <Button
+              danger
+              size="small"
+              icon={<FlagOutlined />}
+              onClick={() => openReportModal(record)}
+            >
+              Báo cáo
+            </Button>
+          </Space>
         ) : (
           <Space>
             <Switch
@@ -280,7 +316,10 @@ export function LocationReviewsPanel({
               <Select
                 style={{ width: 140 }}
                 value={ratingFilter}
-                onChange={(val) => setRatingFilter(val)}
+                onChange={(val) => {
+                  setRatingFilter(val);
+                  setPage(1);
+                }}
                 options={[
                   { value: "ALL", label: "Tất cả sao" },
                   { value: 5, label: "5 sao" },
@@ -296,7 +335,10 @@ export function LocationReviewsPanel({
               <Select
                 style={{ width: 160 }}
                 value={replyFilter}
-                onChange={(val) => setReplyFilter(val)}
+                onChange={(val) => {
+                  setReplyFilter(val);
+                  setPage(1);
+                }}
                 options={[
                   { value: "ALL", label: "Tất cả" },
                   { value: "UNREPLIED", label: "Chưa phản hồi" },
@@ -307,7 +349,7 @@ export function LocationReviewsPanel({
           </Space>
 
           {reviewsQuery.data ? (
-            <Space size={32}>
+            <Space size={24} wrap>
               <Statistic
                 title="Điểm trung bình"
                 value={reviewsQuery.data.averageRating}
@@ -319,6 +361,15 @@ export function LocationReviewsPanel({
                 title="Tổng đánh giá hiển thị"
                 value={reviewsQuery.data.total}
               />
+              {breakdown ? (
+                <Space size={6} wrap>
+                  {[5, 4, 3, 2, 1].map((star) => (
+                    <Tag key={star} className="tabular-nums">
+                      {star}★: {breakdown[String(star)] ?? 0}
+                    </Tag>
+                  ))}
+                </Space>
+              ) : null}
             </Space>
           ) : null}
         </Space>
@@ -345,7 +396,7 @@ export function LocationReviewsPanel({
             className="app-data-table"
             scroll={{ x: "max-content" }}
             columns={columns}
-            dataSource={filteredItems}
+            dataSource={items}
             loading={reviewsQuery.isLoading || isLoadingLocations}
             locale={{ emptyText: "Chưa có đánh giá nào cho địa điểm này." }}
             pagination={{
@@ -407,6 +458,43 @@ export function LocationReviewsPanel({
             </Form>
           </Space>
         ) : null}
+      </Modal>
+
+      <Modal
+        open={Boolean(reportTarget)}
+        title="Báo cáo đánh giá vi phạm"
+        onCancel={closeReportModal}
+        onOk={() => reportForm.submit()}
+        okText="Gửi báo cáo"
+        okButtonProps={{ danger: true }}
+        cancelText="Hủy"
+        confirmLoading={reportMutation.isPending}
+        destroyOnHidden
+      >
+        <Form
+          form={reportForm}
+          layout="vertical"
+          onFinish={handleSubmitReport}
+        >
+          <Form.Item
+            name="reason"
+            label="Lý do báo cáo"
+            rules={[
+              {
+                required: true,
+                whitespace: true,
+                message: "Vui lòng nhập lý do báo cáo",
+              },
+            ]}
+          >
+            <Input.TextArea
+              rows={4}
+              maxLength={500}
+              showCount
+              placeholder="Mô tả nội dung vi phạm hoặc spam..."
+            />
+          </Form.Item>
+        </Form>
       </Modal>
     </Space>
   );

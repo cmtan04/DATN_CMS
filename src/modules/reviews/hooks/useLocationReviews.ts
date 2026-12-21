@@ -1,3 +1,4 @@
+import axios from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { App } from "antd";
 import { reviewApi } from "../api/review.api";
@@ -46,7 +47,11 @@ export const useReplyReviewMutation = (
                   ...old,
                   items: old.items.map((item) =>
                     item.id === updated.id
-                      ? { ...item, ownerReply: updated.ownerReply }
+                      ? {
+                          ...item,
+                          ownerReply: updated.ownerReply,
+                          repliedAt: updated.repliedAt ?? item.repliedAt,
+                        }
                       : item,
                   ),
                 }
@@ -105,6 +110,29 @@ export const useUpdateReviewVisibilityMutation = (
     },
     onError: () => {
       message.error("Không thể cập nhật trạng thái hiển thị đánh giá.");
+    },
+  });
+};
+
+export const useReportReviewMutation = () => {
+  const { message } = App.useApp();
+
+  return useMutation({
+    mutationFn: ({ reviewId, reason }: { reviewId: number; reason: string }) =>
+      reviewApi.reportReview(reviewId, reason),
+    onSuccess: () => {
+      message.success("Đã gửi báo cáo vi phạm cho quản trị viên.");
+    },
+    onError: (error) => {
+      const apiMsg = axios.isAxiosError(error)
+        ? (error.response?.data as { message?: string | string[] } | undefined)?.message
+        : undefined;
+      const msg = Array.isArray(apiMsg)
+        ? apiMsg.join("; ")
+        : typeof apiMsg === "string" && apiMsg.trim()
+          ? apiMsg
+          : "Không thể gửi báo cáo vi phạm. Vui lòng thử lại.";
+      message.error(msg);
     },
   });
 };
