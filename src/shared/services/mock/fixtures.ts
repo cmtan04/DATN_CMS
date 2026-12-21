@@ -367,4 +367,5 @@ export const records: Record<CmsSection, LocationRecord[]> = {
     },
   ],
   reviews: [],
+  categories: [],
 };

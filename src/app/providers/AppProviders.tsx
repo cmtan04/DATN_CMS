@@ -3,6 +3,7 @@ import { App as AntdApp, ConfigProvider } from "antd";
 import type { ReactNode } from "react";
 import { AuthProvider, useAuth } from "@modules/auth";
 import { useNotificationStream } from "@modules/notifications";
+import { MockModeBanner } from "@shared/components/MockModeBanner";
 import { queryClient, appTheme } from "../config";
 
 interface AppProvidersProps {
@@ -15,7 +16,10 @@ export function AppProviders({ children }: AppProvidersProps) {
       <AuthProvider>
         <NotificationStream />
         <ConfigProvider theme={appTheme}>
-          <AntdApp>{children}</AntdApp>
+          <AntdApp>
+            <MockModeBanner />
+            {children}
+          </AntdApp>
         </ConfigProvider>
       </AuthProvider>
     </QueryClientProvider>

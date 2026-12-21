@@ -4,8 +4,10 @@ import {
   BookOutlined,
   CalendarOutlined,
   DashboardOutlined,
+  DollarOutlined,
   HomeOutlined,
   StarOutlined,
+  TagsOutlined,
   TeamOutlined,
   UserOutlined,
 } from "@ant-design/icons";
@@ -27,6 +29,8 @@ export const roleMenuItems: Record<UserRole, RoleMenuItem[]> = {
     { key: "users", icon: <UserOutlined />, label: "Quản lý người dùng" },
     { key: "bookings", icon: <BookOutlined />, label: "Quản lý đặt phòng" },
     { key: "reviews", icon: <StarOutlined />, label: "Kiểm duyệt đánh giá" },
+    { key: "categories", icon: <TagsOutlined />, label: "Danh mục & Tiện ích" },
+    { key: "refunds", icon: <DollarOutlined />, label: "Đối soát hoàn tiền" },
     { key: "reports", icon: <BarChartOutlined />, label: "Xem báo cáo" },
   ],
   owner: [

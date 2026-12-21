@@ -15,6 +15,8 @@ export const roleRouteKeys: Record<UserRole, RoleRouteKey[]> = {
     "users",
     "bookings",
     "reviews",
+    "categories",
+    "refunds",
     "reports",
   ],
   owner: [

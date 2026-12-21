@@ -1,6 +1,6 @@
 .cms-sidebar {
-  background: linear-gradient(180deg, #080d18 0%, #0b1220 100%);
-  border-right: 1px solid #1d2a42;
+  background: linear-gradient(180deg, #0f172a 0%, #0b1220 100%);
+  border-right: 1px solid #1e293b;
   position: sticky;
   top: 0;
   left: 0;
@@ -90,13 +90,13 @@
 
     &:hover {
       color: #ffffff;
-      background: rgba(79, 140, 255, 0.08);
+      background: rgba(20, 184, 166, 0.12);
     }
   }
 
   .ant-menu-item-selected {
-    background: rgba(79, 140, 255, 0.12) !important;
-    box-shadow: inset 3px 0 0 #4f8cff;
+    background: rgba(15, 118, 110, 0.28) !important;
+    box-shadow: inset 3px 0 0 #14b8a6;
     color: #ffffff !important;
   }
 }

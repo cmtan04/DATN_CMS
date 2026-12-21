@@ -1,6 +1,11 @@
 import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { NotificationItem } from '@shared/types'
+import {
+  MOCK_SSE_EVENT,
+  isMockModeEnabled,
+  type CmsMockSsePayload,
+} from '@shared/services/mock/mockConfig'
 import { notificationsQueryKey } from './queryKeys'
 
 interface UseNotificationStreamParams {
@@ -19,6 +24,26 @@ export const useNotificationStream = ({
   useEffect(() => {
     if (!enabled || !userId || !accessToken) {
       return
+    }
+
+    if (isMockModeEnabled()) {
+      const handleMockEvent = (evt: Event) => {
+        const payload = (evt as CustomEvent<CmsMockSsePayload>).detail
+        if (payload?.channel !== 'notification') return
+        const notification = parseNotification(JSON.stringify(payload.data))
+        if (!notification) return
+        queryClient.setQueryData<NotificationItem[]>(
+          notificationsQueryKey,
+          (current = []) => {
+            if (current.some((item) => item.id === notification.id)) return current
+            return [notification, ...current]
+          },
+        )
+      }
+      window.addEventListener(MOCK_SSE_EVENT, handleMockEvent)
+      return () => {
+        window.removeEventListener(MOCK_SSE_EVENT, handleMockEvent)
+      }
     }
 
     const eventSource = new EventSource(
