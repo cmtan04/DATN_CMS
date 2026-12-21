@@ -1,9 +1,9 @@
 # Use-Case-by-Use-Case Audit — Web CMS (`cms-datn`)
 
 - **Repository**: `CODE/cms-datn`
-- **Audit Date**: `2026-12-21` (Post-UI Freeze Review; `HEAD = e5bd1f2`, branch `feat/ui-design-system-mock-mode`)
-- **Mock Mode**: `VITE_USE_MOCK=false` (verified `npm run lint` `0`, `npm run build` `0`, `npm test` `11/11` files / `35/35` tests)
-- **Branch Divergence Note**: Unmerged worktree branch `002-uc02-cms-notifications` (`314c487`) holds UC-02 logic, unit tests, and E2E specs targeting the older `SideBar`; port its logic/tests onto the redesigned `Header` (`e5bd1f2`) without overwriting `Header`.
+- **Audit Date**: `2026-12-21` (Post-UI Freeze Review + UC-02 Port; branch `002-uc02-cms-notifications-header`)
+- **Mock Mode**: `VITE_USE_MOCK=false` (verified `npm run lint` `0`, `npm run build` `0`, `npm test` `14/14` files / `42/42` tests, mocked Playwright `7/7`, live full-stack Playwright `2/2`)
+- **Branch Note**: UC-02 logic, `NotificationBell`, unit tests, and E2E specs from `314c487` ported selectively onto the redesigned `Header` (`e5bd1f2`) without overwriting `Header` or `SideBar`.
 - **Reference Specs**:
   - `Báo cáo/Tuần 4/Tuan_04_Phan_tich_yeu_cau_SRS.md` (§4, `UC-01.1`–`UC-10.4`)
   - `Báo cáo/Tuần 5/Tuan_05_Thiet_ke_he_thong.md` (§2.1, §3.4, §5.2, §6.2)
@@ -13,14 +13,12 @@
 
 | Status | Count | Use Cases |
 | :--- | :---: | :--- |
-| **`PASS`** | **7** | `UC-01.1`–`UC-01.5` *(need Playwright mocked+live E2E re-verify post-redesign)*, `UC-02.1` *(full PASS on unmerged `002`)*, `UC-06.4` *(code baseline works; needs tests on `HEAD`)* |
-| **`PARTIAL`** | **16** | `UC-01.7` **(REGRESSED)**, `UC-02.2`\*, `UC-02.3`\*, `UC-05.2`, `UC-05.3`, `UC-06.2`, `UC-07.1`–`UC-07.4`, `UC-07.6`, `UC-09.3`, `UC-09.4`, `UC-10.2`, `UC-10.3`, `UC-10.4` |
+| **`PASS`** | **10** | `UC-01.1`–`UC-01.5`, `UC-01.7`, `UC-02.1`–`UC-02.3`, `UC-06.4` *(code baseline works; needs tests on `HEAD`)* |
+| **`PARTIAL`** | **13** | `UC-05.2`, `UC-05.3`, `UC-06.2`, `UC-07.1`–`UC-07.4`, `UC-07.6`, `UC-09.3`, `UC-09.4`, `UC-10.2`, `UC-10.3`, `UC-10.4` |
 | **`MISMATCH`** | **7** | `UC-07.5`, `UC-07.7`, `UC-08.1`, `UC-08.2`, `UC-09.1`, `UC-09.2`, `UC-10.1` |
 | **`MISSING`** | **2** | `UC-06.3`, `UC-08.3` |
 | **`N/A`** | **14** | `UC-01.6`, `UC-02.4`, `UC-03.1`–`UC-03.5`, `UC-04.1`–`UC-04.5`, `UC-05.1`, `UC-06.1` |
 | **Total** | **46** | `UC-01.1` – `UC-10.4` (32 CMS-applicable) |
-
-*\*`UC-02.1`–`UC-02.3` are already `[PASS]` on unmerged branch `002-uc02-cms-notifications` (`314c487`).*
 
 ---
 
@@ -56,41 +54,40 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 - **E2E Re-Verification Needed**: `CmsLayout` moved Account Settings, Logout, and Notifications from `SideBar` to `Header`. Re-run Playwright mocked (`e2e/uc01-account.spec.ts`) & live (`e2e/uc01-live-fullstack.spec.ts`) suites on `HEAD` with `VITE_USE_MOCK=false`.
 
 ### `UC-01.1`–`UC-01.5`: Đăng nhập, Đăng xuất, Đổi mật khẩu, Cập nhật hồ sơ, Quên mật khẩu
-- **Status**: `[PASS]` *(needs Playwright mocked + live E2E re-verify on `HEAD`)*
+- **Status**: `[PASS]`
 - **UI Finalized**: Redesigned `LoginPage`, `ForgotPasswordPage`, `Header` topbar + `AccountSettingsModal`, light/dark theme.
-- **Remaining Work**: Re-run mocked & live Playwright E2E after `Header`/`CmsLayout` refactor.
+- **Verification (`2026-12-21`)**: `npm run lint` (`0`), `npm run build` (`0`), `npm test` (`14/14` suites, `42/42` tests), mocked Playwright `e2e/uc01-account.spec.ts` (`4/4` passed), live full-stack `e2e/uc01-live-fullstack.spec.ts` (`1/1` passed), Independent Spec Reviewer `APPROVED`.
 - **Gap Ref**: Resolved (`CMS-01`, `CMS-12`, `CMS-19`).
 
 ### `UC-01.6`: Đăng ký tài khoản
 - **Status**: `[N/A]` (Customer Desktop Web / Mobile App only)
 
 ### `UC-01.7`: Đăng ký làm Chủ cơ sở (Gửi hồ sơ chờ duyệt)
-- **Status**: `[PARTIAL]` **(REGRESSED)**
-- **UI Finalized**: `OwnerRegisterPage` contrast fixed.
-- **Regression**: `src/modules/auth/pages/LoginPage/index.tsx:269-273` deleted `<Link to="/register-owner">Đăng ký trở thành Chủ cơ sở</Link>` during the redesign (empty `<div className="login-page__register-row" />`), breaking `e2e/uc01-account.spec.ts:442`, `e2e/uc01-live-fullstack.spec.ts:194`, and discoverability.
-- **Remaining Work**: Restore link in `LoginPage/index.tsx:269-273`; re-run mocked & live E2E.
-- **Gap Ref**: `CMS-21` (regressed).
+- **Status**: `[PASS]`
+- **UI Finalized**: Restored `<Link to="/register-owner">Đăng ký trở thành Chủ cơ sở</Link>` in `src/modules/auth/pages/LoginPage/index.tsx:269-274`; `OwnerRegisterPage` contrast fixed.
+- **Verification (`2026-12-21`)**: `LoginPage.test.tsx` + `OwnerRegisterPage.test.tsx`, mocked `e2e/uc01-account.spec.ts`, live full-stack `e2e/uc01-live-fullstack.spec.ts` (`1/1` passed), Independent Spec Reviewer `APPROVED`.
+- **Gap Ref**: Resolved (`CMS-21`).
 
 ---
 
 ## UC-02: Quản lý thông báo
 
-*(Unmerged branch `002-uc02-cms-notifications` @ `314c487` contains completed UC-02 logic & tests targeting the old `SideBar`.)*
+*(Ported from `002-uc02-cms-notifications` @ `314c487` onto redesigned `Header`.)*
 
 ### `UC-02.1`: Xem danh sách thông báo cá nhân
-- **Status**: `[PASS]` *(no tests on `HEAD`; full PASS on unmerged `002`)*
-- **UI Finalized**: Bell popover in `Header/index.tsx:83-190` (`GET /notifications/me`, unread badge, empty state).
-- **Remaining Work**: Port `002` tests & error states onto `Header`.
+- **Status**: `[PASS]`
+- **Verification (`2026-12-21`)**: `notificationsApi.test.ts`, `useNotifications.test.tsx`, `Header.test.tsx`, mocked `e2e/uc02-notifications.spec.ts` (`3/3` passed), live full-stack `e2e/uc02-notifications-live.spec.ts` (`1/1` passed), Independent Spec Reviewer `APPROVED`.
 
 ### `UC-02.2`: Đánh dấu thông báo đã đọc
-- **Status**: `[PARTIAL]`
-- **Remaining Work**: Add `onError` feedback in `useMarkNotificationRead` (`useNotifications.ts:11-20`) and port tests from `002`.
+- **Status**: `[PASS]`
+- **Details**: `useMarkNotificationRead` validates response, guards cache scope against logout/account switch, invalidates on `403`/`404`, and `NotificationBell` shows `onError` toast with `disabled={markRead.isPending}`.
+- **Verification (`2026-12-21`)**: `useNotifications.test.tsx`, mocked `e2e/uc02-notifications.spec.ts`, live full-stack `e2e/uc02-notifications-live.spec.ts`, Independent Spec Reviewer `APPROVED`.
 
 ### `UC-02.3`: Nhận thông báo thời gian thực (SSE Web Stream)
-- **Status**: `[PARTIAL]`
-- **UI/Infra Fixed**: Reactive `accessToken` SSE subscription wired in `AppProviders.tsx:40-48`.
-- **Remaining Work**: Add `onerror` resync against `GET /notifications/me`; fix unaccented `"chu phong"` match at `Header/index.tsx:78`; port tests from `002`.
-- **Gap Ref**: `CMS-22`.
+- **Status**: `[PASS]`
+- **Details**: `useNotificationStream` sends `audience=cms`, reconciles on `onopen` and terminal `EventSource.CLOSED` `onerror`, validates payloads and `userId`, deduplicates sorted cache entries, and `NotificationBell` navigates Admin on `OWNER_APPLICATION_SUBMITTED` (removing unaccented `"chu phong"` bug).
+- **Verification (`2026-12-21`)**: `useNotificationStream.test.tsx`, mocked `e2e/uc02-notifications.spec.ts`, live full-stack `e2e/uc02-notifications-live.spec.ts` (`258 ms` request-to-visible), Independent Spec Reviewer `APPROVED`.
+- **Gap Ref**: Resolved (`CMS-22`).
 
 ### `UC-02.4`: Đăng ký thiết bị nhận thông báo (FCM Device Token)
 - **Status**: `[N/A]` (Mobile App only)

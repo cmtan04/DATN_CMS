@@ -1,16 +1,19 @@
-import { axiosClient } from '@shared/services'
-import type { NotificationItem } from '@shared/types'
+import type { NotificationItem, NotificationList } from "@shared/types";
+import { axiosClient } from "@shared/services";
 
 export const notificationsApi = {
-  async listCurrentUserNotifications(): Promise<NotificationItem[]> {
-    const { data } = await axiosClient.get<NotificationItem[]>('/notifications/me')
-    return data
+  async listCurrentUserNotifications(signal?: AbortSignal): Promise<NotificationList> {
+    const { data } = await axiosClient.get<NotificationList>("/notifications/me", {
+      params: { includeUnreadCount: true },
+      signal,
+    });
+    return data;
   },
 
   async markRead(notificationId: number): Promise<NotificationItem> {
     const { data } = await axiosClient.patch<NotificationItem>(
       `/notifications/${notificationId}/read`,
-    )
-    return data
+    );
+    return data;
   },
-}
+};

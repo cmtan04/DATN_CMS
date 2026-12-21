@@ -1,17 +1,17 @@
-import { useEffect } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
-import type { NotificationItem } from '@shared/types'
+import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import type { NotificationItem, NotificationList } from "@shared/types";
 import {
   MOCK_SSE_EVENT,
   isMockModeEnabled,
   type CmsMockSsePayload,
-} from '@shared/services/mock/mockConfig'
-import { notificationsQueryKey } from './queryKeys'
+} from "@shared/services/mock/mockConfig";
+import { notificationsQueryKeys } from "./queryKeys";
 
 interface UseNotificationStreamParams {
-  accessToken?: string | null
-  enabled: boolean
-  userId?: number
+  accessToken?: string | null;
+  enabled: boolean;
+  userId?: number;
 }
 
 export const useNotificationStream = ({
@@ -19,99 +19,103 @@ export const useNotificationStream = ({
   enabled,
   userId,
 }: UseNotificationStreamParams) => {
-  const queryClient = useQueryClient()
+  const client = useQueryClient();
 
   useEffect(() => {
-    if (!enabled || !userId || !accessToken) {
-      return
-    }
+    if (!enabled || !userId || !accessToken) return;
+
+    const queryKey = notificationsQueryKeys.me(userId);
+    const scope = { queryKey, exact: true } as const;
 
     if (isMockModeEnabled()) {
       const handleMockEvent = (evt: Event) => {
-        const payload = (evt as CustomEvent<CmsMockSsePayload>).detail
-        if (payload?.channel !== 'notification') return
-        const notification = parseNotification(JSON.stringify(payload.data))
-        if (!notification) return
-        queryClient.setQueryData<NotificationItem[]>(
-          notificationsQueryKey,
-          (current = []) => {
-            if (current.some((item) => item.id === notification.id)) return current
-            return [notification, ...current]
-          },
-        )
-      }
-      window.addEventListener(MOCK_SSE_EVENT, handleMockEvent)
+        const payload = (evt as CustomEvent<CmsMockSsePayload>).detail;
+        if (payload?.channel !== "notification") return;
+        const item = parseNotification(JSON.stringify(payload.data));
+        if (!item || item.userId !== userId) return;
+        client.setQueryData<NotificationList>(queryKey, (current) => {
+          if (!current || current.items.some(({ id }) => id === item.id)) return current;
+          return {
+            items: [item, ...current.items].sort((a, b) =>
+              Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.id - a.id),
+            unreadCount: current.unreadCount + (item.isRead ? 0 : 1),
+          };
+        });
+      };
+      window.addEventListener(MOCK_SSE_EVENT, handleMockEvent);
       return () => {
-        window.removeEventListener(MOCK_SSE_EVENT, handleMockEvent)
-      }
+        window.removeEventListener(MOCK_SSE_EVENT, handleMockEvent);
+      };
     }
 
-    const eventSource = new EventSource(
-      buildNotificationStreamUrl(userId, accessToken),
-    )
+    const source = new EventSource(buildNotificationStreamUrl(userId, accessToken));
+    let active = true;
+    let terminalProbeStarted = false;
 
-    eventSource.onmessage = (event: MessageEvent<string>) => {
-      const notification = parseNotification(event.data)
+    const reconcile = async () => {
+      if (!active) return;
+      await client.cancelQueries(scope);
+      if (active) await client.invalidateQueries(scope);
+    };
 
-      if (!notification) {
-        return
+    source.onopen = () => { void reconcile(); };
+    source.onerror = () => {
+      // CONNECTING retries natively. A terminal failure needs Axios to handle a possible 401.
+      if (source.readyState === EventSource.CLOSED && !terminalProbeStarted) {
+        terminalProbeStarted = true;
+        void reconcile();
       }
+    };
+    source.onmessage = async ({ data }: MessageEvent<string>) => {
+      if (!active) return;
+      const item = parseNotification(data);
+      if (!item || item.userId !== userId) return;
 
-      queryClient.setQueryData<NotificationItem[]>(
-        notificationsQueryKey,
-        (current = []) => {
-          if (current.some((item) => item.id === notification.id)) {
-            return current
-          }
+      const cached = client.getQueryData<NotificationList>(queryKey);
+      if (cached?.items.some(({ id }) => id === item.id)) return;
+      // Also cancel the first GET, which may contain an older snapshot and no cached data.
+      await client.cancelQueries(scope);
+      if (!active) return;
 
-          return [notification, ...current]
-        },
-      )
-    }
+      client.setQueryData<NotificationList>(queryKey, (current) => {
+        if (!current || current.items.some(({ id }) => id === item.id)) return current;
+        return {
+          items: [item, ...current.items].sort((a, b) =>
+            Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.id - a.id),
+          unreadCount: current.unreadCount + (item.isRead ? 0 : 1),
+        };
+      });
+      void client.invalidateQueries(scope);
+    };
 
     return () => {
-      eventSource.close()
-    }
-  }, [accessToken, enabled, queryClient, userId])
-}
+      active = false;
+      source.close();
+    };
+  }, [accessToken, enabled, client, userId]);
+};
 
 const buildNotificationStreamUrl = (userId: number, token: string) => {
-  const baseURL = import.meta.env.VITE_API_BASE_URL || ''
-  const normalizedBaseURL = baseURL.replace(/\/$/, '')
-  const url = new URL(
-    `${normalizedBaseURL}/notifications/stream/${userId}`,
-    window.location.origin,
-  )
-
-  url.searchParams.set('token', token)
-
-  return url.toString()
-}
+  const baseURL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
+  const url = new URL(`${baseURL}/notifications/stream/${userId}`, window.location.origin);
+  url.searchParams.set("token", token);
+  url.searchParams.set("audience", "cms");
+  return url.toString();
+};
 
 const parseNotification = (rawData: string): NotificationItem | null => {
   try {
-    const value = JSON.parse(rawData) as unknown
-
-    return isNotificationItem(value) ? value : null
+    const value: unknown = JSON.parse(rawData);
+    if (!value || typeof value !== "object") return null;
+    const item = value as Partial<NotificationItem>;
+    if (typeof item.id !== "number" || !Number.isSafeInteger(item.id) || item.id < 1 ||
+        typeof item.userId !== "number" || typeof item.title !== "string" ||
+        typeof item.message !== "string" || typeof item.type !== "string" ||
+        typeof item.isRead !== "boolean" || typeof item.createdAt !== "string" ||
+        !Number.isFinite(Date.parse(item.createdAt)) || typeof item.updatedAt !== "string" ||
+        !Number.isFinite(Date.parse(item.updatedAt))) return null;
+    return item as NotificationItem;
   } catch {
-    return null
+    return null;
   }
-}
-
-const isNotificationItem = (value: unknown): value is NotificationItem => {
-  if (!value || typeof value !== 'object') {
-    return false
-  }
-
-  const notification = value as Partial<NotificationItem>
-
-  return (
-    typeof notification.id === 'number' &&
-    typeof notification.title === 'string' &&
-    typeof notification.message === 'string' &&
-    typeof notification.userId === 'number' &&
-    typeof notification.isRead === 'boolean' &&
-    typeof notification.createdAt === 'string' &&
-    typeof notification.updatedAt === 'string'
-  )
-}
+};

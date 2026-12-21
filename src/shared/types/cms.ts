@@ -93,10 +93,16 @@ export interface NotificationItem {
   id: number;
   title: string;
   message: string;
+  type: string;
   userId: number;
   isRead: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface NotificationList {
+  items: NotificationItem[];
+  unreadCount: number;
 }
 
 export interface DashboardMetric {
