@@ -30,22 +30,46 @@ export function DashboardCharts({
 
   const statusColors = isDark
     ? ["#fb7185", "#38bdf8", "#34d399", "#fbbf24", "#a78bfa", "#94a3b8"]
-    : ["#e11d48", "#0ea5e9", "#10b981", "#f59e0b", "#8b5cf6", "#64748b"];
+    : ["#e11d48", "#0284c7", "#059669", "#d97706", "#7c3aed", "#64748b"];
   const revenueColor = isDark ? "#fb7185" : "#e11d48";
-  const bookingColor = isDark ? "#38bdf8" : "#0ea5e9";
+  const bookingColor = isDark ? "#38bdf8" : "#0284c7";
   const gridColor = isDark ? "#27272a" : "#e4e4e7";
   const axisColor = isDark ? "#a1a1aa" : "#71717a";
+  const totalStatus = statusBreakdown.reduce((sum, item) => sum + item.value, 0);
   const tooltipStyle = {
-    background: isDark ? "#18181b" : "#ffffff",
+    background: isDark ? "#1e1e24" : "#ffffff",
     border: `1px solid ${isDark ? "#3f3f46" : "#e4e4e7"}`,
-    borderRadius: 8,
+    borderRadius: 10,
+    boxShadow: "var(--cms-shadow-popover)",
     color: isDark ? "#fafafa" : "#09090b",
+    fontSize: 13,
   };
 
   return (
     <Row gutter={[16, 16]}>
       <Col xs={24} xl={16}>
-        <Card className="dashboard-chart-card" title="Doanh thu và đặt phòng">
+        <Card
+          className="dashboard-chart-card"
+          title="Doanh thu và đặt phòng"
+          extra={
+            <div className="dashboard-chart-card__pills">
+              <span className="dashboard-chart-card__pill">
+                <span
+                  className="dashboard-chart-card__dot"
+                  style={{ backgroundColor: revenueColor }}
+                />
+                Doanh thu
+              </span>
+              <span className="dashboard-chart-card__pill">
+                <span
+                  className="dashboard-chart-card__dot"
+                  style={{ backgroundColor: bookingColor }}
+                />
+                Đặt phòng
+              </span>
+            </div>
+          }
+        >
           {trendSeries.length === 0 ? (
             <Empty description="Chưa có dữ liệu xu hướng." />
           ) : (
@@ -63,8 +87,8 @@ export function DashboardCharts({
                       y1="0"
                       y2="1"
                     >
-                      <stop offset="5%" stopColor={revenueColor} stopOpacity={0.32} />
-                      <stop offset="95%" stopColor={revenueColor} stopOpacity={0.02} />
+                      <stop offset="5%" stopColor={revenueColor} stopOpacity={0.28} />
+                      <stop offset="95%" stopColor={revenueColor} stopOpacity={0.01} />
                     </linearGradient>
                     <linearGradient
                       id="bookingGradientOwner"
@@ -73,8 +97,8 @@ export function DashboardCharts({
                       y1="0"
                       y2="1"
                     >
-                      <stop offset="5%" stopColor={bookingColor} stopOpacity={0.28} />
-                      <stop offset="95%" stopColor={bookingColor} stopOpacity={0.02} />
+                      <stop offset="5%" stopColor={bookingColor} stopOpacity={0.22} />
+                      <stop offset="95%" stopColor={bookingColor} stopOpacity={0.01} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid
@@ -85,12 +109,14 @@ export function DashboardCharts({
                   <XAxis
                     dataKey="date"
                     stroke={axisColor}
+                    fontSize={12}
                     tickLine={false}
                     axisLine={false}
                   />
                   <YAxis
                     yAxisId="revenue"
                     stroke={axisColor}
+                    fontSize={12}
                     tickLine={false}
                     axisLine={false}
                     tickFormatter={(value) => `${Number(value) / 1000000}tr`}
@@ -109,7 +135,7 @@ export function DashboardCharts({
                     type="monotone"
                     dataKey="revenue"
                     stroke={revenueColor}
-                    strokeWidth={3}
+                    strokeWidth={2.5}
                     fill="url(#revenueGradientOwner)"
                   />
                   <Area
@@ -117,7 +143,7 @@ export function DashboardCharts({
                     type="monotone"
                     dataKey="bookings"
                     stroke={bookingColor}
-                    strokeWidth={3}
+                    strokeWidth={2.5}
                     fill="url(#bookingGradientOwner)"
                   />
                 </AreaChart>
@@ -127,31 +153,47 @@ export function DashboardCharts({
         </Card>
       </Col>
       <Col xs={24} xl={8}>
-        <Card className="dashboard-chart-card" title="Phân bổ trạng thái">
+        <Card
+          className="dashboard-chart-card"
+          title="Phân bổ trạng thái"
+          extra={
+            <span className="dashboard-chart-card__total tabular-nums">
+              {totalStatus} mục
+            </span>
+          }
+        >
           {statusBreakdown.length === 0 ? (
             <Empty description="Chưa có dữ liệu trạng thái." />
           ) : (
             <div className="dashboard-chart-card__split">
-              <ResponsiveContainer width="100%" height={220}>
-                <PieChart>
-                  <Pie
-                    data={statusBreakdown}
-                    dataKey="value"
-                    nameKey="label"
-                    innerRadius={58}
-                    outerRadius={88}
-                    paddingAngle={3}
-                  >
-                    {statusBreakdown.map((item, index) => (
-                      <Cell
-                        key={item.status}
-                        fill={statusColors[index % statusColors.length]}
-                      />
-                    ))}
-                  </Pie>
-                  <Tooltip contentStyle={tooltipStyle} />
-                </PieChart>
-              </ResponsiveContainer>
+              <div className="dashboard-chart-card__donut-wrap">
+                <ResponsiveContainer width="100%" height={220}>
+                  <PieChart>
+                    <Pie
+                      data={statusBreakdown}
+                      dataKey="value"
+                      nameKey="label"
+                      innerRadius={62}
+                      outerRadius={90}
+                      paddingAngle={3}
+                    >
+                      {statusBreakdown.map((item, index) => (
+                        <Cell
+                          key={item.status}
+                          fill={statusColors[index % statusColors.length]}
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip contentStyle={tooltipStyle} />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="dashboard-chart-card__donut-center">
+                  <span className="dashboard-chart-card__donut-value tabular-nums">
+                    {totalStatus}
+                  </span>
+                  <span className="dashboard-chart-card__donut-label">Tổng</span>
+                </div>
+              </div>
               <div className="dashboard-chart-card__legend">
                 {statusBreakdown.map((item, index) => (
                   <div
@@ -165,7 +207,9 @@ export function DashboardCharts({
                       }}
                     />
                     <Typography.Text>{item.label}</Typography.Text>
-                    <Typography.Text strong>{item.value}</Typography.Text>
+                    <Typography.Text strong className="tabular-nums">
+                      {item.value}
+                    </Typography.Text>
                   </div>
                 ))}
               </div>

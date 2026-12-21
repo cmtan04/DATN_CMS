@@ -1,7 +1,8 @@
 import { useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { TablePaginationConfig } from "antd/es/table";
-import { useQuery } from "@tanstack/react-query";
+import { App } from "antd";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   LocationRecord,
   ListRecordsParams,
@@ -12,8 +13,15 @@ import type {
 import { cmsMockService } from "@shared/services";
 import { userToolbarConfig, getUserColumns } from "../config";
 
-export const useAdminUsers = () => {
+interface UseAdminUsersOptions {
+  onView?: (record: LocationRecord) => void;
+  onStatusUpdated?: (id: string, status: RecordStatus) => void;
+}
+
+export const useAdminUsers = (options: UseAdminUsersOptions = {}) => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { message, modal } = App.useApp();
+  const queryClient = useQueryClient();
   const toolbarConfig = userToolbarConfig;
 
   const rawPage = parseInt(searchParams.get("page") || "1", 10);
@@ -140,7 +148,64 @@ export const useAdminUsers = () => {
     placeholderData: (prev) => prev,
   });
 
-  const columns = useMemo(() => getUserColumns(), []);
+  const { onView, onStatusUpdated } = options;
+
+  const updateUserStatus = useMutation({
+    mutationFn: ({
+      recordId,
+      nextStatus,
+    }: {
+      recordId: string;
+      nextStatus: RecordStatus;
+    }) => cmsMockService.updateRecordStatus("users", recordId, nextStatus),
+    onSuccess: async (_, variables) => {
+      message.success(
+        variables.nextStatus === "locked"
+          ? "Đã khóa tài khoản người dùng."
+          : "Đã mở khóa tài khoản người dùng.",
+      );
+      onStatusUpdated?.(variables.recordId, variables.nextStatus);
+      await queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+    },
+    onError: (error: Error) => {
+      message.error(error.message || "Không thể cập nhật trạng thái tài khoản.");
+    },
+  });
+
+  const handleToggleLock = useCallback(
+    (record: LocationRecord) => {
+      const isLocked = record.status === "locked";
+      const nextStatus: RecordStatus = isLocked ? "active" : "locked";
+
+      modal.confirm({
+        title: isLocked
+          ? "Mở khóa tài khoản người dùng"
+          : "Khóa tài khoản người dùng",
+        content: isLocked
+          ? `Xác nhận mở khóa tài khoản của "${record.title}"?`
+          : `Bạn có chắc chắn muốn khóa tài khoản của "${record.title}"? Người dùng này sẽ không thể đăng nhập hoặc đặt phòng trên hệ thống.`,
+        okText: isLocked ? "Mở khóa" : "Khóa tài khoản",
+        cancelText: "Hủy",
+        centered: true,
+        okButtonProps: isLocked ? undefined : { danger: true },
+        onOk: () => {
+          updateUserStatus.mutate({ recordId: record.id, nextStatus });
+        },
+      });
+    },
+    [modal, updateUserStatus],
+  );
+
+  const columns = useMemo(() => {
+    const isUpdating = (id: string) =>
+      updateUserStatus.isPending && updateUserStatus.variables?.recordId === id;
+
+    return getUserColumns({
+      onView,
+      onToggleLock: handleToggleLock,
+      isUpdating,
+    });
+  }, [handleToggleLock, onView, updateUserStatus]);
 
   return {
     toolbarConfig,
@@ -155,6 +220,8 @@ export const useAdminUsers = () => {
     handleFilterChange,
     handleSortChange,
     handlePaginationChange,
+    handleToggleLock,
+    isUpdatingUser: updateUserStatus.isPending,
     usersQuery,
   };
 };

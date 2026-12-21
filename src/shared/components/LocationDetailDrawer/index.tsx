@@ -158,7 +158,7 @@ export const LocationDetailDrawer: React.FC<LocationDetailDrawerProps> = ({
             {record.owner || "Chưa cập nhật"}
           </Descriptions.Item>
           <Descriptions.Item label="Mức giá mặc định">{record.amount ? formatCurrency(record.amount) : "-"}</Descriptions.Item>
-          <Descriptions.Item label="Giá theo giờ">
+          <Descriptions.Item label="Đơn giá theo giờ">
             {record.hourlyPrice ? `${formatCurrency(record.hourlyPrice)} / giờ` : "Chưa cấu hình"}
           </Descriptions.Item>
           <Descriptions.Item label="Giá theo đêm">

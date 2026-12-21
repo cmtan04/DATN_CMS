@@ -3,9 +3,95 @@
   flex-direction: column;
   gap: 16px;
 
-  &__card {
-    border-radius: 12px;
-    border: 1px solid var(--cms-border);
+  &__summary-grid {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  &__summary-pill {
+    align-items: center;
     background: var(--cms-surface);
+    border: 1px solid var(--cms-border);
+    border-radius: 12px;
+    box-shadow: var(--cms-shadow-sm);
+    color: var(--cms-text);
+    cursor: pointer;
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+    padding: 14px 16px;
+    text-align: left;
+    transition:
+      border-color 0.18s ease,
+      box-shadow 0.18s ease,
+      background-color 0.18s ease;
+
+    &:hover {
+      border-color: var(--cms-border-strong);
+      box-shadow: var(--cms-shadow-md);
+    }
+
+    &--active {
+      background: var(--cms-accent-soft);
+      border-color: var(--cms-accent);
+    }
+  }
+
+  &__summary-label {
+    color: var(--cms-text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  &__summary-count {
+    color: var(--cms-text);
+    font-family: var(--cms-font-heading);
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  &__summary-icon {
+    align-items: center;
+    border-radius: 9px;
+    display: inline-flex;
+    flex-shrink: 0;
+    font-size: 15px;
+    height: 34px;
+    justify-content: center;
+    width: 34px;
+
+    &--confirmed {
+      background: var(--cms-info-soft);
+      color: var(--cms-info);
+    }
+
+    &--checked_in {
+      background: rgba(6, 182, 212, 0.15);
+      color: #0891b2;
+    }
+
+    &--completed {
+      background: var(--cms-success-soft);
+      color: var(--cms-success);
+    }
+
+    &--pending {
+      background: var(--cms-warning-soft);
+      color: var(--cms-warning);
+    }
+  }
+}
+
+@media (max-width: 960px) {
+  .owner-bookings-page__summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .owner-bookings-page__summary-grid {
+    grid-template-columns: 1fr;
   }
 }

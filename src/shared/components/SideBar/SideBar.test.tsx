@@ -1,19 +1,11 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { App as AntdApp } from "antd";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { AuthContext, type AuthContextValue } from "@modules/auth/context/authContext";
-import { axiosClient } from "@shared/services";
 import { SideBar } from "./index";
 
-const renderSideBar = (collapsed: boolean, onOpenAccountSettings = vi.fn()) => {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  vi.spyOn(axiosClient, "get").mockResolvedValue({ data: [] });
-
+const renderSideBar = (collapsed: boolean, onToggleCollapse = vi.fn()) => {
   const authValue: AuthContextValue = {
     user: {
       id: 5,
@@ -37,48 +29,31 @@ const renderSideBar = (collapsed: boolean, onOpenAccountSettings = vi.fn()) => {
   };
 
   return {
-    onOpenAccountSettings,
+    onToggleCollapse,
     ...render(
-      <QueryClientProvider client={queryClient}>
-        <AntdApp>
-          <AuthContext.Provider value={authValue}>
-            <MemoryRouter initialEntries={["/owner/dashboard"]}>
-              <SideBar
-                collapsed={collapsed}
-                onToggleCollapse={vi.fn()}
-                onOpenAccountSettings={onOpenAccountSettings}
-              />
-            </MemoryRouter>
-          </AuthContext.Provider>
-        </AntdApp>
-      </QueryClientProvider>,
+      <AuthContext.Provider value={authValue}>
+        <MemoryRouter initialEntries={["/owner/dashboard"]}>
+          <SideBar collapsed={collapsed} onToggleCollapse={onToggleCollapse} />
+        </MemoryRouter>
+      </AuthContext.Provider>,
     ),
   };
 };
 
-describe("SideBar account settings trigger (UC-01.3 & UC-01.4)", () => {
-  beforeEach(() => {
-    vi.restoreAllMocks();
+describe("SideBar navigation and collapse", () => {
+  it("renders owner navigation menu items when expanded", () => {
+    renderSideBar(false);
+
+    expect(screen.getByText("StayHub CMS")).toBeInTheDocument();
+    expect(screen.getByText("Dashboard")).toBeInTheDocument();
+    expect(screen.getByText("Quản lý địa điểm")).toBeInTheDocument();
   });
 
-  it("renders user.profile.fullName and opens account settings when expanded", async () => {
+  it("calls onToggleCollapse when collapse button is clicked", async () => {
     const user = userEvent.setup();
-    const { onOpenAccountSettings } = renderSideBar(false);
+    const { onToggleCollapse } = renderSideBar(false);
 
-    expect(screen.getByText("Nguyễn Chủ Phòng")).toBeInTheDocument();
-    await user.click(
-      screen.getByRole("button", { name: /Tài khoản cá nhân/i }),
-    );
-    expect(onOpenAccountSettings).toHaveBeenCalledTimes(1);
-  });
-
-  it("opens account settings when collapsed avatar trigger is clicked", async () => {
-    const user = userEvent.setup();
-    const { onOpenAccountSettings } = renderSideBar(true);
-
-    await user.click(
-      screen.getByRole("button", { name: /Tài khoản cá nhân/i }),
-    );
-    expect(onOpenAccountSettings).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole("button", { name: /Thu gọn sidebar/i }));
+    expect(onToggleCollapse).toHaveBeenCalledTimes(1);
   });
 });

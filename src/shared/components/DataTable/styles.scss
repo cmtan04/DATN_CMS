@@ -2,56 +2,96 @@
   width: 100%;
 
   .ant-table-thead > tr > th {
+    color: var(--cms-text-secondary);
+    font-size: 12px;
     font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
     white-space: nowrap;
   }
 
   .ant-table-tbody > tr > td {
+    font-size: 13.5px;
     vertical-align: middle;
+
+    .ant-tag {
+      margin-inline-end: 0;
+    }
+  }
+
+  .ant-table-thead > tr > th.ant-table-cell-fix-left,
+  .ant-table-thead > tr > th.ant-table-cell-fix-right {
+    background: var(--cms-surface-header);
+  }
+
+  .ant-table-tbody > tr > td.ant-table-cell-fix-left,
+  .ant-table-tbody > tr > td.ant-table-cell-fix-right {
+    background: var(--cms-surface);
+  }
+
+  .ant-table-cell-fix-right-first,
+  .ant-table-cell-fix-right-first::after {
+    border-left: 1px solid var(--cms-border);
+  }
+
+  .ant-table-pagination.ant-pagination {
+    margin: 16px 0 4px;
   }
 }
 
 // Media Info Cell: Flex-wrap thumbnail and text
 .table-media-cell {
+  align-items: center;
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  flex-wrap: nowrap;
   gap: 10px 12px;
   min-width: 220px;
 
   &__thumbnail {
+    border: 1px solid var(--cms-border);
+    border-radius: 8px;
+    box-shadow: var(--cms-shadow-sm);
     flex-shrink: 0;
-    width: 60px;
     height: 45px;
-    border-radius: 6px;
     object-fit: cover;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    width: 60px;
   }
 
   &__avatar {
+    border: 1px solid var(--cms-border);
+    box-shadow: var(--cms-shadow-sm);
     flex-shrink: 0;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+
+    &--initials {
+      background: var(--cms-accent-soft) !important;
+      border: 1px solid var(--cms-accent-border) !important;
+      color: var(--cms-accent) !important;
+      flex-shrink: 0;
+      font-family: var(--cms-font-heading);
+      font-size: 13px;
+      font-weight: 700;
+    }
   }
 
   &__content {
-    flex: 1;
-    min-width: 140px;
     display: flex;
+    flex: 1;
     flex-direction: column;
-    gap: 3px;
+    gap: 2px;
+    min-width: 140px;
     overflow: hidden;
   }
 
   &__title {
-    font-weight: 600;
-    font-size: 14px;
-    line-height: 1.35;
     color: var(--cms-text);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.35;
   }
 
   &__subtitle {
-    font-size: 12px;
     color: var(--cms-text-secondary);
+    font-size: 12px;
     line-height: 1.35;
   }
 }

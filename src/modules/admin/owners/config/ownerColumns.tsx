@@ -1,32 +1,66 @@
 import type { ColumnsType } from "antd/es/table";
-import { Avatar, Select, Tag, Typography } from "antd";
-import { UserOutlined } from "@ant-design/icons";
+import { Avatar, Button, Space, Tag, Tooltip, Typography } from "antd";
+import {
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  CloseCircleOutlined,
+  EyeOutlined,
+  StopOutlined,
+} from "@ant-design/icons";
 import dayjs from "dayjs";
 import type { LocationRecord, RecordStatus } from "@shared/types";
-import { statusColor, statusLabel } from "@shared/utils";
 
 export interface OwnerActionHandlers {
   onViewProfile?: (record: LocationRecord) => void;
-  onStatusChange?: (recordId: string, status: RecordStatus) => void;
+  onStatusChange?: (record: LocationRecord, status: RecordStatus) => void;
   isUpdating?: (id: string) => boolean;
-  statusOptions?: RecordStatus[];
 }
+
+const getInitials = (name: string): string => {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+};
+
+const renderApprovalTag = (status: RecordStatus) => {
+  if (status === "pending") {
+    return (
+      <Tag color="gold" icon={<ClockCircleOutlined />}>
+        Chờ duyệt
+      </Tag>
+    );
+  }
+  if (status === "active") {
+    return (
+      <Tag color="green" icon={<CheckCircleOutlined />}>
+        Đã duyệt
+      </Tag>
+    );
+  }
+  return (
+    <Tag color="red" icon={<CloseCircleOutlined />}>
+      Đã từ chối
+    </Tag>
+  );
+};
 
 export const getOwnerColumns = (
   handlers: OwnerActionHandlers = {},
 ): ColumnsType<LocationRecord> => [
   {
-    title: "Thông tin chủ nhà",
+    title: "Chủ phòng",
     key: "info",
     minWidth: 240,
     render: (_, record) => (
       <div className="table-media-cell">
         <Avatar
-          size={42}
+          size={38}
           src={record.thumbnailUrl}
-          icon={<UserOutlined />}
-          className="table-media-cell__avatar"
-        />
+          className="admin-owners-page__avatar"
+        >
+          {getInitials(record.title)}
+        </Avatar>
         <div className="table-media-cell__content">
           <Typography.Text
             className="table-media-cell__title"
@@ -47,14 +81,14 @@ export const getOwnerColumns = (
     ),
   },
   {
-    title: "Phụ trách",
+    title: "Số điện thoại",
     dataIndex: "owner",
     key: "owner",
-    width: 150,
+    width: 145,
     responsive: ["md"],
     render: (value: string) => (
-      <Typography.Text ellipsis={{ tooltip: value }}>
-        {value || "-"}
+      <Typography.Text className="tabular-nums" ellipsis={{ tooltip: value }}>
+        {value || "Chưa cập nhật"}
       </Typography.Text>
     ),
   },
@@ -62,58 +96,93 @@ export const getOwnerColumns = (
     title: "Ngày đăng ký",
     dataIndex: "date",
     key: "updatedAt",
-    width: 160,
-    align: "center",
-    render: (value: string) =>
-      value ? dayjs(value).format("DD/MM/YYYY HH:mm") : "-",
+    width: 155,
+    align: "left",
+    render: (value: string) => (
+      <span className="tabular-nums">
+        {value ? dayjs(value).format("DD/MM/YYYY HH:mm") : "-"}
+      </span>
+    ),
   },
   {
     title: "Trạng thái",
     dataIndex: "status",
     key: "status",
-    width: 140,
+    width: 135,
     align: "center",
-    render: (value: RecordStatus) => (
-      <Tag color={statusColor[value] || "default"}>
-        {statusLabel[value] || value}
-      </Tag>
-    ),
+    render: (value: RecordStatus) => renderApprovalTag(value),
   },
   {
     title: "Thao tác",
     key: "actions",
-    width: 200,
+    width: 130,
     fixed: "right",
-    align: "center",
+    align: "left",
     render: (_, record) => {
       const isLoading = handlers.isUpdating?.(record.id) ?? false;
 
-      if (record.statusReadonly) {
-        return (
-          <Typography.Text type="secondary">
-            Chưa hỗ trợ đổi trạng thái
-          </Typography.Text>
-        );
-      }
-
-      const options = (
-        record.availableStatuses ??
-        handlers.statusOptions ?? ["pending", "active", "rejected"]
-      ).map((status) => ({
-        value: status,
-        label: statusLabel[status] || status,
-      }));
-
       return (
-        <Select
-          value={record.status}
-          options={options}
-          onChange={(status) => handlers.onStatusChange?.(record.id, status)}
-          disabled={isLoading}
-          loading={isLoading}
-          size="middle"
-          style={{ width: "100%", maxWidth: 160 }}
-        />
+        <Space size={4}>
+          <Tooltip title="Xem hồ sơ">
+            <Button
+              type="text"
+              size="small"
+              icon={<EyeOutlined />}
+              onClick={() => handlers.onViewProfile?.(record)}
+              aria-label="Xem hồ sơ"
+            />
+          </Tooltip>
+          {record.status === "pending" ? (
+            <>
+              <Tooltip title="Duyệt hồ sơ">
+                <Button
+                  type="text"
+                  size="small"
+                  icon={<CheckCircleOutlined />}
+                  style={{ color: "var(--cms-success)" }}
+                  loading={isLoading}
+                  onClick={() => handlers.onStatusChange?.(record, "active")}
+                  aria-label="Duyệt hồ sơ"
+                />
+              </Tooltip>
+              <Tooltip title="Từ chối hồ sơ">
+                <Button
+                  type="text"
+                  danger
+                  size="small"
+                  icon={<CloseCircleOutlined />}
+                  disabled={isLoading}
+                  onClick={() => handlers.onStatusChange?.(record, "rejected")}
+                  aria-label="Từ chối hồ sơ"
+                />
+              </Tooltip>
+            </>
+          ) : record.status === "active" ? (
+            <Tooltip title="Thu hồi quyền chủ phòng">
+              <Button
+                type="text"
+                danger
+                size="small"
+                icon={<StopOutlined />}
+                loading={isLoading}
+                onClick={() => handlers.onStatusChange?.(record, "rejected")}
+                aria-label="Thu hồi quyền chủ phòng"
+              />
+            </Tooltip>
+          ) : (
+            <Tooltip title="Duyệt lại hồ sơ">
+              <Button
+                type="text"
+                size="small"
+                icon={<CheckCircleOutlined />}
+                style={{ color: "var(--cms-success)" }}
+                loading={isLoading}
+                onClick={() => handlers.onStatusChange?.(record, "active")}
+                aria-label="Duyệt lại hồ sơ"
+              />
+            </Tooltip>
+          )}
+        </Space>
       );
     },
   },

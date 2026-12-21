@@ -6,7 +6,7 @@ import {
   LocationDetailDrawer,
   PageHeader,
 } from "@shared/components";
-import { CreateLocationModal, EditLocationModal } from "../../components";
+import { CreateLocationModal } from "../../components";
 import { useLocationManagement } from "../../hooks";
 import "./styles.scss";
 
@@ -78,14 +78,9 @@ export function OwnerLocationsPage() {
       </Card>
 
       <CreateLocationModal
-        open={isCreateModalOpen}
-        onClose={closeCreateModal}
-      />
-
-      <EditLocationModal
-        open={isEditModalOpen}
+        open={isCreateModalOpen || isEditModalOpen}
         record={editingRecord}
-        onClose={handleCloseEdit}
+        onClose={isEditModalOpen ? handleCloseEdit : closeCreateModal}
       />
 
       <LocationDetailDrawer

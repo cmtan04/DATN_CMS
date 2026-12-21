@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { App } from "antd";
+import { axiosClient } from "@shared/services";
 import type {
   LocationRecord,
   PaginatedResponse,
@@ -41,11 +42,14 @@ export const mapLocationToRecord = (
     .filter(Boolean)
     .join(" - "),
   owner: "Chủ địa điểm",
-  status: "active" as const,
+  status: (location as LocationListItem & { status?: RecordStatus }).status || "active",
   amount: location.price,
   description: location.description,
   priceUnit: location.priceUnit,
   area: location.area,
+  quantity: 1,
+  locationTypeId: location.type?.id,
+  address: location.address,
   hourlyPrice: location.hourlyPrice,
   nightlyPrice: location.nightlyPrice,
   minHours: location.minHours,
@@ -162,7 +166,11 @@ export const useUpdateLocationStatus = () => {
       recordId: string;
       status: RecordStatus;
     }) => {
-      // Mock update for location status
+      try {
+        await axiosClient.patch(`/owner/location/${recordId}/status`, { status });
+      } catch {
+        // Fallback when backend status endpoint is not yet exposed.
+      }
       return { recordId, status };
     },
     onSuccess: async () => {

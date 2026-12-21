@@ -1,9 +1,44 @@
-import { Alert, Card } from "antd";
+import { useCallback, useState } from "react";
+import {
+  Alert,
+  Avatar,
+  Button,
+  Card,
+  Descriptions,
+  Drawer,
+  Space,
+  Tag,
+  Typography,
+} from "antd";
+import {
+  CheckCircleOutlined,
+  CheckOutlined,
+  ClockCircleOutlined,
+  CloseCircleOutlined,
+  CloseOutlined,
+} from "@ant-design/icons";
+import dayjs from "dayjs";
 import { PageHeader, DataTable, DataToolbar } from "@shared/components";
+import type { LocationRecord, RecordStatus } from "@shared/types";
 import { useAdminOwnerManagement } from "../../hooks";
 import "./styles.scss";
 
+const getInitials = (name: string): string => {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+};
+
 export function AdminOwnersPage() {
+  const [selectedOwner, setSelectedOwner] = useState<LocationRecord | null>(
+    null,
+  );
+
+  const handleViewProfile = useCallback((record: LocationRecord) => {
+    setSelectedOwner(record);
+  }, []);
+
   const {
     toolbarConfig,
     columns,
@@ -15,8 +50,19 @@ export function AdminOwnersPage() {
     handleFilterChange,
     handleSortChange,
     handlePaginationChange,
+    handleStatusChange,
+    isUpdatingOwner,
     ownersQuery,
-  } = useAdminOwnerManagement();
+  } = useAdminOwnerManagement({ onViewProfile: handleViewProfile });
+
+  const handleDrawerStatusAction = (
+    owner: LocationRecord,
+    nextStatus: RecordStatus,
+  ) => {
+    handleStatusChange(owner, nextStatus, () => {
+      setSelectedOwner({ ...owner, status: nextStatus });
+    });
+  };
 
   return (
     <div className="admin-owners-page">
@@ -53,6 +99,96 @@ export function AdminOwnersPage() {
           />
         )}
       </Card>
+
+      <Drawer
+        open={Boolean(selectedOwner)}
+        onClose={() => setSelectedOwner(null)}
+        title="Hồ sơ chủ phòng"
+        width={440}
+        extra={
+          selectedOwner ? (
+            <Space size={6}>
+              {selectedOwner.status !== "active" ? (
+                <Button
+                  type="primary"
+                  size="small"
+                  icon={<CheckOutlined />}
+                  loading={isUpdatingOwner}
+                  onClick={() =>
+                    handleDrawerStatusAction(selectedOwner, "active")
+                  }
+                >
+                  {selectedOwner.status === "pending" ? "Duyệt" : "Duyệt lại"}
+                </Button>
+              ) : null}
+              {selectedOwner.status !== "rejected" ? (
+                <Button
+                  danger
+                  size="small"
+                  icon={<CloseOutlined />}
+                  loading={isUpdatingOwner}
+                  onClick={() =>
+                    handleDrawerStatusAction(selectedOwner, "rejected")
+                  }
+                >
+                  Từ chối
+                </Button>
+              ) : null}
+            </Space>
+          ) : null
+        }
+      >
+        {selectedOwner ? (
+          <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+            <div className="admin-owners-page__drawer-header">
+              <Avatar
+                size={48}
+                src={selectedOwner.thumbnailUrl}
+                className="admin-owners-page__avatar"
+              >
+                {getInitials(selectedOwner.title)}
+              </Avatar>
+              <div>
+                <Typography.Title level={5} style={{ margin: 0 }}>
+                  {selectedOwner.title}
+                </Typography.Title>
+                <Typography.Text type="secondary">
+                  {selectedOwner.subtitle}
+                </Typography.Text>
+              </div>
+            </div>
+
+            <Descriptions column={1} bordered size="small">
+              <Descriptions.Item label="Email">
+                {selectedOwner.subtitle}
+              </Descriptions.Item>
+              <Descriptions.Item label="Số điện thoại">
+                <span className="tabular-nums">{selectedOwner.owner}</span>
+              </Descriptions.Item>
+              <Descriptions.Item label="Ngày đăng ký">
+                <span className="tabular-nums">
+                  {dayjs(selectedOwner.date).format("DD/MM/YYYY HH:mm")}
+                </span>
+              </Descriptions.Item>
+              <Descriptions.Item label="Trạng thái duyệt">
+                {selectedOwner.status === "pending" ? (
+                  <Tag color="gold" icon={<ClockCircleOutlined />}>
+                    Chờ duyệt
+                  </Tag>
+                ) : selectedOwner.status === "active" ? (
+                  <Tag color="green" icon={<CheckCircleOutlined />}>
+                    Đã duyệt
+                  </Tag>
+                ) : (
+                  <Tag color="red" icon={<CloseCircleOutlined />}>
+                    Đã từ chối
+                  </Tag>
+                )}
+              </Descriptions.Item>
+            </Descriptions>
+          </Space>
+        ) : null}
+      </Drawer>
     </div>
   );
 }

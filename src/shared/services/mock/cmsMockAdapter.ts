@@ -24,11 +24,17 @@ export interface CmsMockRefund {
   customerName: string;
   locationName: string;
   amount: number;
+  depositAmount?: number;
+  refundPercent?: number;
   bankName: string;
   bankAccountNumber: string;
   bankAccountHolder: string;
   status: "PENDING" | "APPROVED" | "COMPLETED" | "REJECTED";
   reason: string;
+  rejectReason?: string;
+  bookedAt?: string;
+  cancelledAt?: string;
+  checkInAt?: string;
   createdAt: string;
 }
 
@@ -228,13 +234,18 @@ const createInitialState = (): CmsMockState => ({
       bookingCode: "SHB-20261219-09",
       customerName: "Phạm Gia Huy",
       locationName: "The Coastal Teal Suite — Hồ Tây",
-      amount: 133500,
+      amount: 267000,
+      depositAmount: 267000,
+      refundPercent: 100,
       bankName: "Vietcombank",
       bankAccountNumber: "0011004567890",
       bankAccountHolder: "PHAM GIA HUY",
       status: "PENDING",
-      reason: "Khách hủy trước 48h — đủ điều kiện hoàn 100% cọc.",
-      createdAt: "2026-12-19T14:20:00.000Z",
+      reason: "Khách hủy trước 78h — đủ điều kiện hoàn 100% cọc.",
+      bookedAt: "2026-12-16T09:15:00.000Z",
+      cancelledAt: "2026-12-18T10:00:00.000Z",
+      checkInAt: "2026-12-21T16:00:00.000Z",
+      createdAt: "2026-12-18T10:00:00.000Z",
     },
     {
       id: 1002,
@@ -242,11 +253,16 @@ const createInitialState = (): CmsMockState => ({
       customerName: "Vũ Khánh Linh",
       locationName: "Sơn Trà Breeze Studio — Mỹ Khê",
       amount: 90000,
+      depositAmount: 180000,
+      refundPercent: 50,
       bankName: "Techcombank",
       bankAccountNumber: "19034567890123",
       bankAccountHolder: "VU KHANH LINH",
       status: "COMPLETED",
-      reason: "Thay đổi lịch trình công tác.",
+      reason: "Thay đổi lịch trình công tác (hủy trước 53h, hoàn 50% cọc).",
+      bookedAt: "2026-12-14T20:10:00.000Z",
+      cancelledAt: "2026-12-17T09:05:00.000Z",
+      checkInAt: "2026-12-19T14:00:00.000Z",
       createdAt: "2026-12-17T09:05:00.000Z",
     },
     {
@@ -255,12 +271,17 @@ const createInitialState = (): CmsMockState => ({
       customerName: "Hoàng Tuấn Kiệt",
       locationName: "Sơn Trà Breeze Studio — Mỹ Khê",
       amount: 360000,
+      depositAmount: 360000,
+      refundPercent: 100,
       bankName: "MB Bank",
       bankAccountNumber: "0988665544001",
       bankAccountHolder: "HOANG TUAN KIET",
       status: "APPROVED",
-      reason: "Cơ sở bảo trì đột xuất, hoàn tiền toàn bộ.",
-      createdAt: "2026-12-16T10:15:00.000Z",
+      reason: "Cơ sở bảo trì đột xuất, hoàn tiền toàn bộ (hủy trước 76h).",
+      bookedAt: "2026-12-12T11:30:00.000Z",
+      cancelledAt: "2026-12-15T10:15:00.000Z",
+      checkInAt: "2026-12-18T14:00:00.000Z",
+      createdAt: "2026-12-15T10:15:00.000Z",
     },
     {
       id: 1004,
@@ -268,11 +289,16 @@ const createInitialState = (): CmsMockState => ({
       customerName: "Trần Mai Phương",
       locationName: "Saigon Horizon Loft — Quận 1",
       amount: 172500,
+      depositAmount: 345000,
+      refundPercent: 50,
       bankName: "ACB",
       bankAccountNumber: "112233445566",
       bankAccountHolder: "TRAN MAI PHUONG",
       status: "PENDING",
-      reason: "Đặt nhầm ngày nhận phòng, yêu cầu hủy đổi.",
+      reason: "Đặt nhầm ngày nhận phòng, hủy trước 46h (hoàn 50% cọc).",
+      bookedAt: "2026-12-14T13:05:00.000Z",
+      cancelledAt: "2026-12-14T15:40:00.000Z",
+      checkInAt: "2026-12-16T14:00:00.000Z",
       createdAt: "2026-12-14T15:40:00.000Z",
     },
     {
@@ -280,12 +306,18 @@ const createInitialState = (): CmsMockState => ({
       bookingCode: "SHB-20261210-08",
       customerName: "Đỗ Quang Vinh",
       locationName: "Đà Lạt Pinewood Cabin",
-      amount: 202500,
+      amount: 0,
+      depositAmount: 202500,
+      refundPercent: 0,
       bankName: "BIDV",
       bankAccountNumber: "3141000998877",
       bankAccountHolder: "DO QUANG VINH",
       status: "REJECTED",
-      reason: "Hủy sát giờ nhận phòng (< 12h), không đủ điều kiện hoàn cọc.",
+      reason: "Hủy sát giờ nhận phòng (< 24h), không đủ điều kiện hoàn cọc.",
+      rejectReason: "Khách hủy sát giờ nhận phòng (còn 6 giờ), vi phạm chính sách hoàn cọc.",
+      bookedAt: "2026-12-08T18:45:00.000Z",
+      cancelledAt: "2026-12-10T20:00:00.000Z",
+      checkInAt: "2026-12-11T02:00:00.000Z",
       createdAt: "2026-12-10T20:00:00.000Z",
     },
   ],
@@ -901,11 +933,21 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
   const toggleCatMatch = path.match(/^\/locations\/location-types\/(\d+)$/);
   if (method === "patch" && toggleCatMatch) {
     const id = Number(toggleCatMatch[1]);
+    const patch =
+      typeof body.code === "string"
+        ? { ...body, code: String(body.code).trim().toUpperCase() }
+        : body;
     state.categories = state.categories.map((c) =>
-      c.id === id ? { ...c, ...body } : c,
+      c.id === id ? { ...c, ...patch } : c,
     );
     writeState(state);
     return makeResponse(config, state.categories.find((c) => c.id === id));
+  }
+  if (method === "delete" && toggleCatMatch) {
+    const id = Number(toggleCatMatch[1]);
+    state.categories = state.categories.filter((c) => c.id !== id);
+    writeState(state);
+    return makeResponse(config, { deleted: true, id });
   }
   if (method === "get" && path === "/services") {
     return makeResponse(config, state.services);
@@ -930,16 +972,62 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
     writeState(state);
     return makeResponse(config, state.services.find((s) => s.id === id));
   }
+  if (method === "delete" && svcMatch) {
+    const id = Number(svcMatch[1]);
+    state.services = state.services.filter((s) => s.id !== id);
+    writeState(state);
+    return makeResponse(config, { deleted: true, id });
+  }
 
   // --- REFUNDS (UC-10.4) ---
+  const hydrateRefund = (
+    refund: CmsMockRefund,
+    defaults: CmsMockRefund[],
+  ): CmsMockRefund => {
+    const seed = defaults.find((item) => item.id === refund.id);
+    return {
+      ...refund,
+      amount: seed?.amount ?? refund.amount,
+      depositAmount: refund.depositAmount ?? seed?.depositAmount,
+      refundPercent: refund.refundPercent ?? seed?.refundPercent,
+      bookedAt: refund.bookedAt ?? seed?.bookedAt,
+      cancelledAt: refund.cancelledAt ?? seed?.cancelledAt,
+      checkInAt: refund.checkInAt ?? seed?.checkInAt,
+      rejectReason: refund.rejectReason ?? seed?.rejectReason,
+    };
+  };
   if (method === "get" && path === "/admin/refunds") {
-    return makeResponse(config, { data: state.refunds, meta: { total: state.refunds.length } });
+    const defaults = createInitialState().refunds;
+    const hydrated = state.refunds.map((refund) =>
+      hydrateRefund(refund, defaults),
+    );
+    return makeResponse(config, { data: hydrated, meta: { total: hydrated.length } });
+  }
+  const refundDetailMatch = path.match(/^\/admin\/refunds\/(\d+)$/);
+  if (method === "get" && refundDetailMatch) {
+    const id = Number(refundDetailMatch[1]);
+    const target = state.refunds.find((r) => r.id === id);
+    if (!target) {
+      throw makeError(config, 404, `Không tìm thấy hồ sơ hoàn tiền #${id}`);
+    }
+    return makeResponse(
+      config,
+      hydrateRefund(target, createInitialState().refunds),
+    );
   }
   const refundMatch = path.match(/^\/admin\/refunds\/(\d+)$/);
   if (method === "patch" && refundMatch) {
     const id = Number(refundMatch[1]);
     state.refunds = state.refunds.map((r) =>
-      r.id === id ? { ...r, status: (body.status as CmsMockRefund["status"]) || "COMPLETED" } : r,
+      r.id === id
+        ? {
+            ...r,
+            status: (body.status as CmsMockRefund["status"]) || "COMPLETED",
+            ...(body.rejectReason
+              ? { rejectReason: String(body.rejectReason) }
+              : {}),
+          }
+        : r,
     );
     writeState(state);
     return makeResponse(config, state.refunds.find((r) => r.id === id));
@@ -974,6 +1062,7 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
     let filtered = [...state.locations];
     const keyword = String(params.keyword || "").trim().toLowerCase();
     const locationTypeId = params.locationTypeId ? Number(params.locationTypeId) : undefined;
+    const status = String(params.status || "").trim().toLowerCase();
     if (keyword) {
       filtered = filtered.filter(
         (loc) =>
@@ -983,6 +1072,11 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
     }
     if (locationTypeId) {
       filtered = filtered.filter((loc) => loc.type.id === locationTypeId);
+    }
+    if (status) {
+      filtered = filtered.filter((loc) => loc.status === status);
+    } else {
+      filtered = filtered.filter((loc) => loc.status !== "locked");
     }
     return makeResponse(config, {
       data: filtered,
@@ -1026,12 +1120,42 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
     writeState(state);
     return makeResponse(config, created, 201);
   }
+  const locationStatusMatch = path.match(/^\/(?:admin\/locations|owner\/location|locations)\/(\d+)\/status$/);
+  if (method === "patch" && locationStatusMatch) {
+    const id = Number(locationStatusMatch[1]);
+    const nextStatus = String(body.status || "active").toLowerCase();
+    state.locations = state.locations.map((loc) =>
+      loc.id === id
+        ? {
+            ...loc,
+            status: nextStatus as CmsMockLocation["status"],
+            isActive: nextStatus === "active",
+            isLocked: nextStatus === "locked",
+          }
+        : loc,
+    );
+    writeState(state);
+    return makeResponse(config, { id: String(id), status: nextStatus });
+  }
   const locationMatch = path.match(/^\/owner\/location\/(\d+)$/);
   if (method === "patch" && locationMatch) {
     const id = Number(locationMatch[1]);
-    state.locations = state.locations.map((loc) =>
-      loc.id === id ? { ...loc, ...body } : loc,
-    );
+    state.locations = state.locations.map((loc) => {
+      if (loc.id !== id) return loc;
+      const nextType = body.locationTypeId
+        ? state.categories.find((c) => c.id === Number(body.locationTypeId))
+        : undefined;
+      return {
+        ...loc,
+        ...body,
+        address: body.address
+          ? { ...loc.address, ...(body.address as Record<string, unknown>) }
+          : loc.address,
+        type: nextType
+          ? { id: nextType.id, name: nextType.name, code: nextType.code }
+          : loc.type,
+      };
+    });
     writeState(state);
     return makeResponse(config, state.locations.find((loc) => loc.id === id) ?? {});
   }

@@ -1,9 +1,15 @@
 import type { ColumnsType } from "antd/es/table";
 import { Avatar, Tag, Typography } from "antd";
-import { UserOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import type { LocationRecord } from "@shared/types";
 import { formatCurrency, statusColor, statusLabel } from "@shared/utils";
+
+const getInitials = (name: string): string => {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+};
 
 export const getCustomerColumns = (): ColumnsType<LocationRecord> => [
   {
@@ -13,10 +19,12 @@ export const getCustomerColumns = (): ColumnsType<LocationRecord> => [
     render: (_, record) => (
       <div className="table-media-cell">
         <Avatar
-          icon={<UserOutlined />}
-          className="table-media-cell__avatar"
-          style={{ backgroundColor: "var(--cms-accent)" }}
-        />
+          size={38}
+          src={record.thumbnailUrl}
+          className="table-media-cell__avatar--initials"
+        >
+          {getInitials(record.title)}
+        </Avatar>
         <div className="table-media-cell__content">
           <Typography.Text
             className="table-media-cell__title"
@@ -42,7 +50,7 @@ export const getCustomerColumns = (): ColumnsType<LocationRecord> => [
     key: "contact",
     width: 200,
     render: (value: string) => (
-      <Typography.Text>{value || "-"}</Typography.Text>
+      <Typography.Text className="tabular-nums">{value || "-"}</Typography.Text>
     ),
   },
   {
@@ -53,7 +61,9 @@ export const getCustomerColumns = (): ColumnsType<LocationRecord> => [
     align: "right",
     render: (value?: number) =>
       value ? (
-        <Typography.Text strong>{formatCurrency(value)}</Typography.Text>
+        <Typography.Text strong className="tabular-nums">
+          {formatCurrency(value)}
+        </Typography.Text>
       ) : (
         "-"
       ),
@@ -62,10 +72,13 @@ export const getCustomerColumns = (): ColumnsType<LocationRecord> => [
     title: "Lần gần nhất",
     dataIndex: "date",
     key: "lastActivity",
-    width: 150,
-    align: "center",
-    render: (value: string) =>
-      value ? dayjs(value).format("DD/MM/YYYY") : "-",
+    width: 135,
+    align: "left",
+    render: (value: string) => (
+      <span className="tabular-nums">
+        {value ? dayjs(value).format("DD/MM/YYYY") : "-"}
+      </span>
+    ),
   },
   {
     title: "Trạng thái",

@@ -8,6 +8,7 @@ export type RecordStatus =
   | "hidden"
   | "locked"
   | "confirmed"
+  | "checked_in"
   | "cancelled"
   | "completed"
   | "processing"
@@ -68,6 +69,15 @@ export interface LocationRecord {
   nightlyPrice?: number | null;
   minHours?: number;
   bufferMinutes?: number;
+  locationTypeId?: number;
+  address?: {
+    fullAddress?: string;
+    province?: string;
+    district?: string;
+    country?: string;
+    lat?: number;
+    lng?: number;
+  } | null;
   bookingType?: BookingType;
   startTime?: string;
   endTime?: string;

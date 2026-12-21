@@ -48,7 +48,9 @@ export const getAdminBookingColumns = (
     align: "right",
     render: (value?: number) =>
       value ? (
-        <Typography.Text strong>{formatCurrency(value)}</Typography.Text>
+        <Typography.Text strong className="tabular-nums">
+          {formatCurrency(value)}
+        </Typography.Text>
       ) : (
         "-"
       ),
@@ -57,10 +59,13 @@ export const getAdminBookingColumns = (
     title: "Ngày đặt",
     dataIndex: "date",
     key: "date",
-    width: 150,
-    align: "center",
-    render: (value: string) =>
-      value ? dayjs(value).format("DD/MM/YYYY HH:mm") : "-",
+    width: 155,
+    align: "left",
+    render: (value: string) => (
+      <span className="tabular-nums">
+        {value ? dayjs(value).format("DD/MM/YYYY HH:mm") : "-"}
+      </span>
+    ),
   },
   {
     title: "Trạng thái",
@@ -79,7 +84,7 @@ export const getAdminBookingColumns = (
     key: "actions",
     width: 100,
     fixed: "right",
-    align: "center",
+    align: "left",
     render: (_, record) => (
       <Space size={4}>
         {handlers.onView ? (

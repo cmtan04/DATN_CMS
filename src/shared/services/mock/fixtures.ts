@@ -214,7 +214,7 @@ export const records: Record<CmsSection, LocationRecord[]> = {
       subtitle: "Sơn Trà Breeze Studio — Mỹ Khê",
       locationName: "Sơn Trà Breeze Studio — Mỹ Khê",
       owner: "Trần Quốc Bảo",
-      status: "completed",
+      status: "checked_in",
       amount: 540000,
       bookingType: "HOURLY",
       startTime: "2026-12-21T09:00:00",

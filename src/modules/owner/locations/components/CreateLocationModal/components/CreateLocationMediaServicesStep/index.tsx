@@ -6,12 +6,12 @@ import {
   Empty,
   Form,
   Input,
-  InputNumber,
   Select,
   Spin,
   Typography,
   Upload,
 } from "antd";
+import { FormattedNumberInput } from "@shared/components";
 import type { FormInstance } from "antd";
 import type { KeyboardEvent } from "react";
 import type {
@@ -181,9 +181,8 @@ export function CreateLocationMediaServicesStep({
                             ]
                       }
                     >
-                      <InputNumber
+                      <FormattedNumberInput
                         min={1}
-                        precision={0}
                         disabled={isFree}
                         placeholder="Giá"
                         className="create-location-modal__full-control"

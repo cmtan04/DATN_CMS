@@ -1,13 +1,50 @@
 import type { ColumnsType } from "antd/es/table";
 import { Button, Space, Tag, Tooltip, Typography } from "antd";
-import { EyeOutlined } from "@ant-design/icons";
+import {
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  EyeOutlined,
+  LoginOutlined,
+  LogoutOutlined,
+} from "@ant-design/icons";
 import dayjs from "dayjs";
 import type { LocationRecord, RecordStatus } from "@shared/types";
 import { formatCurrency, statusColor, statusLabel } from "@shared/utils";
 
 export interface BookingActionHandlers {
   onView?: (record: LocationRecord) => void;
+  onCheckIn?: (record: LocationRecord) => void;
+  onCheckOut?: (record: LocationRecord) => void;
 }
+
+const renderStatusTag = (value: RecordStatus) => {
+  if (value === "checked_in") {
+    return (
+      <Tag color="cyan" icon={<LoginOutlined />}>
+        {statusLabel[value]}
+      </Tag>
+    );
+  }
+  if (value === "confirmed") {
+    return (
+      <Tag color="blue" icon={<ClockCircleOutlined />}>
+        {statusLabel[value]}
+      </Tag>
+    );
+  }
+  if (value === "completed") {
+    return (
+      <Tag color="green" icon={<CheckCircleOutlined />}>
+        {statusLabel[value]}
+      </Tag>
+    );
+  }
+  return (
+    <Tag color={statusColor[value] || "default"}>
+      {statusLabel[value] || value}
+    </Tag>
+  );
+};
 
 export const getBookingColumns = (
   handlers: BookingActionHandlers = {},
@@ -15,19 +52,28 @@ export const getBookingColumns = (
   {
     title: "Mã đặt phòng / Khách",
     key: "info",
-    minWidth: 220,
+    minWidth: 200,
     render: (_, record) => (
       <div>
         <Typography.Text strong ellipsis={{ tooltip: record.title }}>
           {record.title}
         </Typography.Text>
-        {record.subtitle ? (
-          <div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "0 8px" }}>
+          {record.subtitle ? (
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               {record.subtitle}
             </Typography.Text>
-          </div>
-        ) : null}
+          ) : null}
+          {record.date ? (
+            <Typography.Text
+              type="secondary"
+              className="tabular-nums"
+              style={{ fontSize: 12 }}
+            >
+              · {dayjs(record.date).format("DD/MM/YY")}
+            </Typography.Text>
+          ) : null}
+        </div>
       </div>
     ),
   },
@@ -35,7 +81,7 @@ export const getBookingColumns = (
     title: "Hình thức",
     dataIndex: "bookingType",
     key: "bookingType",
-    width: 120,
+    width: 100,
     align: "center",
     render: (value?: string) => {
       if (value === "HOURLY") {
@@ -45,74 +91,60 @@ export const getBookingColumns = (
     },
   },
   {
-    title: "Khung giờ nhận / trả",
+    title: "Nhận / Trả",
     key: "timeRange",
-    width: 210,
+    width: 175,
     render: (_, record) => {
       if (!record.startTime || !record.endTime) {
-        return record.date ? dayjs(record.date).format("DD/MM/YYYY") : "-";
+        return record.date ? (
+          <span className="tabular-nums">
+            {dayjs(record.date).format("DD/MM/YYYY")}
+          </span>
+        ) : (
+          "-"
+        );
       }
       const start = dayjs(record.startTime);
       const end = dayjs(record.endTime);
       const sameDay = start.isSame(end, "day");
       return (
-        <Typography.Text style={{ fontSize: 12 }}>
+        <Typography.Text className="tabular-nums" style={{ fontSize: 12 }}>
           {sameDay
-            ? `${start.format("DD/MM/YYYY HH:mm")} - ${end.format("HH:mm")}`
+            ? `${start.format("DD/MM HH:mm")} - ${end.format("HH:mm")}`
             : `${start.format("DD/MM HH:mm")} → ${end.format("DD/MM HH:mm")}`}
         </Typography.Text>
       );
     },
   },
   {
-    title: "Khách hàng",
-    dataIndex: "owner",
-    key: "customer",
-    width: 160,
-    render: (value: string) => (
-      <Typography.Text>{value || "-"}</Typography.Text>
-    ),
-  },
-  {
     title: "Tổng tiền",
     dataIndex: "amount",
     key: "amount",
-    width: 140,
+    width: 125,
     align: "right",
     render: (value?: number) =>
       value ? (
-        <Typography.Text strong>{formatCurrency(value)}</Typography.Text>
+        <Typography.Text strong className="tabular-nums">
+          {formatCurrency(value)}
+        </Typography.Text>
       ) : (
         "-"
       ),
   },
   {
-    title: "Ngày đặt",
-    dataIndex: "date",
-    key: "date",
-    width: 150,
-    align: "center",
-    render: (value: string) =>
-      value ? dayjs(value).format("DD/MM/YYYY HH:mm") : "-",
-  },
-  {
     title: "Trạng thái",
     dataIndex: "status",
     key: "status",
-    width: 140,
+    width: 135,
     align: "center",
-    render: (value: RecordStatus) => (
-      <Tag color={statusColor[value] || "default"}>
-        {statusLabel[value] || value}
-      </Tag>
-    ),
+    render: (value: RecordStatus) => renderStatusTag(value),
   },
   {
     title: "Thao tác",
     key: "actions",
-    width: 100,
+    width: 165,
     fixed: "right",
-    align: "center",
+    align: "left",
     render: (_, record) => (
       <Space size={4}>
         {handlers.onView ? (
@@ -124,6 +156,26 @@ export const getBookingColumns = (
               onClick={() => handlers.onView?.(record)}
             />
           </Tooltip>
+        ) : null}
+        {record.status === "confirmed" && handlers.onCheckIn ? (
+          <Button
+            type="primary"
+            ghost
+            size="small"
+            icon={<LoginOutlined />}
+            onClick={() => handlers.onCheckIn?.(record)}
+          >
+            Check-in
+          </Button>
+        ) : null}
+        {record.status === "checked_in" && handlers.onCheckOut ? (
+          <Button
+            size="small"
+            icon={<LogoutOutlined />}
+            onClick={() => handlers.onCheckOut?.(record)}
+          >
+            Check-out
+          </Button>
         ) : null}
       </Space>
     ),

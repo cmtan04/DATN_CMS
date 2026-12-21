@@ -18,7 +18,7 @@ export const useLocationManagement = () => {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState<LocationRecord | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
 
   const { data: locationTypes = [] } = useLocationTypes();
 
@@ -149,35 +149,70 @@ export const useLocationManagement = () => {
 
   const handleToggleStatus = useCallback(
     (record: LocationRecord) => {
-      const nextStatus = record.status === "active" ? "hidden" : "active";
-      updateStatus.mutate(
-        { recordId: record.id, status: nextStatus },
-        {
-          onSuccess: () => {
-            message.success(
-              nextStatus === "active"
-                ? "Đã kích hoạt địa điểm thành công."
-                : "Đã tạm ngưng địa điểm.",
-            );
-          },
+      const isActive = record.status === "active";
+      const nextStatus = isActive ? "hidden" : "active";
+
+      modal.confirm({
+        title: isActive
+          ? "Tạm ngưng hoạt động địa điểm"
+          : "Tiếp tục hoạt động địa điểm",
+        content: isActive
+          ? `Bạn có chắc chắn muốn tạm ngưng hoạt động địa điểm "${record.title}"? Địa điểm sẽ tạm ẩn khỏi danh sách tìm kiếm của khách hàng.`
+          : `Bạn có chắc chắn muốn tiếp tục hoạt động địa điểm "${record.title}"? Địa điểm sẽ hiển thị trở lại để khách hàng đặt phòng.`,
+        okText: isActive ? "Tạm ngưng" : "Tiếp tục hoạt động",
+        cancelText: "Hủy",
+        centered: true,
+        okButtonProps: isActive ? { danger: true } : undefined,
+        onOk: () => {
+          updateStatus.mutate(
+            { recordId: record.id, status: nextStatus },
+            {
+              onSuccess: () => {
+                setSelectedRecord((prev) =>
+                  prev?.id === record.id ? { ...prev, status: nextStatus } : prev,
+                );
+                message.success(
+                  nextStatus === "active"
+                    ? "Đã tiếp tục hoạt động địa điểm."
+                    : "Đã tạm ngưng hoạt động địa điểm.",
+                );
+              },
+            },
+          );
         },
-      );
+      });
     },
-    [message, updateStatus],
+    [message, modal, updateStatus],
   );
 
   const handleDeleteRecord = useCallback(
     (record: LocationRecord) => {
-      updateStatus.mutate(
-        { recordId: record.id, status: "locked" },
-        {
-          onSuccess: () => {
-            message.success(`Đã xóa mục "${record.title}".`);
-          },
+      modal.confirm({
+        title: "Xóa địa điểm",
+        content: `Bạn có chắc chắn muốn xóa địa điểm "${record.title}"?`,
+        okText: "Xóa",
+        cancelText: "Hủy",
+        centered: true,
+        okButtonProps: { danger: true },
+        onOk: () => {
+          updateStatus.mutate(
+            { recordId: record.id, status: "locked" },
+            {
+              onSuccess: () => {
+                setSelectedRecord((prev) =>
+                  prev?.id === record.id ? null : prev,
+                );
+                setIsDetailOpen((prev) =>
+                  selectedRecord?.id === record.id ? false : prev,
+                );
+                message.success(`Đã xóa mục "${record.title}".`);
+              },
+            },
+          );
         },
-      );
+      });
     },
-    [message, updateStatus],
+    [message, modal, selectedRecord?.id, updateStatus],
   );
 
   const handleOpenEdit = useCallback((record: LocationRecord) => {

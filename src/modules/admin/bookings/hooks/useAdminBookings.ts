@@ -1,7 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { TablePaginationConfig } from "antd/es/table";
-import { App } from "antd";
 import { useQuery } from "@tanstack/react-query";
 import type {
   LocationRecord,
@@ -13,9 +12,12 @@ import type {
 import { cmsMockService } from "@shared/services";
 import { adminBookingToolbarConfig, getAdminBookingColumns } from "../config";
 
-export const useAdminBookings = () => {
+interface UseAdminBookingsOptions {
+  onView?: (record: LocationRecord) => void;
+}
+
+export const useAdminBookings = (options: UseAdminBookingsOptions = {}) => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { message } = App.useApp();
   const toolbarConfig = adminBookingToolbarConfig;
 
   const rawPage = parseInt(searchParams.get("page") || "1", 10);
@@ -142,11 +144,11 @@ export const useAdminBookings = () => {
     placeholderData: (prev) => prev,
   });
 
-  const columns = useMemo(() => {
-    return getAdminBookingColumns({
-      onView: (rec) => message.info(`Xem chi tiết đơn đặt: ${rec.title}`),
-    });
-  }, [message]);
+  const { onView } = options;
+  const columns = useMemo(
+    () => getAdminBookingColumns({ onView }),
+    [onView],
+  );
 
   return {
     toolbarConfig,

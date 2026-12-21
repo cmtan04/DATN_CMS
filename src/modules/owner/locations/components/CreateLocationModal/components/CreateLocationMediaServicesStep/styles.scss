@@ -1,3 +1,6 @@
 .create-location-media-services-step {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
 }

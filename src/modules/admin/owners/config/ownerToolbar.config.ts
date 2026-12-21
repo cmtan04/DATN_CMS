@@ -17,14 +17,14 @@ export const ownerToolbarConfig: SectionToolbarConfig = {
   sortOptions: [
     {
       label: "Ngày đăng ký: Mới nhất",
-      value: "updatedAt_DESC",
-      sortBy: "updatedAt",
+      value: "createdAt_DESC",
+      sortBy: "createdAt",
       sortOrder: "DESC",
     },
     {
       label: "Ngày đăng ký: Sớm nhất",
-      value: "updatedAt_ASC",
-      sortBy: "updatedAt",
+      value: "createdAt_ASC",
+      sortBy: "createdAt",
       sortOrder: "ASC",
     },
     {
@@ -35,7 +35,7 @@ export const ownerToolbarConfig: SectionToolbarConfig = {
     },
   ],
   defaultSort: {
-    sortBy: "updatedAt",
+    sortBy: "createdAt",
     sortOrder: "DESC",
   },
 };

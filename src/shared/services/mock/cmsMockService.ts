@@ -12,7 +12,7 @@ import type {
 import { formatCurrency, statusLabel } from "../../utils";
 import { accounts, records } from "./fixtures";
 
-export const CMS_MOCK_RECORDS_STORAGE_KEY = "cms-datn-records-v4";
+export const CMS_MOCK_RECORDS_STORAGE_KEY = "cms-datn-records-v5";
 const storageKey = CMS_MOCK_RECORDS_STORAGE_KEY;
 
 type RecordStore = Record<CmsSection, LocationRecord[]>;
@@ -223,6 +223,33 @@ const buildRecentCustomers = (visibleCustomers: LocationRecord[]) =>
     }));
 
 export const cmsMockService = {
+  async updateBookingStatusByCode(
+    bookingCode: string,
+    status: RecordStatus,
+  ): Promise<void> {
+    const normalized = bookingCode.trim().toUpperCase();
+    if (!normalized) return;
+
+    const store = readStore();
+    let changed = false;
+    store.bookings = store.bookings.map((record) => {
+      const code = record.title.split(" - ")[0]?.trim().toUpperCase();
+      if (
+        record.id.toUpperCase() === normalized ||
+        code === normalized ||
+        record.title.toUpperCase().startsWith(normalized)
+      ) {
+        changed = true;
+        return { ...record, status };
+      }
+      return record;
+    });
+
+    if (changed) {
+      writeStore(store);
+    }
+  },
+
   async login(email: string, password: string): Promise<AuthUser> {
     await delay();
     const account = accounts.find(

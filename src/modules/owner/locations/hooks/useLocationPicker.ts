@@ -12,6 +12,7 @@ interface UseLocationPickerParams {
   form: FormInstance<CreateLocationFormValues>;
   open: boolean;
   isLocationStepActive: boolean;
+  initialPosition?: SelectedPosition | null;
 }
 
 const DEFAULT_LOCATION: SelectedPosition = {
@@ -23,9 +24,10 @@ export const useLocationPicker = ({
   form,
   open,
   isLocationStepActive,
+  initialPosition,
 }: UseLocationPickerParams) => {
   const [selectedPosition, setSelectedPosition] =
-    useState<SelectedPosition>(DEFAULT_LOCATION);
+    useState<SelectedPosition | null>(null);
 
   const [locationSearchKeyword, setLocationSearchKeyword] = useState("");
   const [locationSearchResults, setLocationSearchResults] = useState<
@@ -48,7 +50,7 @@ export const useLocationPicker = ({
     locationRequestIdRef.current += 1;
     hasRequestedCurrentLocationRef.current = false;
 
-    setSelectedPosition(DEFAULT_LOCATION);
+    setSelectedPosition(null);
     setLocationSearchKeyword("");
     setLocationSearchResults([]);
     setIsSearchingLocation(false);
@@ -167,6 +169,14 @@ export const useLocationPicker = ({
   );
 
   useEffect(() => {
+    if (!open || !initialPosition) {
+      return;
+    }
+
+    hasRequestedCurrentLocationRef.current = true;
+  }, [initialPosition, open]);
+
+  useEffect(() => {
     if (
       !open ||
       !isLocationStepActive ||
@@ -206,7 +216,7 @@ export const useLocationPicker = ({
   );
 
   return {
-    selectedPosition,
+    selectedPosition: selectedPosition ?? initialPosition ?? DEFAULT_LOCATION,
     locationSearchKeyword,
     locationSearchResults,
     isSearchingLocation,

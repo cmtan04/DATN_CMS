@@ -6,6 +6,38 @@
   }
 }
 
+.dashboard-chart-card__pills {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dashboard-chart-card__pill {
+  align-items: center;
+  background: var(--cms-surface-subtle);
+  border: 1px solid var(--cms-border);
+  border-radius: 999px;
+  color: var(--cms-text-secondary);
+  display: inline-flex;
+  font-size: 12px;
+  font-weight: 500;
+  gap: 6px;
+  padding: 3px 10px;
+}
+
+.dashboard-chart-card__dot {
+  border-radius: 999px;
+  height: 7px;
+  width: 7px;
+}
+
+.dashboard-chart-card__total {
+  color: var(--cms-text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
 .dashboard-chart-card__canvas {
   height: 320px;
   min-width: 0;
@@ -18,22 +50,60 @@
   gap: 12px;
 }
 
+.dashboard-chart-card__donut-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.dashboard-chart-card__donut-center {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  left: 50%;
+  pointer-events: none;
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.dashboard-chart-card__donut-value {
+  color: var(--cms-text);
+  font-family: var(--cms-font-heading);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.dashboard-chart-card__donut-label {
+  color: var(--cms-text-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
 .dashboard-chart-card__legend {
   display: grid;
-  gap: 10px;
+  gap: 6px;
   width: 100%;
 }
 
 .dashboard-chart-card__legend-item {
   align-items: center;
+  border-radius: 8px;
   display: grid;
   gap: 10px;
   grid-template-columns: 10px minmax(0, 1fr) auto;
+  padding: 6px 8px;
+  transition: background-color 0.16s ease;
+
+  &:hover {
+    background: var(--cms-surface-subtle);
+  }
 
   span:first-child {
     border-radius: 999px;
-    height: 10px;
-    width: 10px;
+    height: 9px;
+    width: 9px;
   }
 }
 

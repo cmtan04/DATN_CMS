@@ -23,7 +23,6 @@ import {
   EyeOutlined,
   MessageOutlined,
   StarFilled,
-  UserOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import type { LocationListItem } from "@shared/types";
@@ -40,6 +39,13 @@ interface LocationReviewsPanelProps {
   isLoadingLocations: boolean;
   isErrorLocations: boolean;
 }
+
+const getInitials = (name: string): string => {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+};
 
 export function LocationReviewsPanel({
   mode,
@@ -110,34 +116,48 @@ export function LocationReviewsPanel({
     {
       title: "Khách hàng",
       key: "user",
-      width: 200,
-      render: (_, record) => (
-        <Space>
-          <Avatar
-            src={record.userAvatarUrl ?? undefined}
-            icon={<UserOutlined />}
-          />
-          <div>
-            <Typography.Text strong>
-              {record.userFullName || `Khách #${record.userId}`}
-            </Typography.Text>
-            <div>
-              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+      width: 220,
+      render: (_, record) => {
+        const displayName = record.userFullName || `Khách #${record.userId}`;
+        return (
+          <div className="table-media-cell" style={{ minWidth: 180 }}>
+            <Avatar
+              size={36}
+              src={record.userAvatarUrl ?? undefined}
+              className="table-media-cell__avatar--initials"
+            >
+              {getInitials(displayName)}
+            </Avatar>
+            <div className="table-media-cell__content">
+              <Typography.Text
+                className="table-media-cell__title"
+                ellipsis={{ tooltip: displayName }}
+              >
+                {displayName}
+              </Typography.Text>
+              <Typography.Text
+                className="table-media-cell__subtitle tabular-nums"
+                type="secondary"
+              >
                 Đơn #{record.bookingId}
               </Typography.Text>
             </div>
           </div>
-        </Space>
-      ),
+        );
+      },
     },
     {
       title: "Đánh giá",
       key: "rating",
-      width: 150,
+      width: 155,
       render: (_, record) => (
         <Space direction="vertical" size={2}>
           <Rate disabled value={record.rating} style={{ fontSize: 14 }} />
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+          <Typography.Text
+            type="secondary"
+            className="tabular-nums"
+            style={{ fontSize: 12 }}
+          >
             {dayjs(record.createdAt).format("DD/MM/YYYY HH:mm")}
           </Typography.Text>
         </Space>
@@ -195,8 +215,8 @@ export function LocationReviewsPanel({
     {
       title: "Thao tác",
       key: "actions",
-      width: 150,
-      align: "center",
+      width: 145,
+      align: "left",
       render: (_, record) =>
         mode === "owner" ? (
           <Button
@@ -292,7 +312,7 @@ export function LocationReviewsPanel({
                 title="Điểm trung bình"
                 value={reviewsQuery.data.averageRating}
                 precision={2}
-                prefix={<StarFilled style={{ color: "#faad14" }} />}
+                prefix={<StarFilled style={{ color: "var(--cms-warning)" }} />}
                 suffix="/ 5"
               />
               <Statistic
@@ -322,6 +342,8 @@ export function LocationReviewsPanel({
         ) : (
           <Table<LocationReviewItem>
             rowKey="id"
+            className="app-data-table"
+            scroll={{ x: "max-content" }}
             columns={columns}
             dataSource={filteredItems}
             loading={reviewsQuery.isLoading || isLoadingLocations}

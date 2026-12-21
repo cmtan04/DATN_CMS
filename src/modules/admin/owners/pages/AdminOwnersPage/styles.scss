@@ -4,8 +4,24 @@
   gap: 16px;
 
   &__card {
-    border-radius: 12px;
-    border: 1px solid var(--cms-border);
     background: var(--cms-surface);
+    border: 1px solid var(--cms-border);
+    border-radius: 12px;
+  }
+
+  &__avatar {
+    background: var(--cms-accent-soft) !important;
+    border: 1px solid var(--cms-accent-border) !important;
+    color: var(--cms-accent) !important;
+    flex-shrink: 0;
+    font-family: var(--cms-font-heading);
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  &__drawer-header {
+    align-items: center;
+    display: flex;
+    gap: 12px;
   }
 }

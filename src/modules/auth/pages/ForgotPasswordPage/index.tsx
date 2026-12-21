@@ -28,6 +28,7 @@ import {
   PASSWORD_RULE_MESSAGE,
 } from "../../constants/validation";
 import { useOtpCooldown } from "../../hooks";
+import { ThemeToggle } from "@shared/components/ThemeToggle";
 import "./styles.scss";
 
 type RecoveryStep = 0 | 1 | 2 | 3;
@@ -130,6 +131,9 @@ export function ForgotPasswordPage() {
 
   return (
     <main className="auth-subpage">
+      <div className="auth-subpage__theme-toggle">
+        <ThemeToggle />
+      </div>
       <Card className="auth-subpage__card" variant="borderless">
         <div className="auth-subpage__header">
           <Typography.Title level={3} className="auth-subpage__title">

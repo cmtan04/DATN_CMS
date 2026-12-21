@@ -54,8 +54,8 @@ export const mapOwnerToRecord = (owner: AdminOwner): LocationRecord => {
   return {
     id: String(owner.id),
     title: fullName || owner.email,
-    subtitle: phoneNumber ? `${owner.email} - ${phoneNumber}` : owner.email,
-    owner: phoneNumber || "Chưa cập nhật SĐT",
+    subtitle: owner.email,
+    owner: phoneNumber || "Chưa cập nhật",
     status,
     date: owner.updatedAt,
     availableStatuses:
