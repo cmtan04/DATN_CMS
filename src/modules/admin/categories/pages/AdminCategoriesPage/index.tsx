@@ -197,13 +197,26 @@ export function AdminCategoriesPage() {
     setModalState({ kind: "service", record });
   };
 
+const extractApiError = (error: unknown, fallback: string): string => {
+  const msg = (
+    error as { response?: { data?: { message?: string | string[] } } }
+  )?.response?.data?.message;
+  if (Array.isArray(msg) && msg.length > 0) return msg.join(", ");
+  if (typeof msg === "string" && msg.trim()) return msg;
+  if (error instanceof Error && error.message) return error.message;
+  return fallback;
+};
+
   const createCategory = useMutation({
     mutationFn: async (values: Partial<CategoryItem>) =>
-      axiosClient.post("/locations/location-types", values),
+      axiosClient.post("/admin/location-types", values),
     onSuccess: () => {
       message.success("Đã thêm loại hình không gian mới.");
       void queryClient.invalidateQueries({ queryKey: ["admin", "location-types"] });
       closeModal();
+    },
+    onError: (error: unknown) => {
+      message.error(extractApiError(error, "Không thể thêm loại hình không gian."));
     },
   });
 
@@ -214,20 +227,26 @@ export function AdminCategoriesPage() {
     }: {
       id: number;
       values: Partial<CategoryItem>;
-    }) => axiosClient.patch(`/locations/location-types/${id}`, values),
+    }) => axiosClient.patch(`/admin/location-types/${id}`, values),
     onSuccess: () => {
       message.success("Đã cập nhật loại hình không gian.");
       void queryClient.invalidateQueries({ queryKey: ["admin", "location-types"] });
       closeModal();
     },
+    onError: (error: unknown) => {
+      message.error(extractApiError(error, "Không thể cập nhật loại hình không gian."));
+    },
   });
 
   const deleteCategory = useMutation({
     mutationFn: async (id: number) =>
-      axiosClient.delete(`/locations/location-types/${id}`),
+      axiosClient.delete(`/admin/location-types/${id}`),
     onSuccess: () => {
       message.success("Đã xóa loại hình không gian.");
       void queryClient.invalidateQueries({ queryKey: ["admin", "location-types"] });
+    },
+    onError: (error: unknown) => {
+      message.error(extractApiError(error, "Không thể xóa loại hình không gian."));
     },
   });
 
@@ -238,6 +257,9 @@ export function AdminCategoriesPage() {
       message.success("Đã thêm tiện ích dịch vụ mới.");
       void queryClient.invalidateQueries({ queryKey: ["admin", "services"] });
       closeModal();
+    },
+    onError: (error: unknown) => {
+      message.error(extractApiError(error, "Không thể thêm tiện ích dịch vụ."));
     },
   });
 
@@ -254,6 +276,9 @@ export function AdminCategoriesPage() {
       void queryClient.invalidateQueries({ queryKey: ["admin", "services"] });
       closeModal();
     },
+    onError: (error: unknown) => {
+      message.error(extractApiError(error, "Không thể cập nhật tiện ích dịch vụ."));
+    },
   });
 
   const deleteService = useMutation({
@@ -262,13 +287,19 @@ export function AdminCategoriesPage() {
       message.success("Đã xóa tiện ích dịch vụ.");
       void queryClient.invalidateQueries({ queryKey: ["admin", "services"] });
     },
+    onError: (error: unknown) => {
+      message.error(extractApiError(error, "Không thể xóa tiện ích dịch vụ."));
+    },
   });
 
   const toggleCategory = useMutation({
     mutationFn: async ({ id, isActive }: { id: number; isActive: boolean }) =>
-      axiosClient.patch(`/locations/location-types/${id}`, { isActive }),
+      axiosClient.patch(`/admin/location-types/${id}`, { isActive }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["admin", "location-types"] });
+    },
+    onError: (error: unknown) => {
+      message.error(extractApiError(error, "Không thể cập nhật trạng thái loại hình."));
     },
   });
 
@@ -277,6 +308,9 @@ export function AdminCategoriesPage() {
       axiosClient.patch(`/services/${id}`, { isActive }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["admin", "services"] });
+    },
+    onError: (error: unknown) => {
+      message.error(extractApiError(error, "Không thể cập nhật trạng thái tiện ích."));
     },
   });
 

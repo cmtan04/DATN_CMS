@@ -25,12 +25,104 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { PageHeader } from "@shared/components";
 import { axiosClient } from "@shared/services";
-import type { CmsMockRefund } from "@shared/services/mock/cmsMockAdapter";
+import { isMockModeEnabled } from "@shared/services/mock/mockConfig";
+
+interface AdminRefundItem {
+  id: number;
+  bookingCode: string;
+  customerName: string;
+  locationName: string;
+  amount: number;
+  depositAmount: number;
+  cancellationFee: number;
+  refundPercent: number;
+  bankName: string;
+  bankAccountNumber: string;
+  bankAccountHolder: string;
+  reason: string;
+  status: "PENDING" | "APPROVED" | "COMPLETED" | "REJECTED";
+  rejectReason?: string | null;
+  cancelledAt?: string;
+  checkInAt?: string;
+  createdAt: string;
+}
+
+interface RawRefundApiRow {
+  id: number;
+  bookingCode?: string;
+  customerName?: string;
+  userFullName?: string;
+  userEmail?: string;
+  locationName?: string;
+  amount?: number;
+  refundAmount?: number;
+  depositAmount?: number;
+  totalAmount?: number;
+  cancellationFee?: number;
+  refundPercent?: number;
+  refundPercentage?: number;
+  bankName?: string;
+  bankAccountNumber?: string;
+  accountNumber?: string;
+  bankAccountHolder?: string;
+  accountHolder?: string;
+  reason?: string;
+  status?: string;
+  rejectReason?: string | null;
+  cancelledAt?: string;
+  checkInAt?: string;
+  createdAt?: string;
+}
+
+const normalizeRefundRow = (r: RawRefundApiRow): AdminRefundItem => {
+  const refundAmount = Number(r.refundAmount ?? r.amount ?? 0);
+  const depositAmount = Number(r.totalAmount ?? r.depositAmount ?? refundAmount);
+  const cancellationFee = Number(
+    r.cancellationFee ?? Math.max(0, depositAmount - refundAmount),
+  );
+  const statusUpper = String(r.status || "PENDING").toUpperCase();
+  const normalizedStatus: AdminRefundItem["status"] =
+    statusUpper === "COMPLETED" ||
+    statusUpper === "REJECTED" ||
+    statusUpper === "APPROVED"
+      ? statusUpper
+      : "PENDING";
+
+  return {
+    id: Number(r.id),
+    bookingCode: r.bookingCode || `#${r.id}`,
+    customerName: r.customerName || r.userFullName || r.userEmail || "Khách hàng",
+    locationName: r.locationName || "-",
+    amount: refundAmount,
+    depositAmount,
+    cancellationFee,
+    refundPercent: Number(r.refundPercentage ?? r.refundPercent ?? 0),
+    bankName: r.bankName || "-",
+    bankAccountNumber: r.accountNumber || r.bankAccountNumber || "-",
+    bankAccountHolder: r.accountHolder || r.bankAccountHolder || "-",
+    reason: r.reason || "-",
+    status: normalizedStatus,
+    rejectReason: r.rejectReason ?? null,
+    cancelledAt: r.cancelledAt,
+    checkInAt: r.checkInAt,
+    createdAt: r.createdAt || new Date().toISOString(),
+  };
+};
+
+const extractApiError = (error: unknown, fallback: string): string => {
+  const msg = (
+    error as { response?: { data?: { message?: string | string[] } } }
+  )?.response?.data?.message;
+  if (Array.isArray(msg) && msg.length > 0) return msg.join(", ");
+  if (typeof msg === "string" && msg.trim()) return msg;
+  if (error instanceof Error && error.message) return error.message;
+  return fallback;
+};
 
 const { Text } = Typography;
 
 const statusMap: Record<
-  CmsMockRefund["status"],
+  AdminRefundItem["status"],
   { label: string; color: string }
 > = {
   PENDING: { label: "Chờ đối soát", color: "gold" },
@@ -115,22 +207,23 @@ export function AdminRefundsPage() {
   const refundsQuery = useQuery({
     queryKey: ["admin", "refunds"],
     queryFn: async () => {
-      const { data } = await axiosClient.get<{ data: CmsMockRefund[] }>(
+      const { data } = await axiosClient.get<{ data: RawRefundApiRow[] }>(
         "/admin/refunds",
       );
-      return Array.isArray(data?.data) ? data.data : [];
+      const rows = Array.isArray(data?.data) ? data.data : [];
+      return rows.map(normalizeRefundRow);
     },
   });
 
   const refundDetailQuery = useQuery({
     queryKey: ["admin", "refunds", "detail", selectedRefundId],
     queryFn: async () => {
-      const { data } = await axiosClient.get<CmsMockRefund>(
+      const { data } = await axiosClient.get<RawRefundApiRow>(
         `/admin/refunds/${selectedRefundId}`,
       );
-      return data;
+      return normalizeRefundRow(data);
     },
-    enabled: Boolean(selectedRefundId),
+    enabled: Boolean(selectedRefundId) && isMockModeEnabled(),
   });
 
   const closeModal = () => {
@@ -146,12 +239,12 @@ export function AdminRefundsPage() {
       rejectReason,
     }: {
       id: number;
-      status: CmsMockRefund["status"];
+      status: AdminRefundItem["status"];
       rejectReason?: string;
     }) =>
       axiosClient.patch(`/admin/refunds/${id}`, {
         status,
-        ...(rejectReason ? { rejectReason } : {}),
+        ...(rejectReason ? { adminNote: rejectReason } : {}),
       }),
     onSuccess: (_, variables) => {
       message.success(
@@ -163,6 +256,11 @@ export function AdminRefundsPage() {
       );
       void queryClient.invalidateQueries({ queryKey: ["admin", "refunds"] });
       closeModal();
+    },
+    onError: (error: unknown) => {
+      message.error(
+        extractApiError(error, "Không thể cập nhật trạng thái hoàn tiền."),
+      );
     },
   });
 
@@ -203,7 +301,9 @@ export function AdminRefundsPage() {
     });
   }, [refundsQuery.data, keyword, statusFilter, bankFilter, sortKey]);
 
-  const selected = refundDetailQuery.data ?? null;
+  const selected = isMockModeEnabled()
+    ? (refundDetailQuery.data ?? null)
+    : ((refundsQuery.data ?? []).find((r) => r.id === selectedRefundId) ?? null);
 
   const handleConfirmReject = async () => {
     if (!selected) return;
@@ -336,7 +436,7 @@ export function AdminRefundsPage() {
               key: "amount",
               width: 170,
               align: "right",
-              render: (val: number, r: CmsMockRefund) => {
+              render: (val: number, r: AdminRefundItem) => {
                 const lead = formatCancelLeadTime(
                   r.cancelledAt || r.createdAt,
                   r.checkInAt,
@@ -367,7 +467,7 @@ export function AdminRefundsPage() {
               title: "Ngân hàng thụ hưởng",
               key: "bank",
               width: 160,
-              render: (_: unknown, r: CmsMockRefund) => (
+              render: (_: unknown, r: AdminRefundItem) => (
                 <div>
                   <div>{r.bankName}</div>
                   <Text
@@ -386,7 +486,7 @@ export function AdminRefundsPage() {
               key: "status",
               width: 120,
               align: "center",
-              render: (status: CmsMockRefund["status"]) => {
+              render: (status: AdminRefundItem["status"]) => {
                 const cfg = statusMap[status] ?? statusMap.PENDING;
                 return <Tag color={cfg.color}>{cfg.label}</Tag>;
               },
@@ -396,7 +496,7 @@ export function AdminRefundsPage() {
               key: "actions",
               width: 110,
               align: "left",
-              render: (_: unknown, r: CmsMockRefund) => (
+              render: (_: unknown, r: AdminRefundItem) => (
                 <Button
                   size="small"
                   icon={<EyeOutlined />}
@@ -488,9 +588,9 @@ export function AdminRefundsPage() {
         }
         centered
       >
-        {refundDetailQuery.isLoading ? (
+        {isMockModeEnabled() && refundDetailQuery.isLoading ? (
           <Skeleton active paragraph={{ rows: 6 }} style={{ marginTop: 12 }} />
-        ) : refundDetailQuery.isError || !selected ? (
+        ) : !selected ? (
           <Alert
             type="error"
             showIcon
@@ -549,6 +649,11 @@ export function AdminRefundsPage() {
               <Descriptions.Item label="Số tiền cọc">
                 <Text className="tabular-nums">
                   {formatVnd(selected.depositAmount ?? selected.amount)}
+                </Text>
+              </Descriptions.Item>
+              <Descriptions.Item label="Phí hủy">
+                <Text className="tabular-nums">
+                  {formatVnd(selected.cancellationFee)}
                 </Text>
               </Descriptions.Item>
               <Descriptions.Item label="Số tiền hoàn">

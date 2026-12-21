@@ -1,9 +1,9 @@
 # Session Handoff Task Checklist — `cms-datn`
 
 - **Updated**: `2026-12-21`
-- **Branch**: `009-uc09-cms-admin-users-owners` (off `008-uc08-cms-reports-dashboard` @ `4a7fefd`)
+- **Branch**: `010-uc10-cms-admin-moderation-refunds` (off `009-uc09-cms-admin-users-owners` @ `d9ec802`)
 - **Mock Mode**: Disabled (`VITE_USE_MOCK=false`).
-- **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/cms-datn/docs/usecase-audit.md) (`28 PASS / 3 PARTIAL / 1 MISMATCH / 0 MISSING / 14 N/A`; 32 CMS-applicable)
+- **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/cms-datn/docs/usecase-audit.md) (`32 PASS / 0 PARTIAL / 0 MISMATCH / 0 MISSING / 14 N/A`; 32 CMS-applicable — 100% Complete)
 - **Gap Doc**: [gap-analysis.md](file:///d:/DATN/CODE/cms-datn/docs/gap-analysis.md)
 - **Constitution**: [constitution.md](file:///d:/DATN/CODE/cms-datn/.specify/memory/constitution.md) (`v1.0.0`)
 
@@ -32,5 +32,6 @@
   - Owner & Admin `dashboardApi`/`reportsApi` wired to real endpoints + `"Xuất báo cáo CSV"` download buttons.
 - [x] **UC-09 (`UC-09.1`–`UC-09.4`)** -> `[PASS]` (`2026-12-21`)
   - `useAdminUsers` wired to `GET /admin/users` + `PATCH /admin/users/:id/status` (lock reason + self-lock guard); `AdminOwnersPage` displays `application` details, requires `rejectReason`, and restricts actions to `pending` records.
-- [ ] **NEXT -> UC-10 (`UC-10.1`–`UC-10.4`)**
-  - Remove silent catch fallback on `AdminLocationsPage` + map `isLocked` + lock reason modal; add `onError` on all 8 mutations & verify BE contracts on `AdminCategoriesPage`; add reported-reviews queue (`RESOLVED`/`DISMISSED`) on `AdminReviewsPage`; decouple `AdminRefundsPage` from `CmsMockRefund` and align DTO to `tb_refund_request`, display `cancellationFee`, add confirm modal + `onError`, add tests.
+- [x] **UC-10 (`UC-10.1`–`UC-10.4`)** -> `[PASS]` (`2026-12-21`) — **100% CMS Complete**
+  - Removed silent catch fallback on `AdminLocationsPage` + real `isLocked`/`isActive` + mandatory `lockReason` modal; switched `/admin/location-types` & added `onError` on all 8 mutations in `AdminCategoriesPage`; added `"Báo cáo vi phạm"` queue (`RESOLVED`/`DISMISSED`) in `AdminReviewsPage`; decoupled `AdminRefundsPage` from `CmsMockRefund`, normalized BE fields, displayed `cancellationFee`, sent `adminNote`, and added `onError`.
+  - Verified: `npm run lint` (`0`), `npm run build` (`0`), `npm test` (`17/17`, `52/52`), mocked Playwright `e2e/uc10-admin-moderation.spec.ts` (`1/1`, `6.0s`).
