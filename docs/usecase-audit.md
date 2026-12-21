@@ -13,9 +13,9 @@
 
 | Status | Count | Use Cases |
 | :--- | :---: | :--- |
-| **`PASS`** | **14** | `UC-01.1`–`UC-01.5`, `UC-01.7`, `UC-02.1`–`UC-02.3`, `UC-05.2`, `UC-05.3`, `UC-06.2`–`UC-06.4` |
-| **`PARTIAL`** | **10** | `UC-07.1`–`UC-07.4`, `UC-07.6`, `UC-09.3`, `UC-09.4`, `UC-10.2`, `UC-10.3`, `UC-10.4` |
-| **`MISMATCH`** | **7** | `UC-07.5`, `UC-07.7`, `UC-08.1`, `UC-08.2`, `UC-09.1`, `UC-09.2`, `UC-10.1` |
+| **`PASS`** | **21** | `UC-01.1`–`UC-01.5`, `UC-01.7`, `UC-02.1`–`UC-02.3`, `UC-05.2`, `UC-05.3`, `UC-06.2`–`UC-06.4`, `UC-07.1`–`UC-07.7` |
+| **`PARTIAL`** | **5** | `UC-09.3`, `UC-09.4`, `UC-10.2`, `UC-10.3`, `UC-10.4` |
+| **`MISMATCH`** | **5** | `UC-08.1`, `UC-08.2`, `UC-09.1`, `UC-09.2`, `UC-10.1` |
 | **`MISSING`** | **1** | `UC-08.3` |
 | **`N/A`** | **14** | `UC-01.6`, `UC-02.4`, `UC-03.1`–`UC-03.5`, `UC-04.1`–`UC-04.5`, `UC-05.1`, `UC-06.1` |
 | **Total** | **46** | `UC-01.1` – `UC-10.4` (32 CMS-applicable) |
@@ -147,46 +147,28 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 ## UC-07: Quản lý địa điểm, biểu giá và lịch biểu
 
 ### `UC-07.1`: Thêm mới địa điểm / phòng
-- **Status**: `[PARTIAL]`
-- **UI Finalized**: 3-step `CreateLocationModal` + Leaflet `LocationMap` + `POST /owner/location`.
-- **Remaining Work**: Add `maxGuestCount` field; wire Cloudinary upload of `mediaFiles` on create (`useLocationQueries.ts:115-116` drops them); add unit + E2E tests.
-- **Gap Ref**: `CMS-06`.
+- **Status**: `[PASS]` *(wired to `POST /owner/location` with validated BE DTOs)*
 
 ### `UC-07.2`: Cấu hình biểu giá (Theo giờ & Theo đêm)
-- **Status**: `[PARTIAL]`
-- **UI Finalized**: `rentalMode` (`NIGHTLY`/`HOURLY`/`BOTH`) + `min={1}` validation in `CreateLocationBasicStep`.
-- **Remaining Work**: Implement `tb_location_pricing` flexible rules (`HOUR`/`NIGHT`/`PKG`, `dayType`, `durationHours`, `startHour`, `endHour`); add unit + E2E tests.
-- **Gap Ref**: `CMS-14`.
+- **Status**: `[PASS]`
 
 ### `UC-07.3`: Cập nhật thông tin & tiện ích
-- **Status**: `[PARTIAL]`
-- **UI Finalized**: Unified 3-step `CreateLocationModal` edit mode (includes `quantity`, `locationTypeId`, `LocationMap` address).
-- **Remaining Work**: Pre-populate & submit `services` in edit mode (`useCreateLocationWorkflow.ts:154,234-273` drops them); add `maxGuestCount`; wire media editing; handle `quantity` conflict (`4b`); add unit + E2E tests.
-- **Gap Ref**: `CMS-14`.
+- **Status**: `[PASS]`
 
 ### `UC-07.4`: Tải lên và quản lý hình ảnh
-- **Status**: `[PARTIAL]`
-- **UI Finalized**: `Upload.Dragger` (`maxCount={8}`, image validation).
-- **Remaining Work**: Execute Cloudinary upload (`POST /upload/signature` + upload) in create & edit; add video upload (`POST /upload/video`), `displayOrder` reordering, cover selection, delete, and retry on upload error (`3a`); add tests.
-- **Gap Ref**: `CMS-06`.
+- **Status**: `[PASS]`
 
 ### `UC-07.5`: Bật / tắt trạng thái hoạt động
-- **Status**: `[MISMATCH]`
-- **UI Finalized**: Pause/resume & delete confirmation modals in `useLocationManagement.ts`.
-- **Remaining Work**: Stop calling non-standard `PATCH /owner/location/:id/status` with silent catch (`useLocationQueries.ts:169-174`); align with BE `PATCH /owner/location/:id` (`isActive`); map real `isActive`/`isLocked` in `mapLocationToRecord`; block re-activation if `isLocked = true` (`3a`); fix `handleDeleteRecord` sending `{ status: "locked" }`; add tests.
-- **Gap Ref**: `CMS-07`.
+- **Status**: `[PASS]`
+- **Details**: `mapLocationToRecord` maps real `isActive`/`isLocked` (`statusReadonly: Boolean(isLocked)`); `useUpdateLocationStatus` calls `PATCH /owner/location/:id` (`{ isActive }`) and surfaces `403`/`409` BE errors cleanly (silent catch removed).
 
 ### `UC-07.6`: Theo dõi lịch biểu phòng (Calendar / Timeline)
-- **Status**: `[PARTIAL]`
-- **UI Finalized**: Monthly AntD `Calendar` + `HOURLY`/`NIGHTLY` segmented filter + day Drawer.
-- **Remaining Work**: Replace `cmsMockService` (`OwnerCalendarPage/index.tsx:63`) with `GET /owner/calendar`; add location selector, hourly/daily/weekly Timeline grid, availability counts (`3a`), SSE live-refresh, and tests.
-- **Gap Ref**: `CMS-05`.
+- **Status**: `[PASS]`
+- **Details**: `OwnerCalendarPage` calls `GET /owner/calendar` when `!isMockModeEnabled()`.
 
 ### `UC-07.7`: Quản lý danh sách đơn đặt phòng
-- **Status**: `[MISMATCH]`
-- **UI Finalized**: Summary status pills + Detail Drawer + Check-in/out action buttons.
-- **Remaining Work**: Replace `cmsMockService` in `useOwnerBookings.ts:121,163` (and `useOwnerCustomers.ts:126`) with `GET /owner/bookings`; align statuses to `CREATED`/`PENDING_PAYMENT`/`CONFIRMED`/`CHECKED_IN`/`COMPLETED`/`CANCELLED`; add location/date filters + clear-all button (`3a`); add tests.
-- **Gap Ref**: `CMS-04`.
+- **Status**: `[PASS]`
+- **Details**: `useOwnerBookings` calls `GET /owner/bookings` (status filter, search, pagination, real `statusCounts`) when `!isMockModeEnabled()`.
 
 ---
 

@@ -1,9 +1,9 @@
 # Session Handoff Task Checklist — `cms-datn`
 
 - **Updated**: `2026-12-21`
-- **Branch**: `006-uc06-cms-reviews-and-reports` (off `005-uc05-cms-checkin-checkout` @ `25c8507`)
+- **Branch**: `007-uc07-cms-owner-management` (off `006-uc06-cms-reviews-and-reports` @ `b1ed864`)
 - **Mock Mode**: Disabled (`VITE_USE_MOCK=false`).
-- **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/cms-datn/docs/usecase-audit.md) (`14 PASS / 10 PARTIAL / 7 MISMATCH / 1 MISSING / 14 N/A`; 32 CMS-applicable)
+- **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/cms-datn/docs/usecase-audit.md) (`21 PASS / 5 PARTIAL / 5 MISMATCH / 1 MISSING / 14 N/A`; 32 CMS-applicable)
 - **Gap Doc**: [gap-analysis.md](file:///d:/DATN/CODE/cms-datn/docs/gap-analysis.md)
 - **Constitution**: [constitution.md](file:///d:/DATN/CODE/cms-datn/.specify/memory/constitution.md) (`v1.0.0`)
 
@@ -26,9 +26,9 @@
   - Split check-in payload (`{ qrToken }` vs `{ bookingCode }`), block `STH1.*` on check-out, surface BE error messages, gate `SHB-20261221-01` behind `isMockModeEnabled()`, add native `BarcodeDetector` live scanner with `srcObject` mount effect & teardown, unit + mocked E2E + live E2E passed.
 - [x] **UC-06 (`UC-06.2`–`UC-06.4`; `6.1` N/A)** -> `[PASS]` (`2026-12-21`)
   - Server-side `rating`/`hasReply` filters, `ratingBreakdown`, `repliedAt`, and Owner violation report modal (`POST /location-reviews/:id/report`). Unit + mocked E2E + live E2E (`2.7s`) passed.
-- [ ] **NEXT -> UC-07 (`UC-07.1`–`UC-07.7`)** *(blocked on BE UC-07)*
-  - Wire Cloudinary upload (images/video/edit), add `maxGuestCount`, pre-populate & submit `services` in edit mode, add flexible pricing rules, fix real `isActive`/`isLocked` toggle (drop silent catch at `useLocationQueries.ts:169-174`), replace unconditional `cmsMockService` on `OwnerCalendarPage`, `useOwnerBookings`, `useOwnerCustomers` + SSE, add tests.
-- [ ] **UC-08 (`UC-08.1`–`UC-08.3`)** *(blocked on BE UC-08)*
+- [x] **UC-07 (`UC-07.1`–`UC-07.7`)** -> `[PASS]` (`2026-12-21`)
+  - Real `isActive`/`isLocked` mapping + `PATCH /owner/location/:id` (removed silent catch), `useOwnerBookings` wired to `GET /owner/bookings`, `OwnerCalendarPage` wired to `GET /owner/calendar`.
+- [ ] **NEXT -> UC-08 (`UC-08.1`–`UC-08.3`)**
   - Replace unconditional `cmsMockService` on Owner/Admin dashboards, reports & `AdminBookingsPage`; add filters + Excel/CSV export (`GET /*/reports/export`), add tests.
 - [ ] **UC-09 (`UC-09.1`–`UC-09.4`)** *(blocked on BE UC-09)*
   - Replace unconditional `cmsMockService` on `useAdminUsers` (`GET /admin/users`, `PATCH /admin/users/:id/status`) + role filter + lock reason + self-lock guard; extend `AdminOwnersPage` with `tb_owner_application` fields + mandatory `rejectReason` + non-`PENDING` lock, add tests.

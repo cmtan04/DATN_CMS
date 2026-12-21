@@ -10,15 +10,90 @@ import type {
   RecordStatus,
   SortOrder,
 } from "@shared/types";
-import { cmsMockService } from "@shared/services";
+import { axiosClient, cmsMockService } from "@shared/services";
+import { isMockModeEnabled } from "@shared/services/mock/mockConfig";
 import { bookingToolbarConfig, getBookingColumns } from "../config";
 import type { BookingActionHandlers } from "../config/bookingColumns";
+
+interface OwnerBookingApiItem {
+  id: number;
+  bookingCode: string;
+  bookingType: BookingType;
+  locationId: number;
+  locationName: string;
+  guest: {
+    id: number;
+    fullName: string | null;
+    email: string | null;
+    phoneNumber: string | null;
+  };
+  startDate: string | null;
+  endDate: string | null;
+  startTime: string | null;
+  endTime: string | null;
+  roomNumber: number;
+  note?: string | null;
+  status: number;
+  totalAmount: number;
+  createdAt: string;
+}
+
+interface OwnerBookingsApiResponse {
+  data: OwnerBookingApiItem[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+  statusCounts: {
+    created: number;
+    pending_payment: number;
+    confirmed: number;
+    cancelled: number;
+    completed: number;
+    checked_in: number;
+  };
+}
+
+const BOOKING_STATUS_TO_RECORD: Record<number, RecordStatus> = {
+  0: "pending",
+  1: "pending",
+  2: "confirmed",
+  3: "cancelled",
+  4: "completed",
+  5: "checked_in",
+};
+
+const RECORD_STATUS_TO_API: Partial<Record<RecordStatus, number>> = {
+  pending: 1,
+  confirmed: 2,
+  cancelled: 3,
+  completed: 4,
+  checked_in: 5,
+};
+
+const mapApiBookingToRecord = (item: OwnerBookingApiItem): LocationRecord => ({
+  id: String(item.id),
+  title: `${item.bookingCode} - ${item.locationName}`,
+  subtitle: item.guest.fullName || item.guest.email || `Khách #${item.guest.id}`,
+  owner: item.guest.fullName || item.guest.email || `Khách #${item.guest.id}`,
+  locationName: item.locationName,
+  status: BOOKING_STATUS_TO_RECORD[item.status] ?? "pending",
+  amount: item.totalAmount,
+  bookingType: item.bookingType,
+  date: item.startDate ?? item.createdAt,
+  startTime: item.startTime ?? item.startDate ?? undefined,
+  endTime: item.endTime ?? item.endDate ?? undefined,
+  description: item.note ?? undefined,
+});
 
 export const useOwnerBookings = (
   ownerId?: string,
   actionHandlers: BookingActionHandlers = {},
 ) => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const mockEnabled = isMockModeEnabled();
 
   const toolbarConfig = bookingToolbarConfig;
 
@@ -44,12 +119,8 @@ export const useOwnerBookings = (
 
   const filterValues = useMemo(() => {
     const values: Record<string, string> = {};
-    if (status) {
-      values.status = status;
-    }
-    if (bookingType) {
-      values.bookingType = bookingType;
-    }
+    if (status) values.status = status;
+    if (bookingType) values.bookingType = bookingType;
     return values;
   }, [status, bookingType]);
 
@@ -86,21 +157,14 @@ export const useOwnerBookings = (
 
   const handleFilterChange = useCallback(
     (key: string, value?: string | number | null) => {
-      updateQueryParams({
-        [key]: value ?? undefined,
-        page: 1,
-      });
+      updateQueryParams({ [key]: value ?? undefined, page: 1 });
     },
     [updateQueryParams],
   );
 
   const handleSortChange = useCallback(
     (newSortBy: string, newSortOrder: SortOrder) => {
-      updateQueryParams({
-        sortBy: newSortBy,
-        sortOrder: newSortOrder,
-        page: 1,
-      });
+      updateQueryParams({ sortBy: newSortBy, sortOrder: newSortOrder, page: 1 });
     },
     [updateQueryParams],
   );
@@ -114,31 +178,6 @@ export const useOwnerBookings = (
     },
     [updateQueryParams],
   );
-
-  const allBookingsQuery = useQuery<LocationRecord[]>({
-    queryKey: ["owner-bookings", "counts", ownerId],
-    queryFn: () =>
-      cmsMockService.listRecords({
-        section: "bookings",
-        role: "owner",
-        ownerId,
-        page: 1,
-        limit: 500,
-        sortBy: "date",
-        sortOrder: "DESC",
-        locationTypeId: "",
-      }),
-  });
-
-  const statusCounts = useMemo(() => {
-    const items = allBookingsQuery.data ?? [];
-    return {
-      confirmed: items.filter((item) => item.status === "confirmed").length,
-      checked_in: items.filter((item) => item.status === "checked_in").length,
-      completed: items.filter((item) => item.status === "completed").length,
-      pending: items.filter((item) => item.status === "pending").length,
-    };
-  }, [allBookingsQuery.data]);
 
   const queryParams: ListRecordsParams = useMemo(
     () => ({
@@ -157,26 +196,84 @@ export const useOwnerBookings = (
     [ownerId, page, limit, sortBy, sortOrder, keyword, status, bookingType],
   );
 
-  const bookingsQuery = useQuery<PaginatedResponse<LocationRecord>>({
-    queryKey: ["owner-bookings", queryParams],
+  const bookingsQuery = useQuery<
+    PaginatedResponse<LocationRecord> & {
+      statusCounts?: OwnerBookingsApiResponse["statusCounts"];
+    }
+  >({
+    queryKey: ["owner-bookings", mockEnabled ? "mock" : "live", queryParams],
     queryFn: async () => {
-      const records = await cmsMockService.listRecords(queryParams);
-      const total = records.length;
-      const start = (page - 1) * limit;
-      const paged = records.slice(start, start + limit);
+      if (mockEnabled) {
+        const records = await cmsMockService.listRecords(queryParams);
+        const total = records.length;
+        const start = (page - 1) * limit;
+        return {
+          data: records.slice(start, start + limit),
+          meta: {
+            page,
+            limit,
+            total,
+            totalPages: Math.ceil(total / limit) || 1,
+          },
+        };
+      }
 
-      return {
-        data: paged,
-        meta: {
-          page,
-          limit,
-          total,
-          totalPages: Math.ceil(total / limit) || 1,
+      const apiStatus = status ? RECORD_STATUS_TO_API[status] : undefined;
+      const { data } = await axiosClient.get<OwnerBookingsApiResponse>(
+        "/owner/bookings",
+        {
+          params: {
+            page,
+            limit,
+            ...(apiStatus !== undefined ? { status: apiStatus } : {}),
+            ...(bookingType ? { bookingType } : {}),
+            ...(keyword ? { search: keyword } : {}),
+          },
         },
+      );
+      return {
+        data: data.data.map(mapApiBookingToRecord),
+        meta: data.meta,
+        statusCounts: data.statusCounts,
       };
     },
     placeholderData: (prev) => prev,
   });
+
+  const allBookingsQuery = useQuery<LocationRecord[]>({
+    queryKey: ["owner-bookings", "counts", ownerId],
+    enabled: mockEnabled,
+    queryFn: () =>
+      cmsMockService.listRecords({
+        section: "bookings",
+        role: "owner",
+        ownerId,
+        page: 1,
+        limit: 500,
+        sortBy: "date",
+        sortOrder: "DESC",
+        locationTypeId: "",
+      }),
+  });
+
+  const statusCounts = useMemo(() => {
+    if (!mockEnabled && bookingsQuery.data?.statusCounts) {
+      const c = bookingsQuery.data.statusCounts;
+      return {
+        confirmed: c.confirmed ?? 0,
+        checked_in: c.checked_in ?? 0,
+        completed: c.completed ?? 0,
+        pending: (c.created ?? 0) + (c.pending_payment ?? 0),
+      };
+    }
+    const items = allBookingsQuery.data ?? [];
+    return {
+      confirmed: items.filter((item) => item.status === "confirmed").length,
+      checked_in: items.filter((item) => item.status === "checked_in").length,
+      completed: items.filter((item) => item.status === "completed").length,
+      pending: items.filter((item) => item.status === "pending").length,
+    };
+  }, [mockEnabled, bookingsQuery.data?.statusCounts, allBookingsQuery.data]);
 
   const { onView, onCheckIn, onCheckOut } = actionHandlers;
   const columns = useMemo(

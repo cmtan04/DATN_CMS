@@ -17,8 +17,9 @@ import type { Dayjs } from "dayjs";
 import dayjs from "dayjs";
 import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@shared/components";
-import { cmsMockService } from "@shared/services";
-import type { BookingType, LocationRecord } from "@shared/types";
+import { axiosClient, cmsMockService } from "@shared/services";
+import { isMockModeEnabled } from "@shared/services/mock/mockConfig";
+import type { BookingType, LocationRecord, RecordStatus } from "@shared/types";
 import { formatCurrency, statusColor, statusLabel } from "@shared/utils";
 import { useAuth } from "@modules/auth/hooks";
 import { getUserOwnerId } from "@modules/auth/utils/role";
@@ -57,19 +58,60 @@ export function OwnerCalendarPage() {
     useState<BookingTypeFilter>("ALL");
   const [selectedDate, setSelectedDate] = useState<Dayjs | null>(null);
 
+  const mockEnabled = isMockModeEnabled();
+
   const bookingsQuery = useQuery<LocationRecord[]>({
-    queryKey: ["owner", "calendar", "bookings", ownerId],
-    queryFn: () =>
-      cmsMockService.listRecords({
-        section: "bookings",
-        role: "owner",
-        ownerId,
-        page: 1,
-        limit: 100,
-        sortBy: "date",
-        sortOrder: "DESC",
-        locationTypeId: "",
-      }),
+    queryKey: ["owner", "calendar", "bookings", mockEnabled ? "mock" : "live", ownerId],
+    queryFn: async () => {
+      if (mockEnabled) {
+        return cmsMockService.listRecords({
+          section: "bookings",
+          role: "owner",
+          ownerId,
+          page: 1,
+          limit: 100,
+          sortBy: "date",
+          sortOrder: "DESC",
+          locationTypeId: "",
+        });
+      }
+      const { data } = await axiosClient.get<{
+        locations: Array<{ id: number; name: string }>;
+        bookings: Array<{
+          id: number;
+          bookingCode: string;
+          locationId: number;
+          bookingType: BookingType;
+          startDate: string;
+          endDate: string;
+          startTime?: string | null;
+          endTime?: string | null;
+          roomNumber: number;
+          status: number;
+        }>;
+      }>("/owner/calendar");
+      const locMap = new Map(data.locations.map((l) => [l.id, l.name]));
+      const statusMap: Record<number, RecordStatus> = {
+        0: "pending",
+        1: "pending",
+        2: "confirmed",
+        3: "cancelled",
+        4: "completed",
+        5: "checked_in",
+      };
+      return data.bookings.map((b) => ({
+        id: String(b.id),
+        title: `${b.bookingCode} - ${locMap.get(b.locationId) ?? `#${b.locationId}`}`,
+        subtitle: `${b.roomNumber} phòng`,
+        owner: "",
+        locationName: locMap.get(b.locationId),
+        status: statusMap[b.status] ?? "pending",
+        bookingType: b.bookingType,
+        date: b.startDate,
+        startTime: b.startTime ?? b.startDate,
+        endTime: b.endTime ?? b.endDate,
+      }));
+    },
   });
 
   const filteredBookings = useMemo(() => {

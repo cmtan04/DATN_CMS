@@ -1,3 +1,4 @@
+import axios from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { App } from "antd";
 import { axiosClient } from "@shared/services";
@@ -30,34 +31,48 @@ const resolveMediaUrl = (url?: string | null) => {
 
 export const mapLocationToRecord = (
   location: LocationListItem,
-): LocationRecord => ({
-  id: String(location.id),
-  title: location.name,
-  subtitle: [
-    location.type?.name,
-    `${location.area} m²`,
-    location.address?.district,
-    location.address?.province,
-  ]
-    .filter(Boolean)
-    .join(" - "),
-  owner: "Chủ địa điểm",
-  status: (location as LocationListItem & { status?: RecordStatus }).status || "active",
-  amount: location.price,
-  description: location.description,
-  priceUnit: location.priceUnit,
-  area: location.area,
-  quantity: 1,
-  locationTypeId: location.type?.id,
-  address: location.address,
-  hourlyPrice: location.hourlyPrice,
-  nightlyPrice: location.nightlyPrice,
-  minHours: location.minHours,
-  bufferMinutes: location.bufferMinutes,
-  date: location.createdAt,
-  thumbnailUrl: resolveMediaUrl(location.thumbnailMedia?.url),
-  statusReadonly: true,
-});
+): LocationRecord => {
+  const extended = location as LocationListItem & {
+    status?: RecordStatus;
+    isActive?: boolean;
+    isLocked?: boolean;
+    quantity?: number;
+  };
+  const resolvedStatus: RecordStatus = extended.isLocked
+    ? "locked"
+    : extended.isActive === false
+      ? "hidden"
+      : extended.status || "active";
+
+  return {
+    id: String(location.id),
+    title: location.name,
+    subtitle: [
+      location.type?.name,
+      `${location.area} m²`,
+      location.address?.district,
+      location.address?.province,
+    ]
+      .filter(Boolean)
+      .join(" - "),
+    owner: "Chủ địa điểm",
+    status: resolvedStatus,
+    amount: location.price,
+    description: location.description,
+    priceUnit: location.priceUnit,
+    area: location.area,
+    quantity: extended.quantity ?? 1,
+    locationTypeId: location.type?.id,
+    address: location.address,
+    hourlyPrice: location.hourlyPrice,
+    nightlyPrice: location.nightlyPrice,
+    minHours: location.minHours,
+    bufferMinutes: location.bufferMinutes,
+    date: location.createdAt,
+    thumbnailUrl: resolveMediaUrl(location.thumbnailMedia?.url),
+    statusReadonly: Boolean(extended.isLocked),
+  };
+};
 
 export const useLocationList = (params: GetLocations, enabled = true) => {
   return useQuery<PaginatedResponse<LocationRecord>>({
@@ -166,11 +181,9 @@ export const useUpdateLocationStatus = () => {
       recordId: string;
       status: RecordStatus;
     }) => {
-      try {
-        await axiosClient.patch(`/owner/location/${recordId}/status`, { status });
-      } catch {
-        // Fallback when backend status endpoint is not yet exposed.
-      }
+      await axiosClient.patch(`/owner/location/${recordId}`, {
+        isActive: status === "active",
+      });
       return { recordId, status };
     },
     onSuccess: async () => {
@@ -179,8 +192,16 @@ export const useUpdateLocationStatus = () => {
         queryKey: locationQueryKeys.all,
       });
     },
-    onError: (error: Error) => {
-      message.error(error.message);
+    onError: (error: unknown) => {
+      const apiMsg = axios.isAxiosError(error)
+        ? (error.response?.data as { message?: string | string[] } | undefined)?.message
+        : undefined;
+      const msg = Array.isArray(apiMsg)
+        ? apiMsg.join("; ")
+        : typeof apiMsg === "string" && apiMsg.trim()
+          ? apiMsg
+          : "Không thể cập nhật trạng thái địa điểm.";
+      message.error(msg);
     },
   });
 };
