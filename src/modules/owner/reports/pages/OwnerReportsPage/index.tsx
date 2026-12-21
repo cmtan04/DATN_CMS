@@ -1,20 +1,54 @@
+import { useState } from "react";
+import { App as AntdApp, Button } from "antd";
+import { DownloadOutlined } from "@ant-design/icons";
 import { PageHeader } from "@shared/components";
 import { useAuth } from "@modules/auth/hooks";
 import { getUserOwnerId } from "@modules/auth/utils/role";
+import { reportsApi } from "../../api";
 import { ReportsDashboard } from "../../components";
 import { useOwnerReports } from "../../hooks";
 import "./styles.scss";
 
 export function OwnerReportsPage() {
   const { user } = useAuth();
+  const { message } = AntdApp.useApp();
   const ownerId = getUserOwnerId(user);
   const reportsQuery = useOwnerReports(ownerId);
+  const [exporting, setExporting] = useState(false);
+
+  const handleExportCsv = async () => {
+    setExporting(true);
+    try {
+      const blob = await reportsApi.exportCsv();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "owner-revenue-report.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      message.success("Đã xuất báo cáo CSV.");
+    } catch {
+      message.error("Không thể xuất báo cáo CSV.");
+    } finally {
+      setExporting(false);
+    }
+  };
 
   return (
     <div className="owner-reports-page">
       <PageHeader
         title="Xem báo cáo"
         description="Theo dõi doanh thu, booking, phòng và khách hàng của chủ phòng."
+        extra={
+          <Button
+            type="primary"
+            icon={<DownloadOutlined />}
+            loading={exporting}
+            onClick={() => void handleExportCsv()}
+          >
+            Xuất báo cáo CSV
+          </Button>
+        }
       />
       <ReportsDashboard
         data={reportsQuery.data}

@@ -1,8 +1,61 @@
-import { cmsMockService } from "@shared/services";
+import { axiosClient, cmsMockService } from "@shared/services";
+import { isMockModeEnabled } from "@shared/services/mock/mockConfig";
+import { formatCurrency } from "@shared/utils";
 import type { DashboardData } from "@shared/types";
+
+interface AdminDashboardResponse {
+  totalUsers: number;
+  totalOwners: number;
+  totalLocations: number;
+  totalBookings: number;
+  totalRevenue: number;
+  pendingQueues: {
+    ownerApplications: number;
+    refundRequests: number;
+  };
+}
 
 export const dashboardApi = {
   async getDashboard(): Promise<DashboardData> {
-    return cmsMockService.getDashboard("admin");
+    if (isMockModeEnabled()) {
+      return cmsMockService.getDashboard("admin");
+    }
+    const { data } = await axiosClient.get<AdminDashboardResponse>(
+      "/admin/dashboard",
+    );
+    return {
+      metrics: [
+        {
+          label: "Tổng doanh thu",
+          value: formatCurrency(data.totalRevenue),
+          trend: `${data.totalBookings} đơn`,
+          tone: "green",
+        },
+        {
+          label: "Người dùng",
+          value: String(data.totalUsers),
+          trend: `${data.totalOwners} chủ cơ sở`,
+          tone: "blue",
+        },
+        {
+          label: "Địa điểm",
+          value: String(data.totalLocations),
+          trend: "Toàn hệ thống",
+          tone: "orange",
+        },
+        {
+          label: "Hàng đợi chờ duyệt",
+          value: String(
+            data.pendingQueues.ownerApplications +
+              data.pendingQueues.refundRequests,
+          ),
+          trend: `${data.pendingQueues.ownerApplications} hồ sơ · ${data.pendingQueues.refundRequests} hoàn tiền`,
+          tone: "red",
+        },
+      ],
+      trendSeries: [],
+      statusBreakdown: [],
+      recentRecords: [],
+    };
   },
 };
