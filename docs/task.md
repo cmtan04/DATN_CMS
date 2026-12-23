@@ -71,4 +71,8 @@
 - [x] **Period on the admin dashboard** (`2026-12-23`, spec [007-admin-dashboard-period](../specs/007-admin-dashboard-period/spec.md))
   - Revenue, bookings, chart and statuses follow the period; the other numbers are marked; the queue also counts owner payouts.
   - Verified: lint/build `0`, unit `267/267`, mocked E2E for `uc08`, `uc09`, `uc10`, the CMS batches, smoke and the routes audit, live `uc08-reports-live` `4/4`. `uc10` ran out of its 30 s once while three suites ran at the same time, then passed 4/4 alone. Independent review: 0 blockers.
-- [ ] **NEXT ->** UC-08.2 needs the backend first: new accounts in the period, filters by type and area
+- [x] **Type, province and new accounts for admins** (`2026-12-23`, spec [008-admin-report-filters](../specs/008-admin-report-filters/spec.md); needs `be-datn` spec 017) -> UC-08.2 `[PASS]`
+  - The admin dashboard, report and CSV file share a filter by location type and province, kept in the link. The dashboard shows new customers and new owners; a note says which numbers ignore the filter.
+  - Sample data keeps its four cards and the same numbers for every filter.
+  - Verified: lint/build `0`, unit `276/276`, mocked E2E `43/43` (`uc08`, `uc09`, `uc10`, the CMS batches, smoke, routes audit), live `uc08-reports-live` `5/5` (throwaway MySQL schema). Independent review: 0 blockers, 3 suggestions, all fixed; the fixes were not reviewed again.
+- [ ] **NEXT ->** by hand: upload an image to the real Cloudinary from the location form
