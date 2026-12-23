@@ -1,6 +1,7 @@
 import { Form } from "antd";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { LocationRecord } from "@shared/types";
+import { nightlyPriceOf } from "@shared/utils";
 import type {
   CreateLocationFormValues,
   RentalMode,
@@ -52,10 +53,7 @@ const getStepFields = (
 
 const inferRentalMode = (record: LocationRecord): RentalMode => {
   const hasHourly = Boolean(record.hourlyPrice && record.hourlyPrice > 0);
-  const hasNightly = Boolean(
-    (record.nightlyPrice ?? record.amount) &&
-      (record.nightlyPrice ?? record.amount)! > 0,
-  );
+  const hasNightly = Number(nightlyPriceOf(record)) > 0;
   if (hasHourly && hasNightly) return "BOTH";
   if (hasHourly) return "HOURLY";
   return "NIGHTLY";
@@ -130,7 +128,7 @@ export const useCreateLocationWorkflow = ({
         priceUnit:
           rentalMode === "HOURLY" ? "VND/giờ" : (record.priceUnit ?? "VND/đêm"),
         hourlyPrice: record.hourlyPrice ?? undefined,
-        nightlyPrice: record.nightlyPrice ?? record.amount ?? undefined,
+        nightlyPrice: nightlyPriceOf(record),
         minHours: record.minHours ?? 1,
         bufferMinutes: record.bufferMinutes ?? 0,
         area: record.area ?? undefined,

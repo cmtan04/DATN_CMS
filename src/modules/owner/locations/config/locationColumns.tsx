@@ -16,7 +16,7 @@ import {
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import type { LocationRecord, RecordStatus } from "@shared/types";
-import { formatCurrency, statusColor, statusLabel } from "@shared/utils";
+import { formatCurrency, nightlyPriceOf, statusColor, statusLabel } from "@shared/utils";
 
 export interface LocationActionHandlers {
   onView?: (record: LocationRecord) => void;
@@ -84,8 +84,8 @@ export const getLocationColumns = (
     width: 170,
     align: "right",
     responsive: ["lg"],
-    render: (value: number | undefined, record) => {
-      const nightly = record.nightlyPrice ?? value;
+    render: (_, record) => {
+      const nightly = nightlyPriceOf(record);
       const hourly = record.hourlyPrice;
       if (!nightly && !hourly) return "-";
       return (
