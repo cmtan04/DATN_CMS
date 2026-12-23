@@ -1,7 +1,7 @@
 # Session Handoff Task Checklist — `cms-datn`
 
-- **Updated**: `2026-12-21`
-- **Branch**: `010-uc10-cms-admin-moderation-refunds` (off `009-uc09-cms-admin-users-owners` @ `d9ec802`)
+- **Updated**: `2026-12-23`
+- **Branch**: `003-cms-api-integration` (off `develop` @ `1140057`)
 - **Mock Mode**: Disabled (`VITE_USE_MOCK=false`).
 - **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/cms-datn/docs/usecase-audit.md) (`32 PASS / 0 PARTIAL / 0 MISMATCH / 0 MISSING / 14 N/A`; 32 CMS-applicable — 100% Complete)
 - **Gap Doc**: [gap-analysis.md](file:///d:/DATN/CODE/cms-datn/docs/gap-analysis.md)
@@ -39,3 +39,11 @@
   - A place rented by the hour only keeps its hourly price in `price`: `nightlyPriceOf` stops the edit form, both lists and the detail drawer from reading it as a nightly price. `OwnerCalendarPage` loads the month on screen.
   - Verified: lint/build `0`, unit `61/61` (`OwnerRegisterPage` run on its own: it times out under load), mocked E2E `20` passed, live `uc05-checkin-checkout-live` `3/3`.
   - Known, not from this change: mocked `UC-01.5 & UC-01.7` fails on `fc0b13f` too.
+- [x] **CMS API integration, batch 1** (`2026-12-23`, spec [003-cms-api-integration](../specs/003-cms-api-integration/spec.md); needs `be-datn` specs 014 and 015, including migrations `1798502400000-catalog-status` and `1798588800000-location-question`)
+  - Refunds are paid by hand: hold, copy the account, record the bank reference; also return, reject, ask the guest for another account. Search, filter, sort and paging come from the API.
+  - New `/owner/questions` and `/admin/questions`; the "Câu hỏi mới" notification opens the owner page.
+  - Location filters use `active/inactive/locked`; the location form offers active types and services only and no longer creates services; user roles and join-date sort are real; guest contacts say when they open.
+  - Verified: lint/build `0`, unit `100/100` (`OwnerRegisterPage` on its own: it times out under load), mocked E2E for this batch `12/12`, UC-10 `1/1`, routes audit `3/3`, live `cms-api-integration-live` `3/3` on a temporary schema, independent review `0` blockers.
+  - Known, not from this change: mocked `UC-01.5 & UC-01.7` still fails (the login page has no "Đăng ký trở thành Chủ cơ sở" link).
+- [ ] **NEXT -> batch 2**: automatic transfer approval, owner payouts and owner bank account (`be-datn` spec 012)
+- [ ] Batch 3: admin cancels bookings, preview before locking a location, no-show (`be-datn` spec 013)
