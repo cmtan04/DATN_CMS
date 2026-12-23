@@ -24,7 +24,7 @@ const { Text } = Typography;
 interface RefundModalProps {
   refund: RefundRow;
   adminId?: number;
-  /** The refund changed elsewhere and can no longer be read from the list. */
+  /** An action failed and the refund could not be read again since. */
   stale?: boolean;
   onChange: (refund: RefundRow) => void;
   onClose: () => void;
@@ -130,6 +130,9 @@ export function RefundModal({
 
   const pending = mutation.isPending || claim.isPending;
   const locked = stale || pending;
+  // Money may already have been sent for a refund this admin holds, so its
+  // reference can always be recorded; the API refuses it if the hold is gone.
+  const held = refund.status === "MANUAL" && !heldByOther;
 
   const openPanel = (next: Panel | null) => {
     panelForm.resetFields();
@@ -195,7 +198,7 @@ export function RefundModal({
 
   // Paying before holding the refund could pay it twice, so the account can
   // only be copied once it is held.
-  const canCopy = refund.status === "MANUAL" && !heldByOther && !stale;
+  const canCopy = held && !stale;
   const money = (value: number, copyable = false) => (
     <Text
       strong={copyable}
@@ -313,7 +316,7 @@ export function RefundModal({
           </Button>
           <Button
             type="primary"
-            disabled={stale}
+            disabled={stale && !held}
             loading={pending}
             onClick={() => void confirmTransfer()}
           >
@@ -334,7 +337,8 @@ export function RefundModal({
       width={600}
       closable={!pending}
       mask={{ closable: false }}
-      keyboard={!pending}
+      // Esc must not throw away a bank reference already typed.
+      keyboard={!pending && !actions.settle}
       onCancel={onClose}
       footer={footer}
       title={
@@ -351,7 +355,11 @@ export function RefundModal({
           <Alert
             type="warning"
             showIcon
-            title="Yêu cầu đã thay đổi. Đóng cửa sổ và mở lại yêu cầu để xem dữ liệu mới."
+            title={
+              held
+                ? "Chưa xác nhận được trạng thái yêu cầu. Nếu chưa chuyển tiền, đừng chuyển: đóng cửa sổ và mở lại yêu cầu. Nếu đã chuyển, vẫn ghi nhận được mã giao dịch."
+                : "Yêu cầu đã thay đổi. Đóng cửa sổ và mở lại yêu cầu để xem dữ liệu mới."
+            }
           />
         )}
         {heldByOther && (
@@ -383,7 +391,7 @@ export function RefundModal({
           <Form
             form={transferForm}
             layout="vertical"
-            disabled={locked}
+            disabled={pending || (stale && !held)}
             style={panel ? { display: "none" } : undefined}
           >
             <Form.Item
