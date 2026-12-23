@@ -169,6 +169,22 @@ it("cannot reject twice while the answer to the first is unknown", async () => {
   expect(patch).toHaveBeenCalledTimes(1);
 });
 
+it("lets a refusal go on after the queue could not be read, keeping the reason", async () => {
+  patch.mockRejectedValue(new Error("Network Error"));
+  open();
+  fireEvent.click(within(await row(/Nhà A/)).getByRole("button", { name: "Từ chối" }));
+  const reason = await screen.findByLabelText("Lý do từ chối");
+  fireEvent.change(reason, { target: { value: "Chưa" } });
+  const read = get.getMockImplementation()!;
+  get.mockRejectedValue(new Error("Network Error"));
+  fireEvent.click(screen.getByRole("button", { name: "Từ chối yêu cầu" }));
+  const retry = await within(screen.getByRole("dialog")).findByRole("button", { name: "Thử lại" });
+  get.mockImplementation(read);
+  fireEvent.click(retry);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Từ chối yêu cầu" })).toBeEnabled());
+  expect(reason).toHaveValue("Chưa");
+});
+
 it("reads the location again each time it is opened", async () => {
   open();
   const view = within(await row(/Nhà A/)).getByRole("button", { name: "Xem địa điểm" });

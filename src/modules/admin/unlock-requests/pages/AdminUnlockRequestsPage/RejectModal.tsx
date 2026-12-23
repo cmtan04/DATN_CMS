@@ -1,4 +1,5 @@
 import { Form, Input, Modal } from "antd";
+import type { ReactNode } from "react";
 import { useConfirmedAction } from "@shared/hooks";
 import { unlockRequestsApi, unlockRequestsKey, type AdminUnlockRequest } from "../../api";
 
@@ -6,10 +7,11 @@ interface RejectModalProps {
   request: AdminUnlockRequest;
   /** The request may be decided already. */
   isStale: boolean;
+  notice: ReactNode;
   onClose: () => void;
 }
 
-export function RejectModal({ request, isStale, onClose }: RejectModalProps) {
+export function RejectModal({ request, isStale, notice, onClose }: RejectModalProps) {
   const [form] = Form.useForm<{ reason: string }>();
   const reject = useConfirmedAction({
     mutationFn: (reason: string) => unlockRequestsApi.reject(request.id, reason),
@@ -33,6 +35,7 @@ export function RejectModal({ request, isStale, onClose }: RejectModalProps) {
       onOk={() => form.submit()}
       onCancel={onClose}
     >
+      {notice}
       <Form
         form={form}
         layout="vertical"

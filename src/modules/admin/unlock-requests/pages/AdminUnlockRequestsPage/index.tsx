@@ -65,6 +65,22 @@ export function AdminUnlockRequestsPage() {
     list,
     requests.isPlaceholderData ? undefined : requests.data?.meta.totalPages,
   );
+  const readError = requests.isError && (
+    <Alert
+      type="error"
+      showIcon
+      title={extractApiError(requests.error, "Không tải được yêu cầu mở khóa.")}
+      action={
+        <Button
+          size="small"
+          loading={requests.isFetching}
+          onClick={() => void requests.refetch()}
+        >
+          Thử lại
+        </Button>
+      }
+    />
+  );
   const rows = requests.data?.data ?? [];
   // Offline, the read after an action waits: what is shown may be decided already.
   const isStale = requests.fetchStatus !== "idle" || requests.isError;
@@ -209,18 +225,7 @@ export function AdminUnlockRequestsPage() {
           onFilterChange={list.onFilterChange}
           onSortChange={list.onSortChange}
         />
-        {requests.isError ? (
-          <Alert
-            type="error"
-            showIcon
-            title={extractApiError(requests.error, "Không tải được yêu cầu mở khóa.")}
-            action={
-              <Button size="small" onClick={() => void requests.refetch()}>
-                Thử lại
-              </Button>
-            }
-          />
-        ) : (
+        {readError || (
           <DataTable
             columns={columns}
             records={rows}
@@ -252,6 +257,7 @@ export function AdminUnlockRequestsPage() {
           key={rejecting.id}
           request={rejecting}
           isStale={isStale}
+          notice={readError}
           onClose={() => setRejectingId(undefined)}
         />
       )}
