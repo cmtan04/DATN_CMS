@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { axiosClient } from "@shared/services";
 import { renderAdmin } from "../../../bookings/testUtils";
 import { AdminLocationsPage } from ".";
@@ -14,8 +14,19 @@ const show = (rows: object[]) =>
       : { data: rows, meta: { page: 1, limit: 5, total: rows.length, totalPages: 1 } },
   }));
 
+const locked = {
+  id: 1,
+  name: "Nhà A",
+  isActive: false,
+  isLocked: true,
+  price: 1,
+  createdAt: "2026-12-20T03:00:00.000Z",
+};
+
+beforeEach(() => vi.clearAllMocks());
+
 it("unlocks once, then says that the open details are out of date", async () => {
-  show([{ id: 1, name: "Nhà A", isActive: false, isLocked: true, price: 1, createdAt: "2026-12-20T03:00:00.000Z" }]);
+  show([locked]);
   let finish: (value: object) => void = () => undefined;
   patch.mockImplementation(() => new Promise((resolve) => (finish = resolve)));
   renderAdmin(<AdminLocationsPage />, "/admin/locations?status=locked");
@@ -35,5 +46,20 @@ it("unlocks once, then says that the open details are out of date", async () => 
   finish({ data: {} });
   expect(await within(drawer).findByText(/có thể đã cũ/)).toBeInTheDocument();
   expect(within(drawer).getByRole("button", { name: /Mở khóa/ })).toBeDisabled();
+  expect(patch).toHaveBeenCalledTimes(1);
+});
+
+it("does not offer to unlock again before the list is read after a lost answer", async () => {
+  show([locked]);
+  patch.mockRejectedValue(new Error("timeout"));
+  renderAdmin(<AdminLocationsPage />, "/admin/locations");
+  const row = await screen.findByRole("row", { name: /Nhà A/ });
+  const unlock = within(row).getByRole("button", { name: "Mở khóa địa điểm" });
+  expect(unlock).toBeEnabled();
+  fireEvent.click(unlock);
+  get.mockReturnValue(new Promise(() => undefined));
+  fireEvent.click(await screen.findByRole("button", { name: "Mở khóa" }));
+  expect(await screen.findByText(/^Chưa rõ kết quả/)).toBeInTheDocument();
+  await waitFor(() => expect(unlock).toBeDisabled());
   expect(patch).toHaveBeenCalledTimes(1);
 });
