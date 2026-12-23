@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { admin, open, press, refuse } from "./helpers/mock-api";
+import { admin, open, owner, press, refuse } from "./helpers/mock-api";
 
 const statusCounts = {
   created: 0,
@@ -332,7 +332,7 @@ test("the admin dashboard follows a period and marks the numbers that do not", a
   await expect(revenue).toContainText(/0\s₫.*0 đơn đặt trong kỳ/);
   await expect(card("Khách mới")).toContainText(/0\s*Trong kỳ/);
   await expect(page.getByText("Chưa có dữ liệu trạng thái.")).toBeVisible();
-  await expect(page.getByText("Doanh thu và đặt phòng")).toBeVisible();
+  await expect(page.getByText("Doanh thu và đặt phòng", { exact: true })).toBeVisible();
 });
 
 const types = [
@@ -479,4 +479,46 @@ test("never shows the numbers of the filter before", async ({ page }) => {
   answerSlow();
   await page.waitForTimeout(300);
   await expect(revenue).toContainText("1.230.000");
+});
+
+test("a list that was read stays when reading it again fails", async ({ page }) => {
+  let failed = 0;
+  let down = false;
+  await open(page, admin, "/admin/reports", {
+    ...lists,
+    "GET /locations/location-types": () => {
+      if (!down) return types;
+      failed += 1;
+      return refuse(403, "x");
+    },
+    "GET /admin/reports/overview": () => report(1_200_000),
+    "GET /admin/dashboard": () => dashboard(1_200_000, 4),
+  });
+  await expect(page.locator(".reports-metric").first()).toBeVisible();
+  down = true;
+  await page.getByRole("menuitem", { name: "Dashboard" }).click();
+  await expect(page.locator(".kpi-metric-card").first()).toBeVisible();
+  await expect.poll(() => failed, { timeout: 15_000 }).toBe(4); // and three retries
+  await page.waitForTimeout(300);
+  await choose(page, "Loại hình", "Homestay (ngừng dùng)");
+  await expect(page).toHaveURL(/locationTypeId=2/);
+});
+
+test("owners do not send the filters of admins", async ({ page }) => {
+  const asked: string[] = [];
+  await open(
+    page,
+    owner,
+    "/owner/reports?fromDate=2026-11-01&toDate=2026-11-30&locationId=7&locationTypeId=2&province=x",
+    {
+      "GET /owner/reports/revenue": (_request, url) => {
+        asked.push(url.search);
+        return report(1_200_000);
+      },
+    },
+  );
+  await expect.poll(() => asked).toEqual([
+    "?fromDate=2026-11-01&toDate=2026-11-30&locationId=7",
+  ]);
+  await expect(page.getByRole("combobox", { name: "Tỉnh" })).toHaveCount(0);
 });
