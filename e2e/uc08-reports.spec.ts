@@ -451,9 +451,12 @@ test("the numbers stay when the lists of types and provinces cannot be read", as
   for (const box of ["Loại hình", "Tỉnh"]) {
     await page.getByRole("combobox", { name: box }).click();
     await expect(
-      page.locator(".ant-select-dropdown:visible").getByText("Không tải được danh sách"),
+      page.locator(".ant-select-item-option-disabled:visible", {
+        hasText: "Không tải được danh sách",
+      }),
     ).toBeVisible({ timeout: 15_000 });
     await page.keyboard.press("Escape");
+    await expect(page.locator(".ant-select-dropdown:visible")).toHaveCount(0); // it fades out
   }
 });
 
