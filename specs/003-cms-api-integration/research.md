@@ -11,7 +11,7 @@ Khảo sát bằng cách đọc trực tiếp mã CMS và backend trên `origin/
 ## R2. Cửa sổ hoàn tiền sau khi thao tác
 
 - **Decision**: Trang giữ bản sao yêu cầu đang mở. Nhận chuyển thành công thì trộn toàn bộ phản hồi của `manual-claim` vào bản sao: số tiền, tài khoản, trạng thái, người giữ, `updatedAt`. Giữa bản sao và dòng trong danh sách, bên có `updatedAt` mới hơn thắng.
-- Thao tác khác thành công thì đóng cửa sổ. Thao tác bị từ chối thì tải lại danh sách; nếu yêu cầu không còn trong danh sách, các nút bị khóa và có lời nhắc mở lại yêu cầu.
+- Thao tác khác thành công thì đóng cửa sổ. Thao tác bị từ chối thì tải lại danh sách; nếu yêu cầu không còn trong danh sách, các nút bị khóa và có lời nhắc mở lại yêu cầu. Ngoại lệ: đang chuyển tay do chính mình giữ thì không khóa, vì tiền có thể đã chuyển và phải sửa được mã giao dịch; chỉ khóa khi dòng tải lại cho thấy trạng thái hoặc người giữ đã đổi.
 - Tài khoản không đổi được khi đang chuyển tay (`PUT /transactions/refund-account` chỉ nhận ở `NEEDS_BANK_INFO`), nên dữ liệu trả về lúc nhận là dữ liệu cuối.
 - **Rationale**: API không có chi tiết từng yêu cầu. Đang lọc "Chờ xử lý" thì yêu cầu rời danh sách ngay khi được nhận, mà bước tiếp theo nằm trong chính cửa sổ đó.
 - **Alternatives considered**: Tìm lại theo mã đơn: thêm một lệnh gọi mà không chắc trả về một dòng.

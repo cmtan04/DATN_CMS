@@ -27,12 +27,12 @@
 
 **Independent Test**: Nhận, nhập mã, ghi nhận một yêu cầu; danh sách tìm và lọc trên toàn bộ dữ liệu.
 
-- [ ] T006 [P] [US1] Viết test `src/modules/admin/refunds/components/RefundModal/index.test.tsx`: thao tác theo từng trạng thái, mã bắt buộc, cảnh báo và lời xác nhận riêng khi người khác giữ, hộp xác nhận ghi nhận, tài khoản đổi giữa lúc mở và lúc nhận, khóa nút khi dữ liệu đã cũ, giữ nội dung khi lỗi (FR-002 đến FR-008)
+- [ ] T006 [P] [US1] Viết test `src/modules/admin/refunds/components/RefundModal/index.test.tsx`: thao tác theo từng trạng thái, mã bắt buộc, cảnh báo và lời xác nhận riêng khi người khác giữ, hộp xác nhận ghi nhận, tài khoản đổi giữa lúc mở và lúc nhận, khóa nút khi dữ liệu đã cũ, không khóa khi mình đang giữ và ghi nhận bị từ chối lúc đang lọc "Chờ xử lý", giữ nội dung khi lỗi (FR-002 đến FR-008)
 - [ ] T007 [P] [US1] Sửa phần hoàn tiền của `e2e/uc10-admin-moderation.spec.ts` và viết ca hoàn tiền trong `e2e/cms-api-integration.spec.ts` (FR-001, SC-001)
 - [ ] T008 [US1] Tạo `src/modules/admin/refunds/api.ts` theo `data-model.md` `RefundRow.status` và hợp đồng, cùng `src/modules/admin/refunds/status.ts` cho nhãn, màu và thao tác được phép
 - [ ] T009 [US1] Tạo `src/modules/admin/refunds/components/RefundModal/index.tsx` theo `data-model.md` `RefundInput.transferReference`, `data-model.md` `RefundInput.adminNote`, `data-model.md` `RefundInput.bankUpdateReason` (FR-003 đến FR-008, FR-019)
 - [ ] T010 [US1] Viết lại `src/modules/admin/refunds/pages/AdminRefundsPage/index.tsx` với `useListParams`, `DataToolbar`, `DataTable`; giữ yêu cầu đang mở theo R2 (FR-001, FR-002, A-01)
-- [ ] T011 [US1] Đưa hoàn tiền trong `src/shared/services/mock/cmsMockAdapter.ts` và `fixtures.ts` về dạng API thật kèm các bước chuyển tay; đổi `STORAGE_KEY` sang `v3`; cập nhật `cmsMockAdapter.test.ts` (FR-021, R6)
+- [ ] T011 [US1] Đưa hoàn tiền trong `src/shared/services/mock/cmsMockAdapter.ts` và `fixtures.ts` về dạng API thật kèm các bước chuyển tay; đổi `STORAGE_KEY` sang `v3` với sẵn danh sách câu hỏi rỗng; cập nhật `cmsMockAdapter.test.ts` (FR-021, R6)
 
 ## Phase 4: User Story 2 - Chủ cơ sở trả lời câu hỏi (P1)
 
@@ -44,7 +44,7 @@
 - [ ] T013 [P] [US2] Bổ sung ca Chủ cơ sở và chọn thông báo vào `e2e/cms-api-integration.spec.ts`; thêm hai route mới vào `e2e/routes-ui-audit.spec.ts` (FR-009, FR-012, FR-020, FR-022)
 - [ ] T014 [US2] Tạo `src/modules/questions/api.ts` theo `data-model.md` `Question`, và `src/modules/questions/pages/OwnerQuestionsPage.tsx` theo `data-model.md` `QuestionInput.answer` (FR-009, FR-010, A-03, A-04)
 - [ ] T015 [US2] Thêm nhãn và đích mở của `QUESTION_CREATED` vào `src/modules/notifications/components/NotificationBell.tsx`, kèm test (FR-012)
-- [ ] T016 [US2] Thêm hỏi đáp vào `src/shared/services/mock/cmsMockAdapter.ts` và `fixtures.ts`, kèm test (FR-021)
+- [ ] T016 [US2] Thêm hỏi đáp vào `src/shared/services/mock/cmsMockAdapter.ts` và `fixtures.ts`, đổi `STORAGE_KEY` sang `v4`, kèm test (FR-021)
 
 ## Phase 5: User Story 3 - Quản trị viên kiểm duyệt hỏi đáp (P2)
 
