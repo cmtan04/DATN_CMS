@@ -71,6 +71,7 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 ### `UC-02.1`: Xem danh sách thông báo cá nhân
 - **Status**: `[PASS]`
 - **Verification (`2026-12-21`)**: `notificationsApi.test.ts`, `useNotifications.test.tsx`, `Header.test.tsx`, mocked `e2e/uc02-notifications.spec.ts` (`3/3` passed), live full-stack `e2e/uc02-notifications-live.spec.ts` (`1/1` passed), Independent Spec Reviewer `APPROVED`.
+- **Update (`2026-12-23`, spec `003-cms-api-integration`)**: an owner opens `/owner/questions` from a `QUESTION_CREATED` notification. Verified by mocked and live `e2e/cms-api-integration*.spec.ts`.
 
 ### `UC-02.2`: Đánh dấu thông báo đã đọc
 - **Status**: `[PASS]`
@@ -142,12 +143,14 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 
 ### `UC-07.1`: Thêm mới địa điểm / phòng
 - **Status**: `[PASS]` *(wired to `POST /owner/location` with validated BE DTOs)*
+- **Update (`2026-12-23`, spec `003-cms-api-integration`)**: the form offers active types and services only; services can no longer be created from it. Verified by mocked and live `e2e/cms-api-integration*.spec.ts`.
 
 ### `UC-07.2`: Cấu hình biểu giá (Theo giờ & Theo đêm)
 - **Status**: `[PASS]`
 
 ### `UC-07.3`: Cập nhật thông tin & tiện ích
 - **Status**: `[PASS]`
+- **Update (`2026-12-23`, spec `003-cms-api-integration`)**: a retired type already in use is kept and marked "(đã ngừng)"; API errors are shown. Verified by mocked and live `e2e/cms-api-integration*.spec.ts`.
 
 ### `UC-07.4`: Tải lên và quản lý hình ảnh
 - **Status**: `[PASS]`
@@ -163,6 +166,7 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 ### `UC-07.7`: Quản lý danh sách đơn đặt phòng
 - **Status**: `[PASS]`
 - **Details**: `useOwnerBookings` calls `GET /owner/bookings` (status filter, search, pagination, real `statusCounts`) when `!isMockModeEnabled()`.
+- **Update (`2026-12-23`, spec `003-cms-api-integration`)**: guest contact, or the time it opens, comes from the API. Verified by mocked and live `e2e/cms-api-integration*.spec.ts`.
 
 ---
 
@@ -188,6 +192,7 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 - **Status**: `[PASS]`
 - **Details**: `useAdminUsers` calls `GET /admin/users` when `!isMockModeEnabled()`, mapping profile/role/status (`2` -> `locked`, else `active`).
 - **Verification (`2026-12-21`)**: `npm run lint` (`0`), `npm run build` (`0`), mocked Playwright `e2e/uc09-admin-users-owners.spec.ts` (`1/1`, `3.7s`).
+- **Update (`2026-12-23`, spec `003-cms-api-integration`)**: real role labels; join-date sort is sent to the API. Verified by mocked and live `e2e/cms-api-integration*.spec.ts`.
 
 ### `UC-09.2`: Khóa / mở khóa tài khoản người dùng
 - **Status**: `[PASS]`
@@ -212,11 +217,13 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 - **Status**: `[PASS]`
 - **Details**: Removed silent catch fallback in `locationApi.updateLocationStatus`, wired `PATCH /admin/locations/:id/status` with `{ isLocked, lockReason }`, mapped real `isLocked`/`isActive`, required `lockReason` when locking, and added `aria-label` on action button.
 - **Verification (`2026-12-21`)**: `npm run lint` (`0`), `npm run build` (`0`), `npm test` (`17/17`, `52/52`), mocked Playwright `e2e/uc10-admin-moderation.spec.ts` (`1/1`, `6.0s`).
+- **Update (`2026-12-23`, spec `003-cms-api-integration`)**: status filter uses `active/inactive/locked`. Verified by mocked and live `e2e/cms-api-integration*.spec.ts`.
 
 ### `UC-10.2`: Quản lý danh mục loại hình & tiện ích dịch vụ
 - **Status**: `[PASS]`
 - **Details**: Switched POST/PATCH/DELETE location-types from `/locations/location-types` to `/admin/location-types` and added `onError` toast handlers to all 8 mutations.
 - **Verification (`2026-12-21`)**: mocked Playwright `e2e/uc10-admin-moderation.spec.ts` (`1/1`, `6.0s`).
+- **Update (`2026-12-23`, spec `003-cms-api-integration`)**: type code is limited to 15 characters; API errors are shown. Verified by mocked and live `e2e/cms-api-integration*.spec.ts`.
 
 ### `UC-10.3`: Ẩn / hiện đánh giá vi phạm
 - **Status**: `[PASS]`
@@ -227,3 +234,12 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 - **Status**: `[PASS]`
 - **Details**: Decoupled `AdminRefundsPage` from `CmsMockRefund`, normalized real BE `tb_refund_request` fields (`totalAmount`, `refundAmount`, `cancellationFee`, `refundPercentage`, `accountNumber`, `accountHolder`), displayed `cancellationFee`, skipped non-existent `GET /admin/refunds/:id` when `!isMockModeEnabled()`, sent `adminNote` on PATCH, and added `onError`.
 - **Verification (`2026-12-21`)**: mocked Playwright `e2e/uc10-admin-moderation.spec.ts` (`1/1`, `6.0s`).
+- **Update (`2026-12-23`, spec `003-cms-api-integration`)**: replaces the flow above: hold, transfer by hand, record the bank reference; return, reject, ask for another account. Payment details are never offered while the hold is unconfirmed. Verified by mocked and live `e2e/cms-api-integration*.spec.ts`.
+
+---
+
+## Outside the SRS: hỏi đáp về địa điểm
+
+- **Status**: `[PASS]` (not counted in the 46 use cases)
+- **Details**: `/owner/questions` answers and edits answers (`GET /owner/questions`, `PATCH /owner/questions/:id/answer`); `/admin/questions` hides and shows questions (`GET /admin/location-questions`, `PATCH .../:id/visibility`).
+- **Verification (`2026-12-23`)**: unit, mocked and live `e2e/cms-api-integration*.spec.ts`.

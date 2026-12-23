@@ -79,8 +79,8 @@
 
 ## Phase 8: Polish & Cross-Cutting
 
-- [ ] T027 Chạy lint, build, unit, E2E giả lập và E2E thật; chụp ảnh các màn mới ở giao diện sáng, tối và 768px theo `quickstart.md`
-- [ ] T028 Cập nhật `docs/task.md` và `docs/usecase-audit.md`
+- [X] T027 Chạy lint, build, unit, E2E giả lập và E2E thật; chụp ảnh các màn mới ở giao diện sáng, tối và 768px theo `quickstart.md`
+- [X] T028 Cập nhật `docs/task.md` và `docs/usecase-audit.md`
 
 ## Dependencies & Execution Order
 
