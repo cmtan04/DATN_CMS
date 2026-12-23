@@ -52,7 +52,7 @@ export const reportsApi = {
       ],
       trendSeries: toTrendSeries(data.series),
       statusBreakdown: toStatusBreakdown(data.statusCounts),
-      topLocations: data.items.map((item) => ({
+      topLocations: data.items.slice(0, 5).map((item) => ({
         locationId: String(item.locationId),
         locationName: item.locationName,
         bookings: item.bookingCount,
