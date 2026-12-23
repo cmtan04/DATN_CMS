@@ -7,15 +7,17 @@ import { NotificationBell } from "./NotificationBell";
 
 let item: Record<string, unknown>;
 let unreadCount = 0;
+let isPending = false;
 const markAll = vi.fn();
 vi.mock("../hooks/useNotifications", () => ({
   useNotifications: () => ({ data: { items: [item], unreadCount } }),
   useMarkNotificationRead: () => ({ mutate: vi.fn() }),
-  useMarkAllNotificationsRead: () => ({ mutate: markAll, isPending: false }),
+  useMarkAllNotificationsRead: () => ({ mutate: markAll, isPending }),
 }));
 
 beforeEach(() => {
   unreadCount = 0;
+  isPending = false;
   markAll.mockReset();
 });
 
@@ -145,6 +147,22 @@ it("offers to mark all by the server's count, once per click, and keeps the keyb
   unreadCount = 1;
   rerender(bell());
   expect(screen.getByRole("button", { name: MARK_ALL })).toBeTruthy();
+});
+
+it("shows that marking all is running, and says nothing about a session that ended", async () => {
+  item = { id: 1, type: "GENERAL", title: "Mới", message: "x", isRead: false, createdAt: "2026-12-20T03:00:00.000Z" };
+  unreadCount = 1;
+  const { rerender } = render(bell());
+  fireEvent.click(screen.getByRole("button", { name: "Thông báo" }));
+  fireEvent.click(await screen.findByRole("button", { name: MARK_ALL }));
+  isPending = true;
+  rerender(bell());
+  expect(screen.getByRole("button", { name: new RegExp(MARK_ALL) }).className).toContain("ant-btn-loading");
+  act(() => {
+    lastCall().onSuccess(false);
+    lastCall().onSettled();
+  });
+  expect(screen.getByRole("status").textContent).toBe("");
 });
 
 it("says when marking all failed and lets the reader try again", async () => {

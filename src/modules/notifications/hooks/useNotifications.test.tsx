@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
 import { AxiosError } from "axios";
 import type { PropsWithChildren } from "react";
@@ -24,7 +24,10 @@ function setup() {
   return { client, mutation: hook.result, markAll: all.result };
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  onlineManager.setOnline(true);
+});
 
 it("applies a confirmed read once even when PATCH succeeds again", async () => {
   const { client, mutation } = setup();
@@ -111,6 +114,17 @@ it.each([undefined, {}, { updated: -1 }, { updated: "3" }])(
     expect(client.getQueryData(queryKey)).toEqual(unread);
   },
 );
+
+it("fails at once when marking all offline, instead of waiting for the network", async () => {
+  const { client, markAll } = setup();
+  const error = new AxiosError("Network Error");
+  vi.spyOn(axiosClient, "patch").mockRejectedValue(error);
+  onlineManager.setOnline(false);
+  await act(async () => {
+    await expect(markAll.current.mutateAsync()).rejects.toBe(error);
+  });
+  expect(client.getQueryData(queryKey)).toEqual(unread);
+});
 
 it.each(["resolve", "reject"] as const)(
   "ignores a prior session's mark all that ends in %s, for the same account too",

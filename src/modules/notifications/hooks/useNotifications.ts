@@ -70,6 +70,8 @@ export const useMarkAllNotificationsRead = (userId?: number) => {
   const scope = { queryKey, exact: true } as const;
 
   return useMutation({
+    // Offline, the default waits for the network and never reports an error.
+    networkMode: "always",
     /** False when the session changed meanwhile; there is nothing to show then. */
     mutationFn: async () => {
       const cache = client.getQueryCache();
