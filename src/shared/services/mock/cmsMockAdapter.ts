@@ -4,6 +4,7 @@ import type {
   AxiosResponse,
   InternalAxiosRequestConfig,
 } from "axios";
+import type { UnlockRequest } from "../../types";
 import { emitCmsMockSse } from "./mockConfig";
 import { CMS_MOCK_RECORDS_STORAGE_KEY } from "./cmsMockService";
 
@@ -210,7 +211,9 @@ interface CmsMockLocation {
   quantity?: number;
   maxGuestCount?: number;
   media?: { type: string; url: string; displayOrder: number }[];
-  services?: { serviceId: number; isFree: boolean; price?: number; priceUnit?: string }[];
+  services?: { serviceId: number; isFree: boolean; price?: number; priceUnit?: string; isActive?: boolean }[];
+  lockReason?: string | null;
+  lockedAt?: string | null;
   averageRating: number;
   status: string;
   isActive: boolean;
@@ -232,6 +235,10 @@ interface CmsMockLocation {
     code: string;
   };
   thumbnailMedia: null;
+}
+
+interface CmsMockUnlockRequest extends UnlockRequest {
+  locationId: number;
 }
 
 interface CmsMockReview {
@@ -260,6 +267,8 @@ interface CmsMockState {
   users: Array<Record<string, unknown>>;
   reviews: CmsMockReview[];
   questions: CmsMockQuestion[];
+  /** Missing in state saved before this existed. */
+  unlockRequests?: CmsMockUnlockRequest[];
   payouts: CmsMockPayout[];
   transfers: CmsMockTransfer[];
   /** Bank account of each owner. */
@@ -1892,6 +1901,71 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
     return makeResponse(config, { message: "Check-out hoàn tất!", booking: target });
   }
 
+  // --- UNLOCK REQUESTS ---
+  const unlockRequests = (state.unlockRequests ??= []); // Newest first.
+  const askMatch = path.match(/^\/owner\/location\/(\d+)\/unlock-requests$/);
+  if (method === "post" && askMatch) {
+    const locationId = Number(askMatch[1]);
+    if (!state.locations.find(({ id }) => id === locationId)?.isLocked) {
+      throw makeError(config, 409, "Địa điểm này không bị khóa");
+    }
+    if (unlockRequests.some((item) => item.locationId === locationId && item.status === "PENDING")) {
+      throw makeError(config, 409, "Bạn đã gửi yêu cầu mở khóa. Vui lòng đợi Quản trị viên xử lý.");
+    }
+    const created: CmsMockUnlockRequest = {
+      id: unlockRequests.length + 1,
+      locationId,
+      message: String(body.message),
+      status: "PENDING",
+      rejectReason: null,
+      createdAt: nowIso(),
+      decidedAt: null,
+    };
+    unlockRequests.unshift(created);
+    writeState(state);
+    return makeResponse(config, created, 201);
+  }
+  if (method === "get" && path === "/admin/location-unlock-requests") {
+    const rows = unlockRequests.flatMap(({ locationId, ...item }) => {
+      const location = state.locations.find(({ id }) => id === locationId);
+      if (!location) return [];
+      const owner = state.owners.find(({ id }) => id === location.ownerId);
+      const { id, name, isLocked, lockReason = null, lockedAt = null } = location;
+      return {
+        ...item,
+        location: { id, name, isLocked, lockReason, lockedAt },
+        owner: {
+          id: location.ownerId,
+          fullName: owner?.profile.fullName ?? null,
+          email: owner?.email ?? null,
+          phoneNumber: owner?.profile.phoneNumber ?? null,
+        },
+      };
+    });
+    const shown = rows.filter(
+      ({ status, location, owner }) =>
+        (!params.status || status === params.status) &&
+        matches(location.name, owner.fullName ?? "", owner.email ?? ""),
+    );
+    return makeResponse(config, {
+      ...paginate(params.status === "PENDING" ? shown.reverse() : shown),
+      pendingCount: rows.filter(({ status }) => status === "PENDING").length,
+    });
+  }
+  const rejectMatch = path.match(/^\/admin\/location-unlock-requests\/(\d+)\/reject$/);
+  if (method === "patch" && rejectMatch) {
+    const item = unlockRequests.find(({ id }) => id === Number(rejectMatch[1]));
+    if (!item) throw makeError(config, 404, "Không tìm thấy yêu cầu mở khóa");
+    if (item.status !== "PENDING") throw makeError(config, 409, "Yêu cầu này đã được xử lý");
+    Object.assign(item, {
+      status: "REJECTED",
+      rejectReason: String(body.reason),
+      decidedAt: nowIso(),
+    });
+    writeState(state);
+    return makeResponse(config, item);
+  }
+
   // --- LOCATIONS ---
   if (method === "get" && (path === "/owner/location" || path === "/admin/locations" || path === "/locations")) {
     let filtered = [...state.locations];
@@ -1918,18 +1992,28 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
       meta: { page: 1, limit: 20, total: filtered.length, totalPages: 1 },
     });
   }
-  const locationDetailMatch = path.match(/^\/locations\/(\d+)$/);
+  const locationDetailMatch = path.match(/^\/(?:locations|owner\/location|admin\/locations)\/(\d+)$/);
   if (method === "get" && locationDetailMatch) {
     const found = state.locations.find(
       (loc) => loc.id === Number(locationDetailMatch[1]),
     );
+    const lockedAt = found?.lockedAt ?? null;
     return makeResponse(config, {
       ...found,
+      lockReason: found?.lockReason ?? null,
+      lockedAt,
+      unlockRequest:
+        (found?.isLocked &&
+          unlockRequests.find(
+            (item) =>
+              item.locationId === found.id && (!lockedAt || item.createdAt >= lockedAt),
+          )) ||
+        null,
       media: (found?.media ?? []).map((item, index) => ({ id: index + 1, ...item })),
-      services: (found?.services ?? []).map(({ serviceId, ...service }) => ({
-        ...service,
-        name: state.services.find(({ id }) => id === serviceId)?.name ?? "",
+      services: (found?.services ?? []).map((service) => ({
         isActive: true,
+        ...service,
+        name: state.services.find(({ id }) => id === service.serviceId)?.name ?? "",
       })),
     });
   }
@@ -2002,9 +2086,21 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
             status: nextStatus as CmsMockLocation["status"],
             isActive: nextStatus === "active",
             isLocked: nextStatus === "locked",
+            lockReason:
+              nextStatus === "locked"
+                ? (loc.lockReason ?? String(body.lockReason ?? ""))
+                : null,
+            lockedAt: nextStatus === "locked" ? (loc.lockedAt ?? nowIso()) : null,
           }
         : loc,
     );
+    if (nextStatus !== "locked") {
+      unlockRequests
+        .filter((item) => item.locationId === id && item.status === "PENDING")
+        .forEach((item) =>
+          Object.assign(item, { status: "APPROVED", decidedAt: nowIso() }),
+        );
+    }
     const upcoming = upcomingOf(state.bookings, id);
     if (body.cancelBookings) {
       upcoming.forEach((booking) => cancelMockBooking(booking, body.lockReason));
@@ -2022,6 +2118,9 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
   const locationMatch = path.match(/^\/owner\/location\/(\d+)$/);
   if (method === "patch" && locationMatch) {
     const id = Number(locationMatch[1]);
+    if (body.isActive === true && state.locations.find((loc) => loc.id === id)?.isLocked) {
+      throw makeError(config, 403, "Địa điểm đang bị quản trị viên khóa");
+    }
     state.locations = state.locations.map((loc) => {
       if (loc.id !== id) return loc;
       const nextType = body.locationTypeId
@@ -2030,6 +2129,9 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
       return {
         ...loc,
         ...body,
+        ...(typeof body.isActive === "boolean" && !loc.isLocked
+          ? { status: body.isActive ? "active" : "hidden" }
+          : {}),
         address: body.address
           ? { ...loc.address, ...(body.address as Record<string, unknown>) }
           : loc.address,
