@@ -22,7 +22,7 @@ export const locationToolbarConfig = (
         options: [
           { label: "Đang hoạt động", value: "active" },
           { label: "Tạm ngưng", value: "hidden" },
-          { label: "Chờ duyệt", value: "pending" },
+          { label: "Bị khóa", value: "locked" },
         ],
       },
     ],

@@ -35,6 +35,7 @@ import type { ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageHeader } from "@shared/components";
 import { axiosClient } from "@shared/services";
+import { extractApiError } from "@shared/utils";
 
 interface CategoryItem {
   id: number;
@@ -196,16 +197,6 @@ export function AdminCategoriesPage() {
     });
     setModalState({ kind: "service", record });
   };
-
-const extractApiError = (error: unknown, fallback: string): string => {
-  const msg = (
-    error as { response?: { data?: { message?: string | string[] } } }
-  )?.response?.data?.message;
-  if (Array.isArray(msg) && msg.length > 0) return msg.join(", ");
-  if (typeof msg === "string" && msg.trim()) return msg;
-  if (error instanceof Error && error.message) return error.message;
-  return fallback;
-};
 
   const createCategory = useMutation({
     mutationFn: async (values: Partial<CategoryItem>) =>
@@ -609,7 +600,7 @@ const extractApiError = (error: unknown, fallback: string): string => {
                 label="Mã loại hình"
                 rules={[{ required: true, whitespace: true, message: "Vui lòng nhập mã" }]}
               >
-                <Input placeholder="Ví dụ: BOUTIQUE" />
+                <Input maxLength={15} placeholder="Ví dụ: BOUTIQUE" />
               </Form.Item>
               <Form.Item name="typeUnit" label="Đơn vị thuê" initialValue="phòng">
                 <Input />

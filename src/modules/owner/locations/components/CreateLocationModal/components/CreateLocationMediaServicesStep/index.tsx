@@ -1,24 +1,20 @@
-import { InboxOutlined, PlusOutlined } from "@ant-design/icons";
+import { InboxOutlined } from "@ant-design/icons";
 import {
-  Button,
   Card,
   Checkbox,
   Empty,
   Form,
   Input,
   Select,
-  Spin,
   Typography,
   Upload,
 } from "antd";
 import { FormattedNumberInput } from "@shared/components";
 import type { FormInstance } from "antd";
-import type { KeyboardEvent } from "react";
 import type {
   CreateLocationFormValues,
   ServiceCatalogItem,
 } from "../../../../types";
-import type { useCreateLocationServicePicker } from "../../../../hooks/useCreateLocationServicePicker";
 import {
   getUploadFileList,
   validateLocationImages,
@@ -30,44 +26,14 @@ const { Dragger } = Upload;
 interface CreateLocationMediaServicesStepProps {
   form: FormInstance<CreateLocationFormValues>;
   services: ServiceCatalogItem[];
-  isCreatingService: boolean;
-  servicePicker: ReturnType<typeof useCreateLocationServicePicker>;
 }
 
 export function CreateLocationMediaServicesStep({
   form,
   services,
-  isCreatingService,
-  servicePicker,
 }: CreateLocationMediaServicesStepProps) {
   const selectedServiceIds = Form.useWatch("serviceIds", form) ?? [];
   const serviceConfig = Form.useWatch("serviceConfig", form) ?? {};
-  const normalizedSearchValue = servicePicker.newServiceName
-    .trim()
-    .toLocaleLowerCase();
-  const hasSearchResults = services.some((service) =>
-    service.name.toLocaleLowerCase().includes(normalizedSearchValue),
-  );
-  const canCreateService =
-    Boolean(normalizedSearchValue) && !hasSearchResults && !isCreatingService;
-
-  const handleCreateService = () => {
-    if (canCreateService) {
-      void servicePicker.handleCreateService();
-    }
-  };
-
-  const handleServiceSearchKeyDown = (
-    event: KeyboardEvent<HTMLInputElement>,
-  ) => {
-    if (event.key !== "Enter" || !canCreateService) {
-      return;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-    handleCreateService();
-  };
 
   return (
     <div className="create-location-media-services-step">
@@ -109,31 +75,13 @@ export function CreateLocationMediaServicesStep({
                   .toLocaleLowerCase()
                   .includes(input.trim().toLocaleLowerCase())
               }
-              loading={isCreatingService}
               maxTagCount="responsive"
-              notFoundContent={
-                canCreateService ? (
-                  <Button
-                    type="text"
-                    icon={<PlusOutlined />}
-                    className="create-location-modal__create-service-option"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={handleCreateService}
-                  >
-                    Tạo mới &quot;{servicePicker.newServiceName.trim()}&quot;
-                  </Button>
-                ) : isCreatingService ? (
-                  <Spin size="small" />
-                ) : null
-              }
+              notFoundContent="Không có dịch vụ phù hợp"
               options={services.map((service) => ({
                 label: service.name,
                 value: service.id,
               }))}
-              placeholder="Tìm hoặc tạo dịch vụ"
-              searchValue={servicePicker.newServiceName}
-              onInputKeyDown={handleServiceSearchKeyDown}
-              onSearch={servicePicker.setNewServiceName}
+              placeholder="Chọn dịch vụ"
             />
           </Form.Item>
 

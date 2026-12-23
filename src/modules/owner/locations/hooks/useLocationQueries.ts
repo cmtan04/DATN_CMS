@@ -1,7 +1,7 @@
-import axios from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { App } from "antd";
 import { axiosClient } from "@shared/services";
+import { extractApiError } from "@shared/utils";
 import type {
   LocationRecord,
   PaginatedResponse,
@@ -104,24 +104,6 @@ export const useLocationServices = (enabled = true) =>
     enabled,
   });
 
-export const useCreateLocationService = () => {
-  const queryClient = useQueryClient();
-  const { message } = App.useApp();
-
-  return useMutation({
-    mutationFn: (name: string) => locationsApi.createService(name),
-    onSuccess: async () => {
-      message.success("Đã tạo dịch vụ mới.");
-      await queryClient.invalidateQueries({
-        queryKey: locationQueryKeys.services,
-      });
-    },
-    onError: () => {
-      message.error("Không tạo được dịch vụ. Vui lòng thử lại.");
-    },
-  });
-};
-
 export const useCreateLocation = () => {
   const queryClient = useQueryClient();
   const { message } = App.useApp();
@@ -135,9 +117,12 @@ export const useCreateLocation = () => {
         queryKey: locationQueryKeys.all,
       });
     },
-    onError: () => {
+    onError: (error: unknown) => {
       message.error(
-        "Không tạo được địa điểm. Vui lòng kiểm tra thông tin và thử lại.",
+        extractApiError(
+          error,
+          "Không tạo được địa điểm. Vui lòng kiểm tra thông tin và thử lại.",
+        ),
       );
     },
   });
@@ -161,9 +146,12 @@ export const useUpdateLocation = () => {
         queryKey: locationQueryKeys.all,
       });
     },
-    onError: () => {
+    onError: (error: unknown) => {
       message.error(
-        "Không thể cập nhật địa điểm. Vui lòng kiểm tra thông tin và thử lại.",
+        extractApiError(
+          error,
+          "Không thể cập nhật địa điểm. Vui lòng kiểm tra thông tin và thử lại.",
+        ),
       );
     },
   });
@@ -193,15 +181,9 @@ export const useUpdateLocationStatus = () => {
       });
     },
     onError: (error: unknown) => {
-      const apiMsg = axios.isAxiosError(error)
-        ? (error.response?.data as { message?: string | string[] } | undefined)?.message
-        : undefined;
-      const msg = Array.isArray(apiMsg)
-        ? apiMsg.join("; ")
-        : typeof apiMsg === "string" && apiMsg.trim()
-          ? apiMsg
-          : "Không thể cập nhật trạng thái địa điểm.";
-      message.error(msg);
+      message.error(
+        extractApiError(error, "Không thể cập nhật trạng thái địa điểm."),
+      );
     },
   });
 };

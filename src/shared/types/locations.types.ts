@@ -20,6 +20,8 @@ export interface LocationType {
 export interface LocationTypeResponse
   extends Omit<LocationType, "canHaveMultiLocation"> {
   canHaveMultiLocation: 0 | 1;
+  /** False: an admin no longer offers this type. */
+  isActive?: boolean;
 }
 
 export interface LocationMedia {
@@ -64,6 +66,7 @@ export interface LocationsResponse {
 export interface ServiceCatalogItem {
   id: number;
   name: string;
+  isActive?: boolean;
 }
 
 export type SortBy = "price" | "area" | "averageRating" | "createdAt";
