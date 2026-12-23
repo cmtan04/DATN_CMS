@@ -12,7 +12,12 @@ import type {
 } from "@shared/types";
 import { axiosClient, cmsMockService } from "@shared/services";
 import { isMockModeEnabled } from "@shared/services/mock/mockConfig";
-import { RECORD_STATUS_TO_API, toContactText, toRecordStatus } from "@shared/utils";
+import {
+  RECORD_STATUS_TO_API,
+  toContactText,
+  toRecordStatus,
+  type NoShowState,
+} from "@shared/utils";
 import { bookingToolbarConfig, getBookingColumns } from "../config";
 import type { BookingActionHandlers } from "../config/bookingColumns";
 
@@ -39,6 +44,11 @@ interface OwnerBookingApiItem {
   createdAt: string;
   /** Null when the contact of the guest will not open any more. */
   contactOpensAt: string | null;
+  noShowState: NoShowState | null;
+  canReportNoShow: boolean;
+  cancelledByAdmin: boolean;
+  /** Only the reason of an admin. */
+  cancelReason: string | null;
 }
 
 interface OwnerBookingsApiResponse {
@@ -56,6 +66,7 @@ interface OwnerBookingsApiResponse {
     cancelled: number;
     completed: number;
     checked_in: number;
+    no_show: number;
   };
 }
 
@@ -73,6 +84,10 @@ const mapApiBookingToRecord = (item: OwnerBookingApiItem): LocationRecord => ({
   startTime: item.startTime ?? item.startDate ?? undefined,
   endTime: item.endTime ?? item.endDate ?? undefined,
   description: item.note ?? undefined,
+  noShowState: item.noShowState,
+  canReportNoShow: item.canReportNoShow,
+  cancelledByAdmin: item.cancelledByAdmin,
+  cancelReason: item.cancelReason,
 });
 
 export const useOwnerBookings = (
@@ -188,7 +203,7 @@ export const useOwnerBookings = (
       statusCounts?: OwnerBookingsApiResponse["statusCounts"];
     }
   >({
-    queryKey: ["owner-bookings", mockEnabled ? "mock" : "live", queryParams],
+    queryKey: ["owner", "bookings", mockEnabled ? "mock" : "live", queryParams],
     queryFn: async () => {
       if (mockEnabled) {
         const records = await cmsMockService.listRecords(queryParams);
@@ -230,7 +245,7 @@ export const useOwnerBookings = (
   });
 
   const allBookingsQuery = useQuery<LocationRecord[]>({
-    queryKey: ["owner-bookings", "counts", ownerId],
+    queryKey: ["owner", "bookings", "counts", ownerId],
     enabled: mockEnabled,
     queryFn: () =>
       cmsMockService.listRecords({
@@ -264,10 +279,10 @@ export const useOwnerBookings = (
     };
   }, [mockEnabled, bookingsQuery.data?.statusCounts, allBookingsQuery.data]);
 
-  const { onView, onCheckIn, onCheckOut } = actionHandlers;
+  const { onView, onCheckIn, onCheckOut, onReportNoShow } = actionHandlers;
   const columns = useMemo(
-    () => getBookingColumns({ onView, onCheckIn, onCheckOut }),
-    [onView, onCheckIn, onCheckOut],
+    () => getBookingColumns({ onView, onCheckIn, onCheckOut, onReportNoShow }),
+    [onView, onCheckIn, onCheckOut, onReportNoShow],
   );
 
   return {
