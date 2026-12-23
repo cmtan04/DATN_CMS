@@ -152,6 +152,7 @@ test("owner payouts are approved, and unclear ones are settled by an admin", asy
 
   // payOS paid, but its answer was lost.
   await view(page, ids.stuckSent.id);
+  await page.getByLabel("Tiền đã chuyển").check();
   await page.getByLabel("Mã giao dịch của ngân hàng").fill("FT-FOUND");
   await page.getByLabel("Căn cứ kết luận").fill("Sao kê 21/12");
   await press(page, "Gửi kết luận");

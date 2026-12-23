@@ -22,7 +22,7 @@
 | Kết luận | `POST /admin/transfers/:id/resolve` | Tải lại lịch sử, danh sách, chi tiết |
 | Hủy lệnh | `POST /admin/transfers/:id/cancel` | Như trên |
 | Khoản chi | `GET /admin/payouts`, `GET /admin/payouts/:id` | |
-| Chuyển tay | `POST /admin/payouts/:id/{claim\|confirm\|release}` | Ghi phản hồi vào chi tiết, đọc lại chi tiết và danh sách |
+| Chuyển tay | `POST /admin/payouts/:id/{claim\|confirm\|release}` | Nhận chuyển tay: ghi phản hồi vào chi tiết. Ghi nhận và trả lại: dữ liệu đọc trước đó bị coi là cũ. Cả ba đọc lại chi tiết và danh sách |
 | Chủ cơ sở | `GET /owner/payouts`, `GET\|PUT /owner/bank-account`, `GET /banks` | |
 
 ## Lỗi

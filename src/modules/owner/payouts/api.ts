@@ -6,8 +6,8 @@ export type OwnerPayoutStatus = "PENDING" | "PROCESSING" | "PAID";
 
 export interface OwnerPayout {
   id: number;
-  bookingCode: string;
-  locationName: string;
+  bookingCode: string | null;
+  locationName: string | null;
   amount: number;
   status: OwnerPayoutStatus;
   accountNumberMasked: string | null;

@@ -13,12 +13,14 @@ import {
   Typography,
   type DescriptionsProps,
 } from "antd";
+import { useIsMutating } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { useState } from "react";
 import type { Unconfirmed } from "@shared/hooks";
 import { useBanks } from "@shared/services";
 import { formatCurrency } from "@shared/utils";
 import {
+  attemptsKnown,
   channelProblem,
   transfersApi,
   useChannelBalance,
@@ -102,6 +104,7 @@ export function RefundModal({
   const transfers = useTransfers(
     "refunds",
     refund.id,
+    refund.status,
     refund.status === "PROCESSING",
   );
   const failedTransfers = (transfers.data ?? []).filter(
@@ -112,7 +115,15 @@ export function RefundModal({
     refund.status === "PROCESSING" &&
     ["SUCCEEDED", "FAILED"].includes(transfers.data?.[0]?.status ?? "");
 
-  const onFailed = (error: unknown) => unconfirmed.report(error, [refund.id]);
+  // Resolving or cancelling a transfer runs inside the history.
+  const busy = useIsMutating() > 0;
+  const onFailed = (error: unknown) => unconfirmed.report(error, []);
+  const onPaymentFailed = (error: unknown) =>
+    unconfirmed.report(error, [refund.id]);
+  const finish = () => {
+    unconfirmed.changed();
+    onClose();
+  };
 
   const mutation = useMoneyMutation({
     mutationFn: ({ run }: { run: () => Promise<unknown>; done: string }) =>
@@ -128,7 +139,7 @@ export function RefundModal({
       {
         onSuccess: () => {
           message.success(done);
-          onClose();
+          finish();
         },
       },
     );
@@ -139,10 +150,10 @@ export function RefundModal({
     fallback: "Không thể duyệt chuyển tự động.",
     onDone: () => {
       message.success(APPROVED);
-      onClose();
+      finish();
     },
     onFailed: (error, { bankBin }) => {
-      onFailed(error);
+      onPaymentFailed(error);
       const status = (error as { response?: { status?: number } }).response?.status;
       if (bankBin && status === 400) setBankRefused(true);
     },
@@ -170,7 +181,7 @@ export function RefundModal({
         updatedAt: claimed.updatedAt,
       });
     },
-    onFailed,
+    onFailed: onPaymentFailed,
   });
 
   const pending = mutation.isPending || claim.isPending || approve.isPending;
@@ -258,7 +269,9 @@ export function RefundModal({
       approvalConfirm(
         {
           amount: refund.refundAmount,
-          bankName,
+          bankName: refund.bankBin
+            ? bankName
+            : `${bankName} (khách ghi: ${refund.bankName || "chưa ghi"})`,
           accountNumber: refund.accountNumber,
           accountHolder: refund.accountHolder,
         },
@@ -374,8 +387,7 @@ export function RefundModal({
       {actions.claim && (
         <Button
           type={noChannel ? "primary" : "default"}
-          // An attempt that failed may still have paid: its code must be known.
-          disabled={locked || !transfers.isSuccess}
+          disabled={locked || !attemptsKnown(transfers)}
           loading={claim.isPending}
           onClick={() =>
             failedTransfers.length > 0 ? openPanel("claim") : claim.mutate()
@@ -410,7 +422,9 @@ export function RefundModal({
         </>
       )}
       {!Object.values(actions).some(Boolean) && (
-        <Button onClick={onClose}>Đóng</Button>
+        <Button disabled={busy} onClick={onClose}>
+          Đóng
+        </Button>
       )}
     </Space>
   );
@@ -420,10 +434,10 @@ export function RefundModal({
       open
       centered
       width={600}
-      closable={!pending}
+      closable={!busy}
       mask={{ closable: false }}
       // Esc must not throw away a bank reference already typed.
-      keyboard={!pending && !actions.settle}
+      keyboard={!busy && !actions.settle}
       onCancel={onClose}
       footer={footer}
       title={
@@ -514,7 +528,7 @@ export function RefundModal({
           </Form.Item>
         )}
 
-        <TransferHistory transfers={transfers} onFailed={onFailed} onDone={onClose} />
+        <TransferHistory transfers={transfers} onFailed={onFailed} onDone={finish} />
 
         {/* Stays mounted behind a panel so that what was typed is kept. */}
         {actions.settle && (

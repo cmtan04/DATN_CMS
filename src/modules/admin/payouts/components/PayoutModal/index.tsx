@@ -20,6 +20,7 @@ import { useState } from "react";
 import type { Unconfirmed } from "@shared/hooks";
 import { extractApiError, formatCurrency } from "@shared/utils";
 import {
+  attemptsKnown,
   channelProblem,
   TRANSFER_POLL_MS,
   transfersApi,
@@ -86,15 +87,28 @@ function PayoutDetail({
   const takenOver = account !== null && payout.claimedBy !== adminId;
   const canCopy = account !== null && !stale;
 
-  const transfers = useTransfers("payouts", payout.id, automatic);
+  const transfers = useTransfers(
+    "payouts",
+    payout.id,
+    payout.status,
+    automatic,
+  );
   const failedTransfers = (transfers.data ?? []).filter(
     ({ status }) => status === "FAILED",
   );
 
-  const onFailed = (error: unknown) => unconfirmed.report(error, [payout.id]);
+  // Resolving or cancelling a transfer runs inside the history.
+  const busy = useIsMutating() > 0;
+  const onFailed = (error: unknown) => unconfirmed.report(error, []);
+  const onPaymentFailed = (error: unknown) =>
+    unconfirmed.report(error, [payout.id]);
+  const finish = () => {
+    unconfirmed.changed();
+    onClose();
+  };
   const closeWith = (text: string) => () => {
     message.success(text);
-    onClose();
+    finish();
   };
 
   const approve = useMoneyMutation({
@@ -102,7 +116,7 @@ function PayoutDetail({
       transfersApi.approve("payouts", payout.id, { fingerprint }),
     fallback: "Không thể duyệt chuyển tự động.",
     onDone: closeWith(APPROVED),
-    onFailed,
+    onFailed: onPaymentFailed,
   });
   const claim = useMoneyMutation({
     mutationFn: async () => {
@@ -113,7 +127,7 @@ function PayoutDetail({
     },
     fallback: "Không thể nhận chuyển tay.",
     onDone: () => setPanel(null),
-    onFailed,
+    onFailed: onPaymentFailed,
   });
   const confirm = useMoneyMutation({
     mutationFn: (input: Parameters<typeof payoutsApi.confirm>[1]) =>
@@ -202,7 +216,7 @@ function PayoutDetail({
   };
 
   const items: DescriptionsProps["items"] = [
-    { key: "code", label: "Mã đặt phòng", children: payout.bookingCode },
+    { key: "code", label: "Mã đặt phòng", children: payout.bookingCode ?? "-" },
     { key: "owner", label: "Chủ cơ sở", children: ownerName(payout) },
     { key: "source", label: "Nguồn tiền", children: payoutSource[payout.source] },
     ...(payout.source === "NO_SHOW"
@@ -316,7 +330,7 @@ function PayoutDetail({
         items={items}
       />
 
-      <TransferHistory transfers={transfers} onFailed={onFailed} onDone={onClose} />
+      <TransferHistory transfers={transfers} onFailed={onFailed} onDone={finish} />
 
       {payout.history.length > 0 && (
         <section aria-label="Lịch sử xử lý">
@@ -402,15 +416,14 @@ function PayoutDetail({
           </>
         ) : (
           <>
-            <Button disabled={pending} onClick={onClose}>
+            <Button disabled={busy} onClick={onClose}>
               Đóng
             </Button>
             {payable && (
               <>
                 <Button
                   type={noChannel ? "primary" : "default"}
-                  // An attempt that failed may still have paid: its code must be known.
-                  disabled={locked || !transfers.isSuccess}
+                  disabled={locked || !attemptsKnown(transfers)}
                   loading={claim.isPending}
                   onClick={() =>
                     failedTransfers.length > 0 ? openPanel("claim") : claim.mutate()
@@ -453,7 +466,14 @@ function PayoutDetail({
 export function PayoutModal({ id, ...props }: PayoutModalProps) {
   const detail = useQuery({
     queryKey: payoutKey(id),
-    queryFn: () => payoutsApi.detail(id),
+    queryFn: async () => {
+      const read = await payoutsApi.detail(id);
+      if (read.status !== "PENDING" && read.status !== "FAILED") {
+        props.unconfirmed.settle([id]);
+      }
+      return read;
+    },
+    refetchOnMount: "always",
     refetchInterval: ({ state }) =>
       state.data && isAutomaticTransfer(state.data) ? TRANSFER_POLL_MS : false,
   });
@@ -470,7 +490,7 @@ export function PayoutModal({ id, ...props }: PayoutModalProps) {
       closable={!busy}
       mask={{ closable: false }}
       // Esc must not throw away a bank reference already typed.
-      keyboard={payout?.status !== "PROCESSING"}
+      keyboard={!busy && payout?.status !== "PROCESSING"}
       onCancel={props.onClose}
     >
       {detail.isError && (
@@ -494,7 +514,12 @@ export function PayoutModal({ id, ...props }: PayoutModalProps) {
         <PayoutDetail
           {...props}
           payout={payout}
-          stale={props.unconfirmed.isStale(detail.dataUpdatedAt)}
+          // A copy kept from an earlier visit may show a hold that is gone.
+          stale={
+            detail.isError ||
+            !detail.isFetchedAfterMount ||
+            props.unconfirmed.isStale(detail.dataUpdatedAt)
+          }
         />
       )}
     </Modal>

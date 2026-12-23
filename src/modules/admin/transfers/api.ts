@@ -77,8 +77,6 @@ export const TRANSFER_POLL_MS = 10_000;
 
 /** Everything about a source sits under this key, so one refresh covers it. */
 export const sourceKey = (source: TransferSource) => ["admin", source] as const;
-const transfersKey = (source: TransferSource, id: number) =>
-  [...sourceKey(source), "transfers", id] as const;
 export const previewKey = (source: TransferSource) =>
   [...sourceKey(source), "preview"] as const;
 const balanceKey = ["admin", "transfer-balance"] as const;
@@ -131,16 +129,32 @@ export const useChannelBalance = () =>
     staleTime: 60_000,
   });
 
+/**
+ * The attempts of one refund or payout. They are read again whenever its
+ * `status` changes, and never kept: an old copy may miss a failed attempt.
+ */
 export const useTransfers = (
   source: TransferSource,
   id: number,
+  status: string,
   polling: boolean,
 ) =>
   useQuery({
-    queryKey: transfersKey(source, id),
+    queryKey: [...sourceKey(source), "transfers", id, status],
+    gcTime: 0,
     queryFn: () => transfersApi.history(source, id),
     refetchInterval: polling ? TRANSFER_POLL_MS : false,
   });
+
+/**
+ * Whether the attempts just read may be relied on before paying by hand: a
+ * failed one may still have paid, so its code must be known.
+ */
+export const attemptsKnown = ({
+  isSuccess,
+  fetchStatus,
+}: Pick<UseQueryResult, "isSuccess" | "fetchStatus">) =>
+  isSuccess && fetchStatus === "idle";
 
 /** Reads everything about money again, after any action on it. */
 export const useRefreshMoney = () => {

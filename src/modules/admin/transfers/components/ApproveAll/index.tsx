@@ -55,6 +55,7 @@ function ApproveAllModal({
       message.success(
         `Đã duyệt ${approved} khoản, tổng ${formatCurrency(totalAmount)}. Đang chuyển tiền.`,
       );
+      unconfirmed.changed();
       onClose();
     },
     onFailed: (error, { ids }) => {
@@ -122,7 +123,7 @@ function ApproveAllModal({
         )}
         {batch && (
           <>
-            {refused && (
+            {(refused || doubtful) && (
               <Alert
                 type="warning"
                 showIcon
@@ -156,7 +157,10 @@ function ApproveAllModal({
                 scroll={{ y: 280, x: "max-content" }}
                 dataSource={batch.items}
                 columns={[
-                  { title: "Mã khoản", dataIndex: "id", width: 100, render: (id) => `#${id}` },
+                  { title: "Mã khoản", dataIndex: "id", width: 130,
+                    render: (id: number) =>
+                      unconfirmed.isUnknown(id) ? `#${id} · chưa rõ` : `#${id}`,
+                  },
                   {
                     title: "Số tiền",
                     dataIndex: "amount",

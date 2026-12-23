@@ -56,9 +56,7 @@ let client: QueryClient;
 function Harness() {
   return <PayoutModal id={9} adminId={ME} unconfirmed={useUnconfirmed()} onClose={onClose} />;
 }
-const open = async (payout: AdminPayoutDetail) => {
-  const detail = vi.spyOn(payoutsApi, "detail").mockImplementation(() => later(payout));
-  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const show = () =>
   render(
     <QueryClientProvider client={client}>
       <App>
@@ -66,6 +64,10 @@ const open = async (payout: AdminPayoutDetail) => {
       </App>
     </QueryClientProvider>,
   );
+const open = async (payout: AdminPayoutDetail) => {
+  const detail = vi.spyOn(payoutsApi, "detail").mockImplementation(() => later(payout));
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  show();
   await screen.findByText("SHB-09");
   return detail;
 };
@@ -222,6 +224,41 @@ describe("PayoutModal", () => {
     fireEvent.click(screen.getByLabelText(/Đã tra PO-9-1 trên payOS/));
     await click("Xác nhận nhận chuyển tay");
     await waitFor(() => expect(claim).toHaveBeenCalledTimes(1));
+  });
+
+  it("reads the attempts again when an automatic transfer fails", async () => {
+    // The history was last read before the failure.
+    const history = stubChannel({ transfers: [transferOf({ status: "SENT" })] });
+    const detail = await open(held({ automatic: true, bank: null }));
+    await screen.findByText(/RF-9-1-ab12/);
+    history.mockImplementation(() => later([transferOf()]));
+    detail.mockImplementation(() => later(payoutOf({ status: "FAILED" })));
+    const claim = vi.spyOn(payoutsApi, "claim").mockResolvedValue(held());
+    void client.refetchQueries({ queryKey: payoutKey(9) });
+    expect(await screen.findByText("Chuyển lỗi")).toBeInTheDocument();
+    await click("Nhận chuyển tay");
+    expect(await screen.findByLabelText(/Đã tra RF-9-1-ab12 trên payOS/)).toBeInTheDocument();
+    expect(claim).not.toHaveBeenCalled();
+  });
+
+  it("offers nothing to pay with from a copy kept since an earlier visit", async () => {
+    vi.spyOn(payoutsApi, "detail").mockImplementation(() => new Promise(() => undefined));
+    client = new QueryClient();
+    client.setQueryData(payoutKey(9), held());
+    show();
+    expect(await screen.findByText(/Nếu chưa chuyển tiền, đừng chuyển/)).toBeInTheDocument();
+    expect(copyButtons()).toHaveLength(0);
+    expect(button("Trả lại")).toBeDisabled();
+  });
+
+  it("cannot be closed while a transfer is being approved", async () => {
+    vi.spyOn(transfersApi, "approve").mockImplementation(() => new Promise(() => undefined));
+    await open(payoutOf());
+    await click("Duyệt chuyển tự động");
+    fireEvent.click(await screen.findByRole("button", { name: "Duyệt và chuyển tiền" }));
+    await waitFor(() => expect(button("Đóng")).toBeDisabled());
+    fireEvent.keyDown(screen.getByText("SHB-09"), { key: "Escape", keyCode: 27 });
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("shows what is needed to judge a no-show", async () => {
