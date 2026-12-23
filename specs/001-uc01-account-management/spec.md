@@ -4,6 +4,8 @@
 
 **Created**: 2026-12-17
 
+**Superseded in part (2026-12-23)**: UC-01.7 was removed from the CMS; owners register on the web and mobile apps.
+
 **Status**: Draft
 
 **Input**: User description: "Hoàn thiện nhóm Use Case UC-01 (UC-01.1 Đăng nhập, UC-01.2 Đăng xuất, UC-01.3 Đổi mật khẩu, UC-01.4 Cập nhật hồ sơ cá nhân, UC-01.5 Quên mật khẩu, UC-01.7 Đăng ký làm Chủ cơ sở) trên StayHub Web CMS đồng bộ với hợp đồng nghiệp vụ của Backend API."

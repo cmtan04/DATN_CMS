@@ -13,10 +13,10 @@
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **P0** | 1 | 0 | 4 | 6 | **11** |
 | **P1** | 2 | 2 | 5 | 0 | **9** |
-| **P2** | 1 | 0 | 3 | 1 | **5** |
-| **Total** | **4** | **2** | **12** | **7** | **25** |
+| **P2** | 2 | 0 | 2 | 1 | **5** |
+| **Total** | **5** | **2** | **11** | **7** | **25** |
 
-*(Resolved: `CMS-01`, `CMS-12`, `CMS-19`, `CMS-25` — `UC-01` needs Playwright E2E re-verify after `Header` refactor; `CMS-21` regressed `/register-owner` link on `LoginPage`.)*
+*(Resolved: `CMS-01`, `CMS-12`, `CMS-19`, `CMS-21`, `CMS-25` — `UC-01` needs Playwright E2E re-verify after `Header` refactor.)*
 
 ## Verified Implemented Baseline
 
@@ -172,10 +172,9 @@
 ## P2 (Secondary / Polish / Dead Code)
 
 ### 21. CMS-21: Direct Partner / Owner Registration Flow on Web CMS
-- **Status**: `[PARTIAL — REGRESSED link on LoginPage]`
+- **Status**: `[RESOLVED — not in the CMS]`
 - **Spec Ref**: `UC-01.7`, `FR-1.4`, Tuần 4 §4.1 `UC-01.7`
-- **Code Evidence**: `OwnerRegisterPage` (`/register-owner`) is built and contrast-fixed, **but** `LoginPage/index.tsx:269-273` removed `<Link to="/register-owner">Đăng ký trở thành Chủ cơ sở</Link>` during the UI redesign (empty `<div className="login-page__register-row" />`).
-- **Required Action**: Restore the link on `LoginPage` and re-run `uc01-account.spec.ts` & `uc01-live-fullstack.spec.ts`.
+- **Decision (`2026-12-23`)**: owners register on the web and mobile apps; the page and its route were removed from the CMS.
 
 ### 22. CMS-22: Notification SSE Reactivity on Token Refresh, Error Resync, and Navigation String Bug
 - **Status**: `[PARTIAL — fixed only on unmerged 002-uc02-cms-notifications]`
