@@ -15,7 +15,7 @@ import {
 } from "antd";
 import type { Dayjs } from "dayjs";
 import dayjs from "dayjs";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@shared/components";
 import { axiosClient, cmsMockService } from "@shared/services";
 import { isMockModeEnabled } from "@shared/services/mock/mockConfig";
@@ -63,10 +63,24 @@ export function OwnerCalendarPage() {
     useState<BookingTypeFilter>("ALL");
   const [selectedDate, setSelectedDate] = useState<Dayjs | null>(null);
 
+  const [viewDate, setViewDate] = useState<Dayjs>(() => dayjs());
+  // The grid shows six weeks: up to 6 days before the month, 41 after its 1st.
+  const firstDay = viewDate.startOf("month");
+  const fromDate = firstDay.subtract(6, "day").format("YYYY-MM-DD");
+  const toDate = firstDay.add(41, "day").format("YYYY-MM-DD");
+
   const mockEnabled = isMockModeEnabled();
 
   const bookingsQuery = useQuery<LocationRecord[]>({
-    queryKey: ["owner", "calendar", "bookings", mockEnabled ? "mock" : "live", ownerId],
+    queryKey: [
+      "owner",
+      "calendar",
+      "bookings",
+      mockEnabled ? "mock" : "live",
+      ownerId,
+      fromDate,
+    ],
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       if (mockEnabled) {
         return cmsMockService.listRecords({
@@ -94,7 +108,7 @@ export function OwnerCalendarPage() {
           roomNumber: number;
           status: number;
         }>;
-      }>("/owner/calendar");
+      }>("/owner/calendar", { params: { fromDate, toDate } });
       const locMap = new Map(data.locations.map((l) => [l.id, l.name]));
       return data.bookings.map((b) => ({
         id: String(b.id),
@@ -195,20 +209,24 @@ export function OwnerCalendarPage() {
             message="Không thể tải dữ liệu lịch đặt phòng."
             showIcon
           />
-        ) : (
-          <Spin spinning={bookingsQuery.isLoading}>
-            <Calendar
-              cellRender={(current, info) =>
-                info.type === "date" ? dateCellRender(current) : null
+        ) : null}
+        <Spin
+          spinning={bookingsQuery.isLoading || bookingsQuery.isPlaceholderData}
+        >
+          <Calendar
+            value={viewDate}
+            onPanelChange={setViewDate}
+            cellRender={(current, info) =>
+              info.type === "date" ? dateCellRender(current) : null
+            }
+            onSelect={(date, info) => {
+              setViewDate(date);
+              if (info.source === "date") {
+                setSelectedDate(date);
               }
-              onSelect={(date, info) => {
-                if (info.source === "date") {
-                  setSelectedDate(date);
-                }
-              }}
-            />
-          </Spin>
-        )}
+            }}
+          />
+        </Spin>
       </Card>
 
       <Drawer
@@ -222,7 +240,15 @@ export function OwnerCalendarPage() {
         width={480}
       >
         {selectedDateBookings.length === 0 ? (
-          <Empty description="Không có đơn đặt chỗ nào trong ngày này." />
+          <Empty
+            description={
+              bookingsQuery.isError
+                ? "Không thể tải dữ liệu lịch đặt phòng."
+                : bookingsQuery.isLoading || bookingsQuery.isPlaceholderData
+                  ? "Đang tải lịch đặt phòng..."
+                  : "Không có đơn đặt chỗ nào trong ngày này."
+            }
+          />
         ) : (
           <List
             dataSource={selectedDateBookings}
