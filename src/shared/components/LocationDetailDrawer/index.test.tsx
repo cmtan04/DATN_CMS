@@ -31,3 +31,22 @@ it("headlines the hourly price of an hourly-only place as hourly", () => {
   );
   expect(screen.getByText("Giá thuê / đêm")).toBeInTheDocument();
 });
+
+it("shows the actions of the page in place of pause and resume", () => {
+  const hidden = { ...record, status: "hidden" as const };
+  const { rerender } = render(
+    <LocationDetailDrawer open record={hidden} onClose={vi.fn()} onToggleStatus={vi.fn()} />,
+  );
+  expect(screen.getByRole("button", { name: /Kích hoạt/ })).toBeInTheDocument();
+
+  rerender(
+    <LocationDetailDrawer
+      open
+      record={hidden}
+      onClose={vi.fn()}
+      actions={<button>Khóa địa điểm</button>}
+    />,
+  );
+  expect(screen.getByRole("button", { name: "Khóa địa điểm" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Kích hoạt/ })).toBeNull();
+});

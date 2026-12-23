@@ -1,11 +1,33 @@
 import { axiosClient } from "@shared/services";
-import { isMockModeEnabled } from "@shared/services/mock/mockConfig";
 import type {
   GetLocations,
   LocationTypeResponse,
   LocationsResponse,
 } from "../types";
+import { PAYOS_TIMEOUT } from "../../transfers/api";
 import { LOCATION_ENDPOINTS } from "./location.endpoint";
+
+/** Bookings still to come, that locking may cancel. */
+export interface UpcomingBookings {
+  count: number;
+  paidCount: number;
+  depositTotal: number;
+}
+
+export interface LocationStatusInput {
+  isLocked: boolean;
+  lockReason?: string;
+  /** Cancels upcoming bookings, at most 200 a call, with a full refund. */
+  cancelBookings?: boolean;
+}
+
+export interface LocationStatusResult {
+  id: number;
+  isLocked: boolean;
+  isActive: boolean;
+  /** Present only when bookings were to be cancelled. */
+  bookings?: { cancelled: number; failed: number[]; remaining: number };
+}
 
 export const locationApi = {
   async getAllLocations(query: GetLocations): Promise<LocationsResponse> {
@@ -29,23 +51,20 @@ export const locationApi = {
     return data;
   },
 
-  async updateLocationStatus(
-    id: string,
-    isLocked: boolean,
-    lockReason?: string,
-  ): Promise<{ id: number | string; isLocked: boolean; isActive?: boolean }> {
-    if (isMockModeEnabled()) {
-      return { id, isLocked, isActive: !isLocked };
-    }
-    const trimmedReason = lockReason?.trim();
-    const { data } = await axiosClient.patch<{
-      id: number | string;
-      isLocked: boolean;
-      isActive?: boolean;
-    }>(`/admin/locations/${id}/status`, {
-      isLocked,
-      ...(trimmedReason ? { lockReason: trimmedReason } : {}),
-    });
+  async getUpcomingBookings(id: string) {
+    const { data } = await axiosClient.get<UpcomingBookings>(
+      `/admin/locations/${id}/upcoming-bookings`,
+    );
+    return data;
+  },
+
+  async updateLocationStatus(id: string, input: LocationStatusInput) {
+    const { data } = await axiosClient.patch<LocationStatusResult>(
+      `/admin/locations/${id}/status`,
+      input,
+      // Payment links are closed on payOS one booking after another.
+      input.cancelBookings ? PAYOS_TIMEOUT : undefined,
+    );
     return data;
   },
 };

@@ -1,10 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { App } from "antd";
 import type {
   LocationRecord,
   PaginatedResponse,
   RecordStatus,
 } from "@shared/types";
+import { useConfirmedAction } from "@shared/hooks";
 import type { GetLocations, LocationListItem } from "../types";
 import { locationApi } from "../api";
 import { adminLocationQueryKeys } from "./queryKeys";
@@ -20,16 +21,6 @@ const resolveMediaUrl = (url?: string | null) => {
 
   const baseURL = import.meta.env.VITE_API_BASE_URL || "";
   return `${baseURL}${url}`;
-};
-
-const extractApiError = (error: unknown, fallback: string): string => {
-  const msg = (
-    error as { response?: { data?: { message?: string | string[] } } }
-  )?.response?.data?.message;
-  if (Array.isArray(msg) && msg.length > 0) return msg.join(", ");
-  if (typeof msg === "string" && msg.trim()) return msg;
-  if (error instanceof Error && error.message) return error.message;
-  return fallback;
 };
 
 export const mapLocationToRecord = (
@@ -106,36 +97,16 @@ export const useLocationTypes = (enabled = true) =>
     refetchOnMount: "always",
   });
 
-export const useUpdateLocationStatus = () => {
-  const queryClient = useQueryClient();
+export const useUnlockLocation = () => {
   const { message } = App.useApp();
 
-  return useMutation({
-    mutationFn: async ({
-      recordId,
-      isLocked,
-      lockReason,
-    }: {
-      recordId: string;
-      isLocked: boolean;
-      lockReason?: string;
-    }) => {
-      return locationApi.updateLocationStatus(recordId, isLocked, lockReason);
-    },
-    onSuccess: async (_, variables) => {
-      message.success(
-        variables.isLocked
-          ? "Đã khóa địa điểm thành công."
-          : "Đã mở khóa địa điểm thành công.",
-      );
-      await queryClient.invalidateQueries({
-        queryKey: adminLocationQueryKeys.all,
-      });
-    },
-    onError: (error: unknown) => {
-      message.error(
-        extractApiError(error, "Không thể cập nhật trạng thái địa điểm."),
-      );
+  return useConfirmedAction({
+    mutationFn: (id: string) =>
+      locationApi.updateLocationStatus(id, { isLocked: false }),
+    fallback: "Không thể mở khóa địa điểm.",
+    refresh: [adminLocationQueryKeys.all],
+    onDone: () => {
+      message.success("Đã mở khóa địa điểm thành công.");
     },
   });
 };

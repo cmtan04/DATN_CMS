@@ -1,23 +1,23 @@
-import { createElement, useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { TablePaginationConfig } from "antd/es/table";
-import { App, Input } from "antd";
+import { App } from "antd";
 import type { LocationRecord, SortOrder } from "@shared/types";
 import type { GetLocations, SortBy } from "../types";
 import { adminLocationToolbarConfig, getAdminLocationColumns } from "../config";
 import {
   useAdminLocationList,
   useLocationTypes,
-  useUpdateLocationStatus,
+  useUnlockLocation,
 } from "./useAdminLocationQueries";
 
 export const useAdminLocations = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [selectedRecord, setSelectedRecord] = useState<LocationRecord | null>(
+  const [openedRecord, setOpenedRecord] = useState<LocationRecord | null>(null);
+  const [lockingRecord, setLockingRecord] = useState<LocationRecord | null>(
     null,
   );
-  const [isDetailOpen, setIsDetailOpen] = useState(false);
-  const { message, modal } = App.useApp();
+  const { modal } = App.useApp();
 
   const { data: locationTypes = [] } = useLocationTypes();
 
@@ -134,78 +134,49 @@ export const useAdminLocations = () => {
   );
 
   const locationsQuery = useAdminLocationList(queryParams);
-  const updateStatus = useUpdateLocationStatus();
+  const unlock = useUnlockLocation();
+  const { mutateAsync: unlockLocation } = unlock;
 
-  const handleOpenDetail = useCallback((record: LocationRecord) => {
-    setSelectedRecord(record);
-    setIsDetailOpen(true);
-  }, []);
+  // The drawer follows its row, so that it never offers to lock a location
+  // that is locked already, even when the answer to the action was lost.
+  const row =
+    openedRecord &&
+    locationsQuery.data?.data.find(({ id }) => id === openedRecord.id);
+  const selectedRecord = row || openedRecord;
+  const isDetailStale =
+    !row || locationsQuery.isError || locationsQuery.fetchStatus !== "idle";
 
-  const handleCloseDetail = useCallback(() => {
-    setIsDetailOpen(false);
-    setSelectedRecord(null);
-  }, []);
+  const handleCloseDetail = useCallback(() => setOpenedRecord(null), []);
+  const handleCloseLock = useCallback(() => setLockingRecord(null), []);
 
   const handleToggleStatus = useCallback(
     (record: LocationRecord) => {
-      const isLocked = record.status === "locked";
-      const nextLocked = !isLocked;
-      const nextStatus = nextLocked ? "locked" : "hidden";
-      let lockReason = "";
-
+      if (record.status !== "locked") {
+        setLockingRecord(record);
+        return;
+      }
       modal.confirm({
-        title: isLocked ? "Mở khóa địa điểm" : "Khóa địa điểm vi phạm",
-        content: isLocked
-          ? `Bạn có chắc chắn muốn mở khóa địa điểm "${record.title}"? Chủ cơ sở có thể tự bật hoạt động lại.`
-          : createElement(
-              "div",
-              null,
-              createElement(
-                "p",
-                null,
-                `Vui lòng nhập lý do khóa địa điểm "${record.title}":`,
-              ),
-              createElement(Input.TextArea, {
-                rows: 3,
-                placeholder: "Nhập lý do khóa địa điểm (bắt buộc)",
-                onChange: (e) => {
-                  lockReason = e.target.value;
-                },
-              }),
-            ),
-        okText: isLocked ? "Mở khóa" : "Khóa địa điểm",
+        title: "Mở khóa địa điểm",
+        content: `Bạn có chắc chắn muốn mở khóa địa điểm "${record.title}"? Chủ cơ sở có thể tự bật hoạt động lại.`,
+        okText: "Mở khóa",
         cancelText: "Hủy",
         centered: true,
-        okButtonProps: isLocked ? undefined : { danger: true },
-        onOk: async () => {
-          if (nextLocked && !lockReason.trim()) {
-            message.warning("Vui lòng nhập lý do khóa địa điểm.");
-            return Promise.reject(new Error("Missing lockReason"));
-          }
-          await updateStatus.mutateAsync({
-            recordId: record.id,
-            isLocked: nextLocked,
-            lockReason: nextLocked ? lockReason.trim() : undefined,
-          });
-          setSelectedRecord((prev) =>
-            prev?.id === record.id ? { ...prev, status: nextStatus } : prev,
-          );
-        },
+        // The reason of a failure is shown in a message.
+        onOk: () => unlockLocation(record.id).catch(() => undefined),
       });
     },
-    [message, modal, updateStatus],
+    [modal, unlockLocation],
   );
 
-  const columns = useMemo(() => {
-    const isUpdating = (id: string) =>
-      updateStatus.isPending && updateStatus.variables?.recordId === id;
-
-    return getAdminLocationColumns({
-      onView: handleOpenDetail,
-      onToggleStatus: handleToggleStatus,
-      isUpdating,
-    });
-  }, [handleOpenDetail, handleToggleStatus, updateStatus]);
+  const columns = useMemo(
+    () =>
+      getAdminLocationColumns({
+        onView: setOpenedRecord,
+        onToggleStatus: handleToggleStatus,
+        isUpdating: (id) => unlock.isPending && unlock.variables === id,
+      }),
+    [handleToggleStatus, unlock.isPending, unlock.variables],
+  );
 
   return {
     toolbarConfig,
@@ -222,11 +193,12 @@ export const useAdminLocations = () => {
     handlePaginationChange,
     locationsQuery,
     selectedRecord,
-    isDetailOpen,
-    handleOpenDetail,
+    isDetailStale,
+    lockingRecord,
+    setLockingRecord,
+    handleCloseLock,
     handleCloseDetail,
     handleToggleStatus,
-    isUpdatingStatus: updateStatus.isPending,
   };
 };
 

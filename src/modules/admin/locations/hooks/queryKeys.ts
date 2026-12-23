@@ -5,6 +5,8 @@ export const adminLocationQueryKeys = {
   lists: () => [...adminLocationQueryKeys.all, "list"] as const,
   list: (params?: GetLocations) =>
     [...adminLocationQueryKeys.lists(), params] as const,
+  upcoming: (id: string) =>
+    [...adminLocationQueryKeys.all, "upcoming", id] as const,
   types: ["locations", "types"] as const,
 };
 

@@ -21,6 +21,8 @@ export interface LocationDetailDrawerProps {
   record?: LocationRecord | null;
   onToggleStatus?: (record: LocationRecord) => void;
   isUpdating?: boolean;
+  /** Replaces the button that pauses or resumes the location. */
+  actions?: React.ReactNode;
 }
 
 export const LocationDetailDrawer: React.FC<LocationDetailDrawerProps> = ({
@@ -29,6 +31,7 @@ export const LocationDetailDrawer: React.FC<LocationDetailDrawerProps> = ({
   record,
   onToggleStatus,
   isUpdating = false,
+  actions,
 }) => {
   if (!record) return null;
 
@@ -55,7 +58,7 @@ export const LocationDetailDrawer: React.FC<LocationDetailDrawerProps> = ({
       className="location-detail-drawer"
       destroyOnClose
       extra={
-        onToggleStatus ? (
+        actions ?? (onToggleStatus ? (
           <Button
             type={isActive ? "default" : "primary"}
             size="small"
@@ -65,7 +68,7 @@ export const LocationDetailDrawer: React.FC<LocationDetailDrawerProps> = ({
           >
             {isActive ? "Tạm ngưng" : "Kích hoạt"}
           </Button>
-        ) : null
+        ) : null)
       }
       footer={
         <div className="location-detail-drawer__footer">
