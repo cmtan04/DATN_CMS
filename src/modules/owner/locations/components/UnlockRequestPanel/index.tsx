@@ -14,22 +14,19 @@ export function UnlockRequestPanel({ locationId }: { locationId: string }) {
   const lock = useLocationLock(locationId);
   const ask = useRequestUnlock(locationId, () => form.resetFields());
 
-  if (!lock.data) {
-    return lock.isError ? (
-      <Alert
-        type="error"
-        showIcon
-        title={extractApiError(lock.error, "Không đọc được lý do khóa.")}
-        action={
-          <Button size="small" loading={lock.isFetching} onClick={() => void lock.refetch()}>
-            Thử lại
-          </Button>
-        }
-      />
-    ) : (
-      <Spin aria-label="Đang đọc lý do khóa" />
-    );
-  }
+  const readError = lock.isError && (
+    <Alert
+      type="error"
+      showIcon
+      title={extractApiError(lock.error, "Không đọc được lý do khóa.")}
+      action={
+        <Button size="small" loading={lock.isFetching} onClick={() => void lock.refetch()}>
+          Thử lại
+        </Button>
+      }
+    />
+  );
+  if (!lock.data) return readError || <Spin aria-label="Đang đọc lý do khóa" />;
 
   const { isLocked, lockReason, lockedAt, unlockRequest } = lock.data;
   if (!isLocked) {
@@ -44,6 +41,7 @@ export function UnlockRequestPanel({ locationId }: { locationId: string }) {
 
   return (
     <div className="unlock-request-panel tabular-nums">
+      {readError}
       <Alert
         type="error"
         showIcon
@@ -100,8 +98,8 @@ export function UnlockRequestPanel({ locationId }: { locationId: string }) {
               type="primary"
               htmlType="submit"
               loading={ask.isPending}
-              // The answer may already be in what is being read.
-              disabled={ask.isPending || lock.isFetching}
+              // The answer may already be in what is being read, or could not be.
+              disabled={ask.isPending || lock.fetchStatus !== "idle" || lock.isError}
             >
               Gửi yêu cầu mở khóa
             </Button>

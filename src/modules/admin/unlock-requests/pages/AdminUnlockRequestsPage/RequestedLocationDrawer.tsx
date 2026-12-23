@@ -24,25 +24,26 @@ export function RequestedLocationDrawer({
     queryKey: [...unlockRequestsKey, "location", id],
     queryFn: () => locationApi.getLocation(id),
     staleTime: 0,
+    // Opened again, it must not start from what was there before.
+    gcTime: 0,
   });
+  const readError = detail.isError && (
+    <Alert
+      type="error"
+      showIcon
+      title={extractApiError(detail.error, "Không đọc được địa điểm.")}
+      action={
+        <Button size="small" loading={detail.isFetching} onClick={() => void detail.refetch()}>
+          Thử lại
+        </Button>
+      }
+    />
+  );
 
   if (!detail.data) {
     return (
       <Drawer open title={request.location.name} width={520} onClose={onClose}>
-        {detail.isError ? (
-          <Alert
-            type="error"
-            showIcon
-            title={extractApiError(detail.error, "Không đọc được địa điểm.")}
-            action={
-              <Button size="small" loading={detail.isFetching} onClick={() => void detail.refetch()}>
-                Thử lại
-              </Button>
-            }
-          />
-        ) : (
-          <Spin aria-label="Đang đọc địa điểm" />
-        )}
+        {readError || <Spin aria-label="Đang đọc địa điểm" />}
       </Drawer>
     );
   }
@@ -56,14 +57,18 @@ export function RequestedLocationDrawer({
         ...mapLocationToRecord({ ...detail.data, thumbnailMedia: null }),
         owner: request.owner.fullName || request.owner.email || "-",
       }}
-      actions={actions}
+      // Decided only from the location as it is now.
+      actions={detail.fetchStatus === "idle" && !detail.isError && actions}
       notice={
-        <Alert
-          type="info"
-          showIcon
-          title="Lời nhắn của chủ cơ sở"
-          description={<div className="unlock-requests-page__text">{request.message}</div>}
-        />
+        <>
+          {readError}
+          <Alert
+            type="info"
+            showIcon
+            title="Lời nhắn của chủ cơ sở"
+            description={<div className="unlock-requests-page__text">{request.message}</div>}
+          />
+        </>
       }
       media={
         media.length > 0 && (

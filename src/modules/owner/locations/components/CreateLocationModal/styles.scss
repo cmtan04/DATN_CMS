@@ -40,6 +40,11 @@
   margin-bottom: 24px;
 }
 
+.create-location-modal__lock-reason {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .create-location-modal__step-content {
   height: 500px;
   min-height: 500px;

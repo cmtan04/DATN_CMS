@@ -154,6 +154,34 @@ it("offers no action while the queue is being read again", async () => {
   expect(within(other).getByRole("button", { name: "Từ chối" })).toBeDisabled();
 });
 
+it("cannot reject twice while the answer to the first is unknown", async () => {
+  patch.mockRejectedValue(new Error("Network Error"));
+  open();
+  fireEvent.click(within(await row(/Nhà A/)).getByRole("button", { name: "Từ chối" }));
+  fireEvent.change(await screen.findByLabelText("Lý do từ chối"), { target: { value: "Chưa" } });
+  get.mockReturnValue(new Promise(() => undefined));
+  const submit = screen.getByRole("button", { name: /Từ chối yêu cầu/ });
+  fireEvent.click(submit);
+  await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(submit).not.toHaveClass("ant-btn-loading"));
+  expect(submit).toBeDisabled();
+  fireEvent.click(submit);
+  expect(patch).toHaveBeenCalledTimes(1);
+});
+
+it("reads the location again each time it is opened", async () => {
+  open();
+  const view = within(await row(/Nhà A/)).getByRole("button", { name: "Xem địa điểm" });
+  fireEvent.click(view);
+  expect(await screen.findByText("Mô tả hiện tại")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Đóng" }));
+  get.mockReturnValue(new Promise(() => undefined));
+  await waitFor(() => expect(screen.queryByText("Mô tả hiện tại")).toBeNull());
+  fireEvent.click(view);
+  expect(await screen.findByLabelText("Đang đọc địa điểm")).toBeInTheDocument();
+  expect(within(screen.getByRole("dialog")).queryByRole("button", { name: "Mở khóa" })).toBeNull();
+});
+
 it("goes back a page when the last one is empty", async () => {
   rows = [];
   totalPages = 1;

@@ -88,7 +88,7 @@ test("an owner adds a video and another cover while the location is locked", asy
     },
   });
   await page.locator("button:has(.anticon-edit)").click();
-  await expect(page.getByText(/Lý do: Ảnh không đúng thực tế/)).toBeVisible();
+  await expect(page.getByText("Lý do: Ảnh không đúng thực tế")).toBeVisible();
   await page.locator(".ant-steps-item").filter({ hasText: "Ảnh và dịch vụ" }).click();
   await expect(page.getByText("Bồn tắm (đang tắt)")).toBeVisible();
 

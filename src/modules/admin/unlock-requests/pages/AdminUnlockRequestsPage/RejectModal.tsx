@@ -4,10 +4,12 @@ import { unlockRequestsApi, unlockRequestsKey, type AdminUnlockRequest } from ".
 
 interface RejectModalProps {
   request: AdminUnlockRequest;
+  /** The request may be decided already. */
+  isStale: boolean;
   onClose: () => void;
 }
 
-export function RejectModal({ request, onClose }: RejectModalProps) {
+export function RejectModal({ request, isStale, onClose }: RejectModalProps) {
   const [form] = Form.useForm<{ reason: string }>();
   const reject = useConfirmedAction({
     mutationFn: (reason: string) => unlockRequestsApi.reject(request.id, reason),
@@ -23,7 +25,7 @@ export function RejectModal({ request, onClose }: RejectModalProps) {
       title={`Từ chối mở khóa "${request.location.name}"`}
       okText="Từ chối yêu cầu"
       cancelText="Quay lại"
-      okButtonProps={{ danger: true, loading: reject.isPending }}
+      okButtonProps={{ danger: true, loading: reject.isPending, disabled: isStale }}
       cancelButtonProps={{ disabled: reject.isPending }}
       closable={!reject.isPending}
       keyboard={!reject.isPending}

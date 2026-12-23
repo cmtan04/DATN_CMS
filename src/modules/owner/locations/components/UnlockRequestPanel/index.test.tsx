@@ -116,3 +116,18 @@ it("offers to read again when the state could not be read", async () => {
   fireEvent.click(retry);
   expect(await box()).toBeInTheDocument();
 });
+
+it("sends nothing more until the state could be read after a lost answer", async () => {
+  show({});
+  renderPanel();
+  fireEvent.change(await box(), { target: { value: "Tôi đã thay ảnh" } });
+  post.mockRejectedValue(new Error("Network Error"));
+  get.mockRejectedValue(new Error("Network Error"));
+  fireEvent.click(button());
+  const retry = await screen.findByRole("button", { name: "Thử lại" });
+  expect(button()).toBeDisabled();
+  show({ unlockRequest: request });
+  fireEvent.click(retry);
+  expect(await screen.findByText(/Đang chờ quản trị viên/)).toBeInTheDocument();
+  expect(post).toHaveBeenCalledTimes(1);
+});

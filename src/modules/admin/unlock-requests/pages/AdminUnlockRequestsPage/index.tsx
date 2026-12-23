@@ -66,6 +66,8 @@ export function AdminUnlockRequestsPage() {
     requests.isPlaceholderData ? undefined : requests.data?.meta.totalPages,
   );
   const rows = requests.data?.data ?? [];
+  // Offline, the read after an action waits: what is shown may be decided already.
+  const isStale = requests.fetchStatus !== "idle" || requests.isError;
   // It closes by itself once the request is decided, by anyone.
   const rejecting = rows.find(
     (row) => row.id === rejectingId && row.status === "PENDING",
@@ -94,7 +96,7 @@ export function AdminUnlockRequestsPage() {
         <Button
           size="small"
           type="primary"
-          disabled={requests.isFetching || unlock.isPending}
+          disabled={isStale || unlock.isPending}
           onClick={() => confirmUnlock(row)}
         >
           Mở khóa
@@ -102,7 +104,7 @@ export function AdminUnlockRequestsPage() {
         <Button
           size="small"
           danger
-          disabled={requests.isFetching || unlock.isPending}
+          disabled={isStale || unlock.isPending}
           onClick={() => setRejectingId(row.id)}
         >
           Từ chối
@@ -249,6 +251,7 @@ export function AdminUnlockRequestsPage() {
         <RejectModal
           key={rejecting.id}
           request={rejecting}
+          isStale={isStale}
           onClose={() => setRejectingId(undefined)}
         />
       )}

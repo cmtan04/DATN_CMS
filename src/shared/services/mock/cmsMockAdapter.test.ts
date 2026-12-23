@@ -40,6 +40,16 @@ describe("cmsMockAdapter", () => {
       response: { status: 403 },
     });
 
+    const listed = async () =>
+      (await callMock("get", "/owner/location")).data.data.find(({ id }: { id: number }) => id === 1);
+    await callMock("patch", "/owner/location/1", {
+      media: [
+        { type: "video", url: "v.mp4", displayOrder: 1 },
+        { type: "image", url: "bia.jpg", displayOrder: 2 },
+      ],
+    });
+    expect(await listed()).toMatchObject({ isLocked: true, thumbnailMedia: { url: "bia.jpg" } });
+
     const ask = (message: string) =>
       callMock("post", "/owner/location/1/unlock-requests", { message });
     const { data: first } = await ask("Đã thay ảnh");
@@ -59,6 +69,12 @@ describe("cmsMockAdapter", () => {
       status: "REJECTED",
       rejectReason: "Còn ảnh cũ",
     });
+
+    const { data: bell } = await callMock("get", "/notifications/me");
+    expect((bell.items ?? bell).slice(0, 2)).toMatchObject([
+      { type: "LOCATION_UNLOCK_REJECTED" },
+      { type: "LOCATION_UNLOCK_REQUESTED" },
+    ]);
 
     await ask("Đã xóa ảnh cũ");
     await callMock("patch", "/admin/locations/1/status", { isLocked: false });
