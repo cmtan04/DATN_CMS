@@ -1,10 +1,12 @@
-import { Alert, Card } from "antd";
+import { LockOutlined, UnlockOutlined } from "@ant-design/icons";
+import { Alert, Button, Card, Space } from "antd";
 import {
   DataTable,
   DataToolbar,
   LocationDetailDrawer,
   PageHeader,
 } from "@shared/components";
+import { LockLocationModal } from "../../components/LockLocationModal";
 import { useAdminLocations } from "../../hooks";
 import "./styles.scss";
 
@@ -22,10 +24,12 @@ export function AdminLocationsPage() {
     handlePaginationChange,
     locationsQuery,
     selectedRecord,
-    isDetailOpen,
+    isDetailStale,
+    lockingRecord,
+    setLockingRecord,
+    handleCloseLock,
     handleCloseDetail,
     handleToggleStatus,
-    isUpdatingStatus,
   } = useAdminLocations();
 
   return (
@@ -65,12 +69,52 @@ export function AdminLocationsPage() {
       </Card>
 
       <LocationDetailDrawer
-        open={isDetailOpen}
+        open={Boolean(selectedRecord)}
         onClose={handleCloseDetail}
         record={selectedRecord}
-        onToggleStatus={handleToggleStatus}
-        isUpdating={isUpdatingStatus}
+        actions={
+          selectedRecord &&
+          (selectedRecord.status === "locked" ? (
+            <Space>
+              <Button
+                size="small"
+                danger
+                disabled={isDetailStale}
+                onClick={() => setLockingRecord(selectedRecord)}
+              >
+                Hủy đơn sắp tới
+              </Button>
+              <Button
+                size="small"
+                type="primary"
+                icon={<UnlockOutlined />}
+                disabled={isDetailStale}
+                onClick={() => handleToggleStatus(selectedRecord)}
+              >
+                Mở khóa
+              </Button>
+            </Space>
+          ) : (
+            <Button
+              size="small"
+              danger
+              icon={<LockOutlined />}
+              disabled={isDetailStale}
+              onClick={() => handleToggleStatus(selectedRecord)}
+            >
+              Khóa địa điểm
+            </Button>
+          ))
+        }
       />
+
+      {lockingRecord && (
+        <LockLocationModal
+          key={lockingRecord.id}
+          location={lockingRecord}
+          onClose={handleCloseLock}
+        />
+      )}
     </div>
   );
 }
