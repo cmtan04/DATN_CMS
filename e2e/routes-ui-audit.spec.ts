@@ -84,6 +84,7 @@ const adminRoutes = [
   "/admin/users",
   "/admin/bookings",
   "/admin/reviews",
+  "/admin/questions",
   "/admin/categories",
   "/admin/refunds",
   "/admin/reports",
@@ -96,6 +97,7 @@ const ownerRoutes = [
   "/owner/customers",
   "/owner/bookings",
   "/owner/reviews",
+  "/owner/questions",
   "/owner/reports",
 ];
 

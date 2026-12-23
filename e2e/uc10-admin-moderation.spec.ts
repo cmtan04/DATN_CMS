@@ -131,6 +131,7 @@ test("Admin UC-10 covers location lock, location-type CRUD, review reports queue
   });
 
   // UC-10.4 Refunds (BE shape)
+  let refundStatus = "PENDING";
   await page.route("**/admin/refunds**", async (route) => {
     if (route.request().resourceType() !== "xhr") return route.fallback();
     if (route.request().method() === "GET") {
@@ -149,8 +150,10 @@ test("Admin UC-10 covers location lock, location-type CRUD, review reports queue
               accountNumber: "0123456789",
               accountHolder: "LE THI KHACH",
               reason: "Doi lich",
-              status: "PENDING",
+              status: refundStatus,
+              manualBy: refundStatus === "MANUAL" ? 1 : null,
               createdAt: "2026-01-06T00:00:00.000Z",
+              updatedAt: "2026-01-06T00:00:00.000Z",
             },
           ],
           meta: { page: 1, limit: 10, total: 1, totalPages: 1 },
@@ -165,6 +168,25 @@ test("Admin UC-10 covers location lock, location-type CRUD, review reports queue
     if (route.request().resourceType() !== "xhr") return route.fallback();
     refundPayload = route.request().postDataJSON();
     await route.fulfill({ json: { id: 9, status: "COMPLETED" } });
+  });
+
+  await page.route("**/admin/refunds/9/manual-claim", async (route) => {
+    refundStatus = "MANUAL";
+    await route.fulfill({
+      json: {
+        id: 9,
+        totalAmount: 1000000,
+        refundAmount: 500000,
+        cancellationFee: 500000,
+        refundPercentage: 50,
+        bankName: "VCB",
+        accountNumber: "0123456789",
+        accountHolder: "LE THI KHACH",
+        status: refundStatus,
+        manualBy: 1,
+        updatedAt: "2026-01-07T00:00:00.000Z",
+      },
+    });
   });
 
   // Sign in
@@ -213,8 +235,13 @@ test("Admin UC-10 covers location lock, location-type CRUD, review reports queue
   // UC-10.4
   await page.goto("/admin/refunds");
   await expect(page.getByText("SHB-REFUND-09")).toBeVisible();
-  await page.getByRole("button", { name: /Đối soát/ }).click();
+  await page.getByRole("button", { name: "Xem" }).click();
   await expect(page.getByText("Phí hủy")).toBeVisible();
-  await page.getByRole("button", { name: /Xác nhận đã giải ngân/ }).click();
-  await expect.poll(() => refundPayload).toEqual({ status: "COMPLETED" });
+  await page.getByRole("button", { name: "Nhận chuyển tay" }).click();
+  await page.getByLabel("Mã giao dịch ngân hàng").fill("FT-UC10");
+  await page.getByRole("button", { name: "Ghi nhận đã chuyển" }).click();
+  await page.getByRole("button", { name: "Đã chuyển đủ" }).click();
+  await expect
+    .poll(() => refundPayload)
+    .toEqual({ status: "COMPLETED", transferReference: "FT-UC10" });
 });
