@@ -121,6 +121,8 @@ export function AdminRefundsPage() {
     queryFn: () => refundsApi.list(params),
     placeholderData: (previous) => previous,
   });
+  // Also true while offline: the read is then paused, not fetching.
+  const reading = refunds.fetchStatus !== "idle";
   useKeepPageInRange(
     list,
     refunds.isPlaceholderData ? undefined : refunds.data?.meta.totalPages,
@@ -138,7 +140,7 @@ export function AdminRefundsPage() {
   const row = opened && refunds.data?.data.find(({ id }) => id === opened.id);
   const current = row && row.updatedAt >= opened.updatedAt ? row : opened;
   // After a failed action only a freshly loaded row tells what the API holds.
-  const stale = refused && (!row || refunds.isFetching || refunds.isError);
+  const stale = refused && (!row || reading || refunds.isError);
 
   return (
     <Space orientation="vertical" size={16} style={{ width: "100%" }}>
@@ -173,7 +175,7 @@ export function AdminRefundsPage() {
             columns={columns}
             records={refunds.data?.data ?? []}
             paginatedMeta={refunds.data?.meta}
-            isLoading={refunds.isFetching}
+            isLoading={reading}
             onTableChange={list.onTableChange}
           />
         )}
