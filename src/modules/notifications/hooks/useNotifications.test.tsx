@@ -4,7 +4,7 @@ import { AxiosError } from "axios";
 import type { PropsWithChildren } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { axiosClient } from "@shared/services";
-import { useMarkNotificationRead } from "./useNotifications";
+import { useMarkAllNotificationsRead, useMarkNotificationRead } from "./useNotifications";
 
 const queryKey = ["notifications", "me", 8];
 const item = {
@@ -20,7 +20,8 @@ function setup() {
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
   const hook = renderHook(() => useMarkNotificationRead(8), { wrapper });
-  return { client, mutation: hook.result };
+  const all = renderHook(() => useMarkAllNotificationsRead(8), { wrapper });
+  return { client, mutation: hook.result, markAll: all.result };
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -66,3 +67,64 @@ it("discards a prior session's PATCH after the same account signs in again", asy
   });
   expect(client.getQueryData(queryKey)).toEqual(unread);
 });
+
+function holdPatch() {
+  let resolve!: (value: { data: unknown }) => void;
+  let reject!: (error: Error) => void;
+  const patch = vi.spyOn(axiosClient, "patch").mockImplementation(() => new Promise((yes, no) => {
+    resolve = yes;
+    reject = no;
+  }));
+  return { patch, resolve: () => resolve({ data: { updated: 130 } }), reject: () => reject(new AxiosError()) };
+}
+
+it("marks all in one request, only after it is confirmed, and leaves later arrivals unread", async () => {
+  const { client, markAll } = setup();
+  client.setQueryData(queryKey, { items: [item], unreadCount: 130 });
+  const { patch, resolve } = holdPatch();
+  const late = { ...item, id: 2 };
+
+  await act(async () => {
+    const pending = markAll.current.mutateAsync();
+    await Promise.resolve();
+    expect(client.getQueryData(queryKey)).toEqual({ items: [item], unreadCount: 130 });
+    client.setQueryData(queryKey, { items: [late, item], unreadCount: 131 });
+    resolve();
+    await expect(pending).resolves.toBe(true);
+  });
+  expect(patch.mock.calls).toEqual([["/notifications/read-all"]]);
+  expect(client.getQueryData(queryKey)).toEqual({
+    items: [late, { ...item, isRead: true }],
+    unreadCount: 1,
+  });
+  expect(client.getQueryState(queryKey)?.isInvalidated).toBe(true);
+});
+
+it.each([undefined, {}, { updated: -1 }, { updated: "3" }])(
+  "keeps everything unread when marking all answers %j",
+  async (data) => {
+    const { client, markAll } = setup();
+    vi.spyOn(axiosClient, "patch").mockResolvedValue({ data });
+    await act(async () => {
+      await expect(markAll.current.mutateAsync()).rejects.toThrow();
+    });
+    expect(client.getQueryData(queryKey)).toEqual(unread);
+  },
+);
+
+it.each(["resolve", "reject"] as const)(
+  "ignores a prior session's mark all that ends in %s, for the same account too",
+  async (end) => {
+    const { client, markAll } = setup();
+    const held = holdPatch();
+    await act(async () => {
+      const pending = markAll.current.mutateAsync();
+      await Promise.resolve();
+      client.clear();
+      client.setQueryData(queryKey, unread);
+      held[end]();
+      await expect(pending).resolves.toBe(false);
+    });
+    expect(client.getQueryData(queryKey)).toEqual(unread);
+  },
+);

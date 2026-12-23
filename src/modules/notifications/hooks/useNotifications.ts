@@ -63,3 +63,47 @@ export const useMarkNotificationRead = (userId?: number) => {
     },
   });
 };
+
+export const useMarkAllNotificationsRead = (userId?: number) => {
+  const client = useQueryClient();
+  const queryKey = notificationsQueryKeys.me(userId);
+  const scope = { queryKey, exact: true } as const;
+
+  return useMutation({
+    /** False when the session changed meanwhile; there is nothing to show then. */
+    mutationFn: async () => {
+      const cache = client.getQueryCache();
+      const activeQuery = cache.find(scope);
+      if (userId === undefined || !activeQuery) return false;
+      // Logout clears the cache, even when the same account signs in again.
+      const isCurrent = () => cache.find(scope) === activeQuery;
+      const listed = new Set(
+        client.getQueryData<NotificationList>(queryKey)?.items.map(({ id }) => id),
+      );
+
+      try {
+        const result = await notificationsApi.markAllRead();
+        if (!isCurrent()) return false;
+        if (!Number.isSafeInteger(result?.updated) || result.updated < 0) {
+          throw new Error("Invalid mark all confirmation");
+        }
+
+        await client.cancelQueries(scope);
+        if (!isCurrent()) return false;
+        client.setQueryData<NotificationList>(queryKey, (current) => {
+          if (!current) return current;
+          // One that arrived meanwhile may be newer than the server's update.
+          const items = current.items.map((item) =>
+            listed.has(item.id) ? { ...item, isRead: true } : item,
+          );
+          return { items, unreadCount: items.filter(({ isRead }) => !isRead).length };
+        });
+        void client.invalidateQueries(scope);
+        return true;
+      } catch (error) {
+        if (!isCurrent()) return false;
+        throw error;
+      }
+    },
+  });
+};

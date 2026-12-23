@@ -16,4 +16,9 @@ export const notificationsApi = {
     );
     return data;
   },
+
+  async markAllRead(): Promise<{ updated: number }> {
+    const { data } = await axiosClient.patch<{ updated: number }>("/notifications/read-all");
+    return data;
+  },
 };

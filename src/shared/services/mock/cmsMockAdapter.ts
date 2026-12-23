@@ -1649,6 +1649,13 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
       unreadCount: items.filter(({ isRead }) => !isRead).length,
     });
   }
+  if (method === "patch" && path === "/notifications/read-all") {
+    const isMine = (n: CmsMockNotification) => !n.isRead && n.userId === state.currentUser.id;
+    const updated = state.notifications.filter(isMine).length;
+    state.notifications = state.notifications.map((n) => (isMine(n) ? { ...n, isRead: true } : n));
+    writeState(state);
+    return makeResponse(config, { updated });
+  }
   const readMatch = path.match(/^\/notifications\/(\d+)\/read$/);
   if (method === "patch" && readMatch) {
     const id = Number(readMatch[1]);
