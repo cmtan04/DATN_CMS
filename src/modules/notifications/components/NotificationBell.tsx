@@ -1,4 +1,5 @@
 import { BellOutlined } from "@ant-design/icons";
+import { useQueryClient } from "@tanstack/react-query";
 import { Alert, App, Badge, Button, Empty, Popover, Space, Tooltip, Typography } from "antd";
 import { useNavigate } from "react-router-dom";
 import type { NotificationItem } from "@shared/types";
@@ -30,6 +31,7 @@ export function NotificationBell({ userId, isAdmin, className, sidebar }: Notifi
   const notifications = useNotifications(userId);
   const markRead = useMarkNotificationRead(userId);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { message } = App.useApp();
   const { items = [], unreadCount = 0 } = notifications.data ?? {};
 
@@ -42,14 +44,22 @@ export function NotificationBell({ userId, isAdmin, className, sidebar }: Notifi
 
   const select = (item: NotificationItem) => {
     const target = targetOf(item);
+    const openTarget = () => {
+      if (!target) return;
+      navigate(target);
+      // The page may already be open: show the question that just came in.
+      if (item.type === QUESTION_CREATED) {
+        void queryClient.invalidateQueries({ queryKey: ["owner", "questions"] });
+      }
+    };
     if (item.isRead) {
-      if (target) navigate(target);
+      openTarget();
       return;
     }
 
     markRead.mutate(item.id, {
       onSuccess: (confirmed) => {
-        if (confirmed && target) navigate(target);
+        if (confirmed) openTarget();
       },
       onError: () => {
         void message.error("Không thể đánh dấu thông báo đã đọc. Vui lòng thử lại.");
