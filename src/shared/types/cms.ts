@@ -60,6 +60,8 @@ export interface LocationRecord {
   title: string;
   subtitle: string;
   owner: string;
+  /** Contact of the guest, or when it opens. */
+  contact?: string;
   status: RecordStatus;
   amount?: number;
   description?: string | null;

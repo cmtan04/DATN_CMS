@@ -1,7 +1,7 @@
 import type { SectionToolbarConfig } from "@shared/types";
 
 export const customerToolbarConfig: SectionToolbarConfig = {
-  searchPlaceholder: "Tìm kiếm khách hàng theo tên, email, SĐT...",
+  searchPlaceholder: "Tìm kiếm khách hàng theo tên...",
   filters: [
     {
       key: "status",

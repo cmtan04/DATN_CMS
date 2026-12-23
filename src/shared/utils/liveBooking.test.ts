@@ -1,5 +1,7 @@
+import dayjs from "dayjs";
 import { expect, it } from "vitest";
 import {
+  toContactText,
   toRecordStatus,
   toStatusBreakdown,
   toTrendSeries,
@@ -58,4 +60,21 @@ it("keeps axis labels short for small and large amounts", () => {
     "26tr",
     "-1.5tr",
   ]);
+});
+
+it("shows the contact of a guest, or when it opens", () => {
+  const none = { email: null, phoneNumber: null };
+  const later = dayjs().add(2, "day");
+
+  expect(
+    toContactText({ email: "a@example.test", phoneNumber: "0912" }, later.toISOString()),
+  ).toBe("0912 · a@example.test");
+  expect(toContactText({ email: "a@example.test", phoneNumber: null }, null)).toBe(
+    "a@example.test",
+  );
+  expect(toContactText(none, later.toISOString())).toBe(
+    `Liên hệ mở lúc ${later.format("HH:mm DD/MM/YYYY")}`,
+  );
+  expect(toContactText(none, null)).toBeUndefined();
+  expect(toContactText(none, dayjs().subtract(1, "hour").toISOString())).toBeUndefined();
 });
