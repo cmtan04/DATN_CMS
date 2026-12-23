@@ -13,6 +13,8 @@ export interface AdminLocationActionHandlers {
   onView?: (record: LocationRecord) => void;
   onToggleStatus?: (record: LocationRecord) => void;
   isUpdating?: (id: string) => boolean;
+  /** The rows are being read again: an action may be in them already. */
+  isReading?: boolean;
 }
 
 export const getAdminLocationColumns = (
@@ -161,6 +163,7 @@ export const getAdminLocationColumns = (
               <Button
                 type="text"
                 size="small"
+                disabled={handlers.isReading}
                 aria-label={
                   record.status === "locked"
                     ? "Mở khóa địa điểm"

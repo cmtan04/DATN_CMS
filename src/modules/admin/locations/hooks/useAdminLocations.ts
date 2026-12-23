@@ -143,9 +143,10 @@ export const useAdminLocations = () => {
     openedRecord &&
     locationsQuery.data?.data.find(({ id }) => id === openedRecord.id);
   const selectedRecord = row || openedRecord;
+  const isReading = locationsQuery.fetchStatus !== "idle";
   const isDetailOutdated = !row || locationsQuery.isError;
   const isDetailStale =
-    isDetailOutdated || locationsQuery.fetchStatus !== "idle";
+    isDetailOutdated || isReading;
 
   const handleCloseDetail = useCallback(() => setOpenedRecord(null), []);
   const handleCloseLock = useCallback(() => setLockingRecord(null), []);
@@ -179,8 +180,9 @@ export const useAdminLocations = () => {
         onView: setOpenedRecord,
         onToggleStatus: handleToggleStatus,
         isUpdating: (id) => unlock.isPending && unlock.variables === id,
+        isReading,
       }),
-    [handleToggleStatus, unlock.isPending, unlock.variables],
+    [handleToggleStatus, unlock.isPending, unlock.variables, isReading],
   );
 
   return {
