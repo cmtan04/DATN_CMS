@@ -35,7 +35,7 @@
 - [x] **UC-10 (`UC-10.1`–`UC-10.4`)** -> `[PASS]` (`2026-12-21`) — **100% CMS Complete**
   - Removed silent catch fallback on `AdminLocationsPage` + real `isLocked`/`isActive` + mandatory `lockReason` modal; switched `/admin/location-types` & added `onError` on all 8 mutations in `AdminCategoriesPage`; added `"Báo cáo vi phạm"` queue (`RESOLVED`/`DISMISSED`) in `AdminReviewsPage`; decoupled `AdminRefundsPage` from `CmsMockRefund`, normalized BE fields, displayed `cancellationFee`, sent `adminNote`, and added `onError`.
   - Verified: `npm run lint` (`0`), `npm run build` (`0`), `npm test` (`17/17`, `52/52`), mocked Playwright `e2e/uc10-admin-moderation.spec.ts` (`1/1`, `6.0s`).
-- [x] **Hourly-only places & owner calendar** (`2026-12-23`, branch `fix/hourly-only-pricing`, off `fix/cms-live-data` @ `fc0b13f`)
+- [x] **Hourly-only places & owner calendar** (`2026-12-23`, branch `fix/hourly-only-places`, off `develop` @ `06d0c6f`)
   - A place rented by the hour only keeps its hourly price in `price`: `nightlyPriceOf` stops the edit form, both lists and the detail drawer from reading it as a nightly price. `OwnerCalendarPage` loads the month on screen.
   - Verified: lint/build `0`, unit `61/61` (`OwnerRegisterPage` run on its own: it times out under load), mocked E2E `20` passed, live `uc05-checkin-checkout-live` `3/3`.
   - Known, not from this change: mocked `UC-01.5 & UC-01.7` fails on `fc0b13f` too.
