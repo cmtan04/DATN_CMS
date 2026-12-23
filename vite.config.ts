@@ -17,7 +17,6 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         codeSplitting: {
-          maxSize: 450000,
           groups: [
             {
               name: "vendor-react",
