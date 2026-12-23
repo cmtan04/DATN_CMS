@@ -49,7 +49,7 @@ Lời nhắn cho quản trị viên
 
 Admin: Yêu cầu mở khóa                       12 đang chờ
 [Tìm địa điểm, chủ cơ sở...]  [Đang chờ ▾]
-| Địa điểm · Lý do khóa | Chủ cơ sở · liên hệ | Lời nhắn | Gửi lúc | Trạng thái | Xem địa điểm · Mở khóa · Từ chối |
+| Địa điểm · Lý do khóa | Chủ cơ sở · liên hệ | Lời nhắn | Gửi lúc | Trạng thái | Xem địa điểm · Mở khóa · Từ chối (hai nút sau chỉ khi đang chờ) |
 
 Form: Ảnh và video
 [Kéo thả hoặc bấm để chọn]  Tối đa 8 tệp, ít nhất 1 ảnh, tối đa 1 video. Ảnh ≤ 10 MB, video ≤ 50 MB.
@@ -78,4 +78,4 @@ e2e/cms-location-unlock.spec.ts, e2e/cms-location-unlock-live.spec.ts
 ## Rủi ro
 
 - CMS mới chạy với backend cũ: form sửa không đọc được ảnh và dịch vụ (`404`), các phần khác vẫn sửa được. Phát hành backend trước.
-- Tải video thật lên Cloudinary chỉ kiểm được bằng tay.
+- Tải video thật lên Cloudinary chỉ kiểm được bằng tay. Phần xin chữ ký video được kiểm trên backend thật với cấu hình Cloudinary giả, vì đây là chỗ backend có thể từ chối.
