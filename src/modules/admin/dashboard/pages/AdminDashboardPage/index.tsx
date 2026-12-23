@@ -1,10 +1,16 @@
-import { PageHeader } from "@shared/components";
+import { PageHeader, ReportPeriodPicker } from "@shared/components";
+import { useReportFilter } from "@shared/hooks";
 import { DashboardSummary } from "../../components";
 import { useAdminDashboard } from "../../hooks";
 import "./styles.scss";
 
 export function AdminDashboardPage() {
-  const dashboardQuery = useAdminDashboard();
+  const {
+    filter: { fromDate, toDate },
+    update,
+  } = useReportFilter();
+  const period = { fromDate, toDate };
+  const dashboardQuery = useAdminDashboard(period);
 
   return (
     <div className="admin-dashboard-page">
@@ -12,6 +18,7 @@ export function AdminDashboardPage() {
         title="Dashboard Quản trị"
         description="Tổng quan vận hành và số liệu toàn hệ thống đặt phòng."
       />
+      <ReportPeriodPicker {...period} onChange={update} />
       <DashboardSummary
         data={dashboardQuery.data}
         isLoading={dashboardQuery.isLoading}

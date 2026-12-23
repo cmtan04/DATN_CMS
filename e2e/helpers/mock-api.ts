@@ -45,7 +45,7 @@ export async function open(
     }
     const handler = routes[`${request.method()} ${url.pathname}`];
     const body = handler
-      ? handler(request, url)
+      ? await handler(request, url)
       : url.pathname === "/users/me"
         ? user
         : url.pathname === "/notifications/me"

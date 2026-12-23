@@ -28,7 +28,7 @@ test("Admin UC-09 manages users (self-lock guard + lock reason) and owners (mand
       body: "",
     });
   });
-  await page.route("**/admin/dashboard", async (route) => {
+  await page.route("**/admin/dashboard**", async (route) => {
     if (route.request().resourceType() !== "xhr") return route.fallback();
     await route.fulfill({
       json: {
@@ -37,7 +37,7 @@ test("Admin UC-09 manages users (self-lock guard + lock reason) and owners (mand
         totalLocations: 1,
         totalBookings: 0,
         totalRevenue: 0,
-        pendingQueues: { ownerApplications: 1, refundRequests: 0 },
+        pendingQueues: { ownerApplications: 1, refundRequests: 0, ownerPayouts: 0 },
       },
     });
   });

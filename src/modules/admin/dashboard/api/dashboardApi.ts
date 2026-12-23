@@ -9,6 +9,7 @@ import {
   type ApiRecentBooking,
   type ApiReportPoint,
 } from "@shared/utils";
+import type { ReportPeriod } from "@shared/hooks";
 import type { DashboardData } from "@shared/types";
 
 interface AdminDashboardResponse {
@@ -23,44 +24,44 @@ interface AdminDashboardResponse {
   pendingQueues: {
     ownerApplications: number;
     refundRequests: number;
+    ownerPayouts: number;
   };
 }
 
 export const dashboardApi = {
-  async getDashboard(): Promise<DashboardData> {
+  async getDashboard(period: ReportPeriod): Promise<DashboardData> {
     if (isMockModeEnabled()) {
       return cmsMockService.getDashboard("admin");
     }
     const { data } = await axiosClient.get<AdminDashboardResponse>(
       "/admin/dashboard",
+      { params: period },
     );
+    const { ownerApplications, refundRequests, ownerPayouts } = data.pendingQueues;
     return {
       metrics: [
         {
           label: "Tổng doanh thu",
           value: formatCurrency(data.totalRevenue),
-          trend: `${data.totalBookings} đơn`,
+          trend: `${data.totalBookings} đơn đặt trong kỳ`,
           tone: "green",
         },
         {
           label: "Người dùng",
           value: String(data.totalUsers),
-          trend: `${data.totalOwners} chủ cơ sở`,
+          trend: `${data.totalOwners} chủ cơ sở · đến nay`,
           tone: "blue",
         },
         {
           label: "Địa điểm",
           value: String(data.totalLocations),
-          trend: "Toàn hệ thống",
+          trend: "Đến nay",
           tone: "orange",
         },
         {
           label: "Hàng đợi chờ duyệt",
-          value: String(
-            data.pendingQueues.ownerApplications +
-              data.pendingQueues.refundRequests,
-          ),
-          trend: `${data.pendingQueues.ownerApplications} hồ sơ · ${data.pendingQueues.refundRequests} hoàn tiền`,
+          value: String(ownerApplications + refundRequests + ownerPayouts),
+          trend: `${ownerApplications} hồ sơ · ${refundRequests} hoàn tiền · ${ownerPayouts} chi trả`,
           tone: "red",
         },
       ],

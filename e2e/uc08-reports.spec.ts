@@ -32,7 +32,7 @@ test("loads Owner & Admin dashboards, reports, and triggers CSV export", async (
   await page.route("**/notifications/stream/**", async (route) => {
     await route.fulfill({ status: 200, contentType: "text/event-stream", body: "" });
   });
-  await page.route("**/admin/dashboard", async (route) => {
+  await page.route("**/admin/dashboard**", async (route) => {
     if (route.request().resourceType() !== "xhr") return route.fallback();
     await route.fulfill({
       json: {
@@ -46,7 +46,7 @@ test("loads Owner & Admin dashboards, reports, and triggers CSV export", async (
         recentBookings: [
           { id: 1, bookingCode: "UC08CODE", status: 6, createdAt: "2026-12-01T03:00:00.000Z", locationName: "UC08 Villa", guestName: "E2E Guest" },
         ],
-        pendingQueues: { ownerApplications: 2, refundRequests: 1 },
+        pendingQueues: { ownerApplications: 2, refundRequests: 1, ownerPayouts: 0 },
       },
     });
   });
@@ -245,4 +245,83 @@ test("shows zeros for a period without bookings", async ({ page }) => {
   await expect(page.locator(".ant-statistic", { hasText: "Tổng doanh thu" })).toContainText(/0\s₫/);
   await expect(page.getByText("Chưa có dữ liệu trạng thái.")).toBeVisible();
   await expect(page.getByText("Không thể tải báo cáo.")).toHaveCount(0);
+});
+
+const dashboard = (totalRevenue: number, totalBookings: number) => ({
+  totalUsers: 25,
+  totalOwners: 5,
+  totalLocations: 12,
+  totalBookings,
+  totalRevenue,
+  statusCounts: totalBookings
+    ? statusCounts
+    : Object.fromEntries(Object.keys(statusCounts).map((key) => [key, 0])),
+  series: totalBookings
+    ? series
+    : series.map((point) => ({ ...point, revenue: 0, bookings: 0, occupancyRate: 0 })),
+  recentBookings: [
+    { id: 1, bookingCode: "UC08CODE", status: 6, createdAt: "2026-12-01T03:00:00.000Z", locationName: "UC08 Villa", guestName: "E2E Guest" },
+  ],
+  pendingQueues: { ownerApplications: 1, refundRequests: 2, ownerPayouts: 3 },
+});
+
+test("the admin dashboard follows a period and marks the numbers that do not", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-23T03:00:00.000Z"));
+  const asked: string[] = [];
+  let answerLate = () => undefined as void;
+  const late = new Promise<void>((done) => (answerLate = done));
+  await open(page, admin, "/admin/dashboard?fromDate=2026-02-30&toDate=2026-03-01", {
+    "GET /admin/dashboard": async (_request, url) => {
+      asked.push(url.search);
+      const from = url.searchParams.get("fromDate");
+      if (from === "2026-01-01") return dashboard(0, 0);
+      if (from !== "2026-11-01") return dashboard(1_200_000, 4);
+      await late;
+      return {
+        ...dashboard(1_100_000, 7),
+        statusCounts: { ...statusCounts, completed: 3 },
+        series: [{ ...series[0], date: "2026-11-05" }, { ...series[1], date: "2026-11-06" }],
+      };
+    },
+  });
+  const card = (label: string) =>
+    page.locator(".kpi-metric-card", { has: page.getByText(label, { exact: true }) });
+  const revenue = card("Tổng doanh thu");
+  const pick = async (label: string) => {
+    await page.getByPlaceholder("Từ ngày").click();
+    await page.getByText(label, { exact: true }).click();
+  };
+
+  // A wrong link opens this month.
+  await expect(revenue).toContainText(/1\.200\.000.*4 đơn đặt trong kỳ/);
+  await expect(page.getByPlaceholder("Từ ngày")).toHaveValue("01/12/2026");
+  expect(asked).toEqual(["?fromDate=2026-12-01&toDate=2026-12-23"]);
+
+  const chart = page.getByRole("application").first();
+  await expect(chart).toContainText("01-12");
+  const breakdown = page.locator(".ant-card", { hasText: "Phân bổ trạng thái" });
+  await expect(breakdown).toContainText("5Tổng");
+
+  await pick("Tháng trước");
+  await expect(revenue).toHaveCount(0); // loading, not the old numbers
+  answerLate();
+  await expect(revenue).toContainText(/1\.100\.000.*7 đơn đặt trong kỳ/);
+  expect(asked).toHaveLength(2);
+  await expect(chart).toContainText("05-11");
+  await expect(breakdown).toContainText("7Tổng");
+
+  // These are the numbers of now, whatever the period.
+  await expect(card("Người dùng")).toContainText("5 chủ cơ sở · đến nay");
+  await expect(card("Địa điểm")).toContainText("Đến nay");
+  await expect(card("Hàng đợi chờ duyệt")).toContainText(/6.*1 hồ sơ · 2 hoàn tiền · 3 chi trả/);
+  await expect(page.getByText("Đơn đặt gần đây (mọi kỳ)")).toBeVisible();
+
+  await page.reload();
+  await expect(revenue).toContainText("1.100.000");
+  await expect(page.getByPlaceholder("Đến ngày")).toHaveValue("30/11/2026");
+
+  await pick("Năm nay");
+  await expect(revenue).toContainText(/0\s₫.*0 đơn đặt trong kỳ/);
+  await expect(page.getByText("Chưa có dữ liệu trạng thái.")).toBeVisible();
+  await expect(page.getByText("Doanh thu và đặt phòng toàn sàn")).toBeVisible();
 });
