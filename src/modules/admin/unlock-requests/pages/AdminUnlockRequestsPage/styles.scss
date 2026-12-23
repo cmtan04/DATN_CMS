@@ -21,6 +21,7 @@
     // Large enough to judge, and for the player's controls.
     video {
       grid-column: 1 / -1;
+      min-width: 100%;
       height: auto;
       max-height: 280px;
       object-fit: contain;
