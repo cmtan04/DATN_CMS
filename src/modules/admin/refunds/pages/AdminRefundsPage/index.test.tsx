@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { App } from "antd";
 import { MemoryRouter } from "react-router-dom";
@@ -41,10 +41,16 @@ const pageOf = (rows: RefundRow[]) => ({
 const copyButtons = () => document.querySelectorAll(".ant-modal .ant-typography-copy");
 
 /** Opens the refund this admin holds, then loses the answer to "Trả lại". */
-async function loseReleaseAnswer(reload: () => Promise<ReturnType<typeof pageOf>>) {
+async function loseReleaseAnswer(
+  reload: () => Promise<ReturnType<typeof pageOf>>,
+  offline = false,
+) {
   const list = vi.spyOn(refundsApi, "list").mockResolvedValueOnce(pageOf([held]));
   list.mockImplementation(reload);
-  vi.spyOn(refundsApi, "release").mockRejectedValue(new Error("timeout"));
+  vi.spyOn(refundsApi, "release").mockImplementation(async () => {
+    if (offline) onlineManager.setOnline(false);
+    throw new Error("timeout");
+  });
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -64,11 +70,12 @@ async function loseReleaseAnswer(reload: () => Promise<ReturnType<typeof pageOf>
   fireEvent.click(screen.getByRole("button", { name: "Trả lại" }));
   fireEvent.click(screen.getByRole("checkbox"));
   fireEvent.click(screen.getByRole("button", { name: "Xác nhận trả lại" }));
-  await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+  if (!offline) await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
 }
 
 beforeEach(() => {
   vi.restoreAllMocks();
+  onlineManager.setOnline(true);
 });
 
 describe("AdminRefundsPage", () => {
@@ -88,6 +95,12 @@ describe("AdminRefundsPage", () => {
     expect(reference).toBeEnabled();
     expect(screen.getByRole("button", { name: "Ghi nhận đã chuyển" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Trả lại" })).toBeDisabled();
+  });
+
+  it("does not invite a payment while the browser is offline", async () => {
+    await loseReleaseAnswer(() => Promise.resolve(pageOf([held])), true);
+    expect(await screen.findByText(/Nếu chưa chuyển tiền, đừng chuyển/)).toBeInTheDocument();
+    expect(copyButtons()).toHaveLength(0);
   });
 
   it("can be paid again once the list confirms it is still held", async () => {
