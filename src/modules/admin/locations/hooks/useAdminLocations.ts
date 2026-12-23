@@ -143,8 +143,9 @@ export const useAdminLocations = () => {
     openedRecord &&
     locationsQuery.data?.data.find(({ id }) => id === openedRecord.id);
   const selectedRecord = row || openedRecord;
+  const isDetailOutdated = !row || locationsQuery.isError;
   const isDetailStale =
-    !row || locationsQuery.isError || locationsQuery.fetchStatus !== "idle";
+    isDetailOutdated || locationsQuery.fetchStatus !== "idle";
 
   const handleCloseDetail = useCallback(() => setOpenedRecord(null), []);
   const handleCloseLock = useCallback(() => setLockingRecord(null), []);
@@ -155,14 +156,18 @@ export const useAdminLocations = () => {
         setLockingRecord(record);
         return;
       }
-      modal.confirm({
+      const dialog = modal.confirm({
         title: "Mở khóa địa điểm",
         content: `Bạn có chắc chắn muốn mở khóa địa điểm "${record.title}"? Chủ cơ sở có thể tự bật hoạt động lại.`,
         okText: "Mở khóa",
         cancelText: "Hủy",
         centered: true,
         // The reason of a failure is shown in a message.
-        onOk: () => unlockLocation(record.id).catch(() => undefined),
+        onOk: () => {
+          // Closing it now would let the same action be sent again.
+          dialog.update({ cancelButtonProps: { disabled: true }, keyboard: false });
+          return unlockLocation(record.id).catch(() => undefined);
+        },
       });
     },
     [modal, unlockLocation],
@@ -194,6 +199,7 @@ export const useAdminLocations = () => {
     locationsQuery,
     selectedRecord,
     isDetailStale,
+    isDetailOutdated,
     lockingRecord,
     setLockingRecord,
     handleCloseLock,

@@ -71,8 +71,10 @@ test("an admin cancels a paid booking, and pays the refund by hand", async ({ pa
   await press(page, "Nhận chuyển tay");
   await page.getByLabel("Mã giao dịch ngân hàng").fill("FT-BC-1");
   await press(page, "Ghi nhận đã chuyển");
-  await expect(page.getByText("Vui lòng ghi tài khoản đã chuyển tới.")).toBeVisible();
-  await page.getByLabel("Tài khoản đã chuyển tới").fill("ACB, ****6655, LE KHACH");
+  await expect(page.getByText("Chỉ ghi đúng 4 số cuối.")).toBeVisible();
+  await page.getByLabel("Ngân hàng đã chuyển tới").fill("ACB");
+  await page.getByLabel("4 số cuối tài khoản").fill("6655");
+  await page.getByLabel("Chủ tài khoản").fill("LE KHACH");
   await press(page, "Ghi nhận đã chuyển");
   await press(page, "Đã chuyển đủ");
   await expect(line).toContainText("Đã hoàn tiền");

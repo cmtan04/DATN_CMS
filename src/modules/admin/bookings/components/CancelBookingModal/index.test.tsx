@@ -115,3 +115,17 @@ it.each([
   expect(cancel).toHaveBeenCalledTimes(1);
   expect(onDone).not.toHaveBeenCalled();
 });
+
+it("does not claim that nothing was sent after a lost answer", async () => {
+  cancel.mockRejectedValue(new Error("timeout"));
+  open();
+  type("Mất điện");
+  submit();
+  await screen.findByText(/^Chưa rõ kết quả/);
+  list.mockResolvedValue(listOf([bookingOf({ status: 3 })]));
+  await waitFor(() => expect(screen.getByLabelText("Lý do hủy")).toBeEnabled());
+  submit();
+  expect(await screen.findByText(/“Đã hủy”.*lần gửi trước của bạn đã được thực hiện/)).toBeInTheDocument();
+  expect(screen.queryByText(/Chưa gửi gì/)).toBeNull();
+  expect(cancel).toHaveBeenCalledTimes(1);
+});

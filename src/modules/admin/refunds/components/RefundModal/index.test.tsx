@@ -108,20 +108,26 @@ describe("RefundModal", () => {
   it("records where the money went when the guest gave no account", async () => {
     const complete = vi.spyOn(refundsApi, "complete").mockResolvedValue({} as never);
     open({ status: "MANUAL", manualBy: ME, accountNumber: "", bankName: "", accountHolder: "" });
-    const note = screen.getByLabelText("Tài khoản đã chuyển tới");
-    fireEvent.change(screen.getByLabelText("Mã giao dịch ngân hàng"), {
-      target: { value: "FT9" },
-    });
+    const fill = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    fill("Mã giao dịch ngân hàng", "FT9");
     fireEvent.click(button("Ghi nhận đã chuyển"));
-    expect(await screen.findByText("Vui lòng ghi tài khoản đã chuyển tới.")).toBeInTheDocument();
+    expect(await screen.findAllByText(/^(Vui lòng ghi tên|Chỉ ghi đúng 4 số cuối)/)).toHaveLength(3);
 
     // The guest gets this by email: a full account number must not go there.
-    for (const value of ["ACB 9988776655 LE KHACH", "ACB LE KHACH"]) {
-      fireEvent.change(note, { target: { value } });
-      expect(await screen.findByText("Chỉ ghi 4 số cuối của tài khoản.")).toBeInTheDocument();
-    }
+    fill("Ngân hàng đã chuyển tới", "ACB 9988 - 7766 - 5544");
+    fill("4 số cuối tài khoản", "665");
+    fill("Chủ tài khoản", "LE KHACH");
+    fireEvent.click(button("Ghi nhận đã chuyển"));
+    await waitFor(() =>
+      expect(screen.queryByText(/Vui lòng ghi tên chủ tài khoản/)).toBeNull(),
+    );
+    expect(screen.getByText(/Vui lòng ghi tên ngân hàng/)).toBeInTheDocument();
+    expect(screen.getByText("Chỉ ghi đúng 4 số cuối.")).toBeInTheDocument();
+    expect(screen.queryByText("Xác nhận đã chuyển tiền?")).toBeNull();
 
-    fireEvent.change(note, { target: { value: "ACB, ****6655, LE KHACH" } });
+    fill("Ngân hàng đã chuyển tới", " ACB ");
+    fill("4 số cuối tài khoản", "6655");
     fireEvent.click(button("Ghi nhận đã chuyển"));
     const confirm = (await screen.findAllByText("Xác nhận đã chuyển tiền?"))[0].closest<HTMLElement>(
       '[role="dialog"]',

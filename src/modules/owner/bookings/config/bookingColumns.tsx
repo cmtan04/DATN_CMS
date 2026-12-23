@@ -17,6 +17,8 @@ export interface BookingActionHandlers {
   onCheckIn?: (record: LocationRecord) => void;
   onCheckOut?: (record: LocationRecord) => void;
   onReportNoShow?: (record: LocationRecord) => void;
+  /** The rows are being read again: a report may be in them already. */
+  isReading?: boolean;
 }
 
 const renderStatusTag = (value: RecordStatus) => {
@@ -182,6 +184,7 @@ export const getBookingColumns = (
             danger
             size="small"
             icon={<UserDeleteOutlined />}
+            disabled={handlers.isReading}
             onClick={() => handlers.onReportNoShow?.(record)}
           >
             Báo khách không đến

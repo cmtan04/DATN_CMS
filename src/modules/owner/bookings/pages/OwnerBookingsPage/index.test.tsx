@@ -89,6 +89,26 @@ it("shows why a report was refused and reads the list again", async () => {
   await waitFor(() => expect(get.mock.calls.length).toBeGreaterThan(reads));
 });
 
+it("cannot be repeated while it is sent, nor before the list is read again", async () => {
+  answer(booking());
+  const row = await open();
+  let lose: (error: Error) => void = () => undefined;
+  post.mockImplementation(() => new Promise((_, reject) => (lose = reject)));
+  await confirmReport(row);
+  const dialog = screen.getByRole("dialog");
+  await waitFor(() => expect(within(dialog).getByRole("button", { name: "Quay lại" })).toBeDisabled());
+
+  // The answer is lost and the list does not come back.
+  get.mockReturnValue(new Promise(() => undefined));
+  lose(new Error("timeout"));
+  expect(await screen.findByText(/^Chưa rõ kết quả/)).toBeInTheDocument();
+  const again = within(screen.getByRole("row", { name: /SHB-07/ })).getByRole("button", {
+    name: /Báo khách không đến/,
+  });
+  await waitFor(() => expect(again).toBeDisabled());
+  expect(post).toHaveBeenCalledTimes(1);
+});
+
 it("offers check-in while the guest may still come", async () => {
   answer(booking({ canReportNoShow: false }));
   const row = await open();

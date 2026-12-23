@@ -280,9 +280,11 @@ export const useOwnerBookings = (
   }, [mockEnabled, bookingsQuery.data?.statusCounts, allBookingsQuery.data]);
 
   const { onView, onCheckIn, onCheckOut, onReportNoShow } = actionHandlers;
+  const isReading = bookingsQuery.fetchStatus !== "idle";
   const columns = useMemo(
-    () => getBookingColumns({ onView, onCheckIn, onCheckOut, onReportNoShow }),
-    [onView, onCheckIn, onCheckOut, onReportNoShow],
+    () =>
+      getBookingColumns({ onView, onCheckIn, onCheckOut, onReportNoShow, isReading }),
+    [onView, onCheckIn, onCheckOut, onReportNoShow, isReading],
   );
 
   return {

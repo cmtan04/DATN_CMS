@@ -1,7 +1,7 @@
 import { Alert, App, Button, Form, Input, Modal, Space } from "antd";
 import { useState } from "react";
 import { useConfirmedAction } from "@shared/hooks";
-import { formatCurrency } from "@shared/utils";
+import { formatCurrency, isOutcomeUnknown } from "@shared/utils";
 import {
   bookingClosureKeys,
   bookingsApi,
@@ -44,6 +44,12 @@ export function CancelBookingModal({ booking, onClose, onDone }: CancelBookingMo
       onDone();
     },
   });
+  /** An earlier attempt may have been carried out although no answer came. */
+  const [unsure, setUnsure] = useState(false);
+  const noteOutcome = (error: unknown) => isOutcomeUnknown(error) && setUnsure(true);
+  const sentNote = unsure
+    ? "Có thể lần gửi trước của bạn đã được thực hiện."
+    : "Chưa gửi gì.";
   const pending = cancel.isPending;
 
   return (
@@ -76,7 +82,7 @@ export function CancelBookingModal({ booking, onClose, onDone }: CancelBookingMo
           <Alert
             type="error"
             showIcon
-            title={`Đơn đã chuyển sang “${label}”, không còn hủy được. Chưa gửi gì.`}
+            title={`Đơn đã chuyển sang “${label}”, không còn hủy được. ${sentNote}`}
           />
         ) : (
           <>
@@ -106,7 +112,7 @@ export function CancelBookingModal({ booking, onClose, onDone }: CancelBookingMo
           form={form}
           layout="vertical"
           disabled={pending || !allowed}
-          onFinish={({ reason }) => cancel.mutate(reason.trim())}
+          onFinish={({ reason }) => cancel.mutate(reason.trim(), { onError: noteOutcome })}
         >
           <Form.Item
             name="reason"

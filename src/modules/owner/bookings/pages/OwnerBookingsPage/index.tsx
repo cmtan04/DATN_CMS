@@ -100,7 +100,7 @@ export function OwnerBookingsPage() {
   const handleReportNoShow = useCallback(
     (record: LocationRecord) => {
       const code = extractBookingCode(record);
-      modal.confirm({
+      const dialog = modal.confirm({
         title: `Báo khách không đến ${code}?`,
         content: (
           <ul style={{ paddingInlineStart: 18, margin: 0 }}>
@@ -118,7 +118,11 @@ export function OwnerBookingsPage() {
         cancelText: "Quay lại",
         centered: true,
         // The reason of a failure is shown in a message.
-        onOk: () => report(code).catch(() => undefined),
+        onOk: () => {
+          // Closing it now would let the same action be sent again.
+          dialog.update({ cancelButtonProps: { disabled: true }, keyboard: false });
+          return report(code).catch(() => undefined);
+        },
       });
     },
     [modal, report],
@@ -292,6 +296,7 @@ export function OwnerBookingsPage() {
               danger
               size="small"
               icon={<UserDeleteOutlined />}
+              disabled={bookingsQuery.fetchStatus !== "idle"}
               onClick={() => handleReportNoShow(detailRecord)}
             >
               Báo khách không đến
@@ -318,6 +323,13 @@ export function OwnerBookingsPage() {
       >
         {detailRecord ? (
           <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+            {!canAct && (
+              <Alert
+                type="warning"
+                showIcon
+                title="Đơn này không còn trong danh sách đang xem hoặc chưa đọc lại được. Dữ liệu có thể đã cũ."
+              />
+            )}
             <Descriptions column={1} bordered size="small">
               <Descriptions.Item label="Mã đơn / Khách">
                 <Typography.Text strong className="tabular-nums">

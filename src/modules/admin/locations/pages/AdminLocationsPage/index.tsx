@@ -25,6 +25,7 @@ export function AdminLocationsPage() {
     locationsQuery,
     selectedRecord,
     isDetailStale,
+    isDetailOutdated,
     lockingRecord,
     setLockingRecord,
     handleCloseLock,
@@ -72,6 +73,15 @@ export function AdminLocationsPage() {
         open={Boolean(selectedRecord)}
         onClose={handleCloseDetail}
         record={selectedRecord}
+        notice={
+          isDetailOutdated && (
+            <Alert
+              type="warning"
+              showIcon
+              title="Địa điểm này không còn trong danh sách đang xem hoặc chưa đọc lại được. Dữ liệu có thể đã cũ."
+            />
+          )
+        }
         actions={
           selectedRecord &&
           (selectedRecord.status === "locked" ? (
