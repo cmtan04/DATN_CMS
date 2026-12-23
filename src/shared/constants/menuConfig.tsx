@@ -11,6 +11,7 @@ import {
   TagsOutlined,
   TeamOutlined,
   UserOutlined,
+  WalletOutlined,
 } from "@ant-design/icons";
 import type { ReactNode } from "react";
 import type { RoleRouteKey } from "../../modules/auth/utils/role";
@@ -33,6 +34,7 @@ export const roleMenuItems: Record<UserRole, RoleMenuItem[]> = {
     { key: "questions", icon: <QuestionCircleOutlined />, label: "Hỏi đáp" },
     { key: "categories", icon: <TagsOutlined />, label: "Danh mục & Tiện ích" },
     { key: "refunds", icon: <DollarOutlined />, label: "Đối soát hoàn tiền" },
+    { key: "payouts", icon: <WalletOutlined />, label: "Chi trả chủ cơ sở" },
     { key: "reports", icon: <BarChartOutlined />, label: "Xem báo cáo" },
   ],
   owner: [
@@ -47,6 +49,7 @@ export const roleMenuItems: Record<UserRole, RoleMenuItem[]> = {
     { key: "bookings", icon: <BookOutlined />, label: "Quản lý đặt phòng" },
     { key: "reviews", icon: <StarOutlined />, label: "Quản lý đánh giá" },
     { key: "questions", icon: <QuestionCircleOutlined />, label: "Hỏi đáp" },
+    { key: "payouts", icon: <WalletOutlined />, label: "Chi trả" },
     { key: "reports", icon: <BarChartOutlined />, label: "Xem báo cáo" },
   ],
 };
