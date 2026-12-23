@@ -50,7 +50,7 @@ describe("CreateLocationModal, editing prices", () => {
     vi.spyOn(locationsApi, "getLocationDetail").mockResolvedValue({
       media: [],
       services: [],
-    });
+    } as never);
   });
 
   it("keeps an hourly-only place hourly-only when saved untouched", async () => {
@@ -99,9 +99,9 @@ describe("CreateLocationModal, what the API needs", () => {
     vi.spyOn(locationsApi, "getLocationDetail").mockResolvedValue({
       media,
       services: [
-        { name: "Bữa sáng", isFree: false, price: 50000, priceUnit: "suất", isActive: true },
+        { serviceId: 8, name: "Bữa sáng", isFree: false, price: 50000, priceUnit: "suất", isActive: true },
       ],
-    });
+    } as never);
     update = vi.spyOn(locationsApi, "updateLocation").mockResolvedValue({});
   });
 
@@ -157,7 +157,7 @@ describe("CreateLocationModal, what the API needs", () => {
     vi.spyOn(locationsApi, "getLocationDetail").mockResolvedValue({
       media: media.slice(0, 1),
       services: [],
-    });
+    } as never);
     renderModal();
     await screen.findByLabelText("Số khách tối đa");
     openExtras();
@@ -171,13 +171,46 @@ describe("CreateLocationModal, what the API needs", () => {
     expect(screen.queryByLabelText("Số khách tối đa")).toBeNull();
   });
 
-  it("does not offer services when a saved one cannot be recognised", async () => {
-    vi.spyOn(locationsApi, "getServices").mockResolvedValue([{ id: 7, name: "Wi-Fi" }]);
-    renderModal();
-    await screen.findByLabelText("Số khách tối đa");
+  it("edits a locked location, says why it is locked and leaves a service off", async () => {
+    vi.spyOn(locationsApi, "getServices").mockResolvedValue([
+      { id: 7, name: "Bữa sáng" },
+      { id: 8, name: "Bữa sáng" }, // Told apart by id, not by name.
+      { id: 9, name: "Wi-Fi" },
+    ]);
+    vi.spyOn(locationsApi, "getLocationDetail").mockResolvedValue({
+      isLocked: true,
+      lockReason: "Ảnh không đúng thực tế",
+      media,
+      services: [
+        { serviceId: 8, name: "Bữa sáng", isFree: true, isActive: false },
+        { serviceId: 9, name: "Wi-Fi", isFree: true, isActive: true },
+      ],
+    } as never);
+    renderModal({ status: "locked" });
+    expect(await screen.findByText(/Ảnh không đúng thực tế/)).toBeInTheDocument();
     openExtras();
-    expect(await screen.findByText(/Không tải được ảnh và dịch vụ/)).toBeInTheDocument();
-    expect(await save()).not.toHaveProperty("services");
+    expect(await screen.findByText("Bữa sáng (đang tắt)", { selector: "strong" })).toBeInTheDocument();
+    expect(screen.getByText("Wi-Fi", { selector: "strong" })).toBeInTheDocument();
+    expect(images()).toHaveLength(2);
+    // Remove Wi-Fi: the other one must not come back on.
+    fireEvent.keyDown(screen.getByLabelText("Chọn dịch vụ"), { key: "Backspace", keyCode: 8 });
+
+    const payload = await save();
+    expect(payload.services).toEqual([
+      expect.objectContaining({ serviceId: 8, isActive: false }),
+    ]);
+    expect(payload).not.toHaveProperty("media");
+  });
+
+  it("says so when a lock has no saved reason", async () => {
+    vi.spyOn(locationsApi, "getLocationDetail").mockResolvedValue({
+      isLocked: true,
+      lockReason: null,
+      media,
+      services: [],
+    } as never);
+    renderModal({ status: "locked" });
+    expect(await screen.findByText(/Không có lý do được lưu/)).toBeInTheDocument();
   });
 
   it("stays open while saving", async () => {
@@ -188,12 +221,12 @@ describe("CreateLocationModal, what the API needs", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Hủy" })).toBeDisabled());
   });
 
-  it("does not offer images and services that the API would not show", async () => {
+  it("does not offer images and services that could not be read", async () => {
     vi.spyOn(locationsApi, "getLocationDetail").mockRejectedValue(new Error("404"));
     renderModal({ status: "hidden" });
     await screen.findByLabelText("Số khách tối đa");
     openExtras();
-    expect(await screen.findByText(/Bật hoạt động địa điểm/)).toBeInTheDocument();
+    expect(await screen.findByText(/Không tải được ảnh và dịch vụ/)).toBeInTheDocument();
     expect(screen.queryByLabelText("Chọn dịch vụ")).toBeNull();
 
     const payload = await save();
