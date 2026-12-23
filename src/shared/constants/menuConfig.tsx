@@ -10,6 +10,7 @@ import {
   StarOutlined,
   TagsOutlined,
   TeamOutlined,
+  UnlockOutlined,
   UserOutlined,
   WalletOutlined,
 } from "@ant-design/icons";
@@ -28,6 +29,7 @@ export const roleMenuItems: Record<UserRole, RoleMenuItem[]> = {
     { key: "dashboard", icon: <DashboardOutlined />, label: "Dashboard" },
     { key: "owners", icon: <BankOutlined />, label: "Quản lý chủ phòng" },
     { key: "locations", icon: <HomeOutlined />, label: "Quản lý địa điểm" },
+    { key: "unlock-requests", icon: <UnlockOutlined />, label: "Yêu cầu mở khóa" },
     { key: "users", icon: <UserOutlined />, label: "Quản lý người dùng" },
     { key: "bookings", icon: <BookOutlined />, label: "Quản lý đặt phòng" },
     { key: "reviews", icon: <StarOutlined />, label: "Kiểm duyệt đánh giá" },
