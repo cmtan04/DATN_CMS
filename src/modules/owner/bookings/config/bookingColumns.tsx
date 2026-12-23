@@ -6,15 +6,17 @@ import {
   EyeOutlined,
   LoginOutlined,
   LogoutOutlined,
+  UserDeleteOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import type { LocationRecord, RecordStatus } from "@shared/types";
-import { formatCurrency, statusColor, statusLabel } from "@shared/utils";
+import { formatCurrency, noShowStatus, statusColor, statusLabel } from "@shared/utils";
 
 export interface BookingActionHandlers {
   onView?: (record: LocationRecord) => void;
   onCheckIn?: (record: LocationRecord) => void;
   onCheckOut?: (record: LocationRecord) => void;
+  onReportNoShow?: (record: LocationRecord) => void;
 }
 
 const renderStatusTag = (value: RecordStatus) => {
@@ -144,14 +146,23 @@ export const getBookingColumns = (
     title: "Trạng thái",
     dataIndex: "status",
     key: "status",
-    width: 135,
+    width: 165,
     align: "center",
-    render: (value: RecordStatus) => renderStatusTag(value),
+    render: (value: RecordStatus, { noShowState }) => (
+      <Space orientation="vertical" size={2}>
+        {renderStatusTag(value)}
+        {noShowState ? (
+          <Tag color={noShowStatus[noShowState].color}>
+            {noShowStatus[noShowState].label}
+          </Tag>
+        ) : null}
+      </Space>
+    ),
   },
   {
     title: "Thao tác",
     key: "actions",
-    width: 165,
+    width: 225,
     fixed: "right",
     align: "left",
     render: (_, record) => (
@@ -166,7 +177,16 @@ export const getBookingColumns = (
             />
           </Tooltip>
         ) : null}
-        {record.status === "confirmed" && handlers.onCheckIn ? (
+        {record.canReportNoShow && handlers.onReportNoShow ? (
+          <Button
+            danger
+            size="small"
+            icon={<UserDeleteOutlined />}
+            onClick={() => handlers.onReportNoShow?.(record)}
+          >
+            Báo khách không đến
+          </Button>
+        ) : record.status === "confirmed" && handlers.onCheckIn ? (
           <Button
             type="primary"
             ghost
