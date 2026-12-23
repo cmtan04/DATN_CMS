@@ -53,6 +53,27 @@ describe("useListParams", () => {
     });
   });
 
+  it("ignores a filter value that is not one of its options", () => {
+    const known: SectionToolbarConfig = {
+      ...config,
+      filters: [
+        { key: "status", placeholder: "", options: [{ value: "PAID", label: "Đã nhận" }] },
+        { key: "locationId", placeholder: "", options: [] },
+      ],
+    };
+    const read = (url: string) =>
+      renderHook(() => useListParams(known).filterValues, {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <MemoryRouter initialEntries={[url]}>{children}</MemoryRouter>
+        ),
+      }).result.current;
+    expect(read("/x?status=FAILED&locationId=7")).toEqual({
+      status: undefined,
+      locationId: "7",
+    });
+    expect(read("/x?status=PAID").status).toBe("PAID");
+  });
+
   it("returns to page 1 when the search, a filter, the sort or the page size changes", () => {
     const changes: Array<[(list: ReturnType<typeof useListParams>) => void, string]> = [
       [(list) => list.onSearchChange(" b "), "search=b"],

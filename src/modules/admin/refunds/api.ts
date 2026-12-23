@@ -1,4 +1,5 @@
 import { axiosClient } from "@shared/services";
+import { PAYOS_TIMEOUT, sourceKey } from "../transfers/api";
 import type { PaginatedResponse, SortOrder } from "@shared/types";
 
 export type RefundStatus =
@@ -23,8 +24,12 @@ export interface RefundRow {
   cancellationFee: number;
   refundPercentage: number;
   bankName: string;
+  /** Null when the bank is not recognised, or cannot receive transfers. */
+  bankBin: string | null;
   accountNumber: string;
   accountHolder: string;
+  /** Ties an approval to the amount and account that were shown. */
+  fingerprint: string;
   reason: string | null;
   status: RefundStatus;
   adminNote: string | null;
@@ -65,7 +70,7 @@ export interface RefundListParams {
   sortOrder: SortOrder;
 }
 
-export const refundsQueryKey = ["admin", "refunds"] as const;
+export const refundsQueryKey = sourceKey("refunds");
 
 const url = (id: number, action = "") => `/admin/refunds/${id}${action}`;
 
@@ -80,6 +85,8 @@ export const refundsApi = {
   async claim(id: number) {
     const { data } = await axiosClient.post<ClaimedRefund>(
       url(id, "/manual-claim"),
+      undefined,
+      PAYOS_TIMEOUT,
     );
     return data;
   },

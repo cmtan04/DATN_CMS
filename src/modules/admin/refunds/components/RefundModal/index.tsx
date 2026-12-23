@@ -1,4 +1,3 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
   App,
@@ -8,6 +7,7 @@ import {
   Form,
   Input,
   Modal,
+  Select,
   Space,
   Tag,
   Typography,
@@ -15,8 +15,19 @@ import {
 } from "antd";
 import dayjs from "dayjs";
 import { useState } from "react";
-import { extractApiError, formatCurrency } from "@shared/utils";
-import { refundsApi, refundsQueryKey, type RefundRow } from "../../api";
+import type { Unconfirmed } from "@shared/hooks";
+import { useBanks } from "@shared/services";
+import { formatCurrency } from "@shared/utils";
+import {
+  channelProblem,
+  transfersApi,
+  useChannelBalance,
+  useTransfers,
+} from "../../../transfers/api";
+import { APPROVED, approvalConfirm, UNKNOWN_NOTICE } from "../../../transfers/approval";
+import { TransferHistory } from "../../../transfers/components/TransferHistory";
+import { useMoneyMutation } from "../../../transfers/useMoneyMutation";
+import { refundsApi, type RefundRow } from "../../api";
 import { customerName, refundActions, refundStatus } from "../../status";
 
 const { Text } = Typography;
@@ -26,12 +37,12 @@ interface RefundModalProps {
   adminId?: number;
   /** An action failed and the refund could not be read again since. */
   stale?: boolean;
+  unconfirmed: Unconfirmed;
   onChange: (refund: RefundRow) => void;
   onClose: () => void;
-  onError: () => void;
 }
 
-type Panel = "reject" | "bank" | "release";
+type Panel = "reject" | "bank" | "release" | "claim";
 
 const dateTime = (value: string | null) =>
   value ? dayjs(value).format("DD/MM/YYYY HH:mm") : "-";
@@ -66,12 +77,11 @@ export function RefundModal({
   refund,
   adminId,
   stale = false,
+  unconfirmed,
   onChange,
   onClose,
-  onError,
 }: RefundModalProps) {
   const { message, modal } = App.useApp();
-  const queryClient = useQueryClient();
   const [panel, setPanel] = useState<Panel | null>(null);
   const [panelForm] = Form.useForm<{ reason: string; confirmed: boolean }>();
   const [transferForm] = Form.useForm<{
@@ -80,33 +90,71 @@ export function RefundModal({
   }>();
 
   const actions = refundActions(refund);
+  const waiting = refund.status === "PENDING" || refund.status === "FAILED";
   const settled = ["COMPLETED", "REJECTED", "CANCELLED"].includes(refund.status);
   const heldByOther = refund.status === "MANUAL" && refund.manualBy !== adminId;
 
-  const refreshList = () =>
-    void queryClient.invalidateQueries({ queryKey: refundsQueryKey });
+  const channel = useChannelBalance();
+  const noChannel = channelProblem(channel);
+  const banks = useBanks();
+  const [chosenBank, setChosenBank] = useState<string>();
+  const [bankRefused, setBankRefused] = useState(false);
+  const transfers = useTransfers(
+    "refunds",
+    refund.id,
+    refund.status === "PROCESSING",
+  );
+  const failedTransfers = (transfers.data ?? []).filter(
+    ({ status }) => status === "FAILED",
+  );
+  // The refund left the filtered list with its result: only the history shows it.
+  const finished =
+    refund.status === "PROCESSING" &&
+    ["SUCCEEDED", "FAILED"].includes(transfers.data?.[0]?.status ?? "");
 
-  const mutation = useMutation({
+  const onFailed = (error: unknown) => unconfirmed.report(error, [refund.id]);
+
+  const mutation = useMoneyMutation({
     mutationFn: ({ run }: { run: () => Promise<unknown>; done: string }) =>
       run(),
-    onSuccess: (_, { done }) => {
-      message.success(done);
-      onClose();
-    },
-    onError: (error: unknown) => {
-      message.error(
-        extractApiError(error, "Không thể cập nhật yêu cầu hoàn tiền."),
-      );
-      onError();
-    },
-    onSettled: refreshList,
+    fallback: "Không thể cập nhật yêu cầu hoàn tiền.",
+    onDone: () => undefined,
+    onFailed,
   });
 
-  const claim = useMutation({
+  const settle = (run: () => Promise<unknown>, done: string) =>
+    mutation.mutate(
+      { run, done },
+      {
+        onSuccess: () => {
+          message.success(done);
+          onClose();
+        },
+      },
+    );
+
+  const approve = useMoneyMutation({
+    mutationFn: (input: { fingerprint: string; bankBin?: string }) =>
+      transfersApi.approve("refunds", refund.id, input),
+    fallback: "Không thể duyệt chuyển tự động.",
+    onDone: () => {
+      message.success(APPROVED);
+      onClose();
+    },
+    onFailed: (error, { bankBin }) => {
+      onFailed(error);
+      const status = (error as { response?: { status?: number } }).response?.status;
+      if (bankBin && status === 400) setBankRefused(true);
+    },
+  });
+
+  const claim = useMoneyMutation({
     mutationFn: () => refundsApi.claim(refund.id),
+    fallback: "Không thể nhận chuyển tay.",
     // The guest may have changed the account since the list was loaded, so
     // everything needed to pay comes from this answer.
-    onSuccess: (claimed) =>
+    onDone: (claimed) => {
+      openPanel(null);
       onChange({
         ...refund,
         totalAmount: claimed.totalAmount,
@@ -120,15 +168,12 @@ export function RefundModal({
         adminNote: claimed.adminNote ?? null,
         manualBy: claimed.manualBy,
         updatedAt: claimed.updatedAt,
-      }),
-    onError: (error: unknown) => {
-      message.error(extractApiError(error, "Không thể nhận chuyển tay."));
-      onError();
+      });
     },
-    onSettled: refreshList,
+    onFailed,
   });
 
-  const pending = mutation.isPending || claim.isPending;
+  const pending = mutation.isPending || claim.isPending || approve.isPending;
   const locked = stale || pending;
   // Money may already have been sent for a refund this admin holds, so its
   // reference can always be recorded; the API refuses it if the hold is gone.
@@ -142,15 +187,16 @@ export function RefundModal({
   const submitPanel = async () => {
     const values = await panelForm.validateFields().catch(() => null);
     if (!values || !panel) return;
+    if (panel === "claim") {
+      claim.mutate();
+      return;
+    }
     if (panel === "release") {
-      mutation.mutate({
-        run: () => refundsApi.release(refund.id),
-        done: "Đã trả lại yêu cầu hoàn tiền.",
-      });
+      settle(() => refundsApi.release(refund.id), "Đã trả lại yêu cầu hoàn tiền.");
       return;
     }
     const { run, done } = reasonPanels[panel];
-    mutation.mutate({ run: () => run(refund.id, values.reason.trim()), done });
+    settle(() => run(refund.id, values.reason.trim()), done);
   };
 
   const confirmTransfer = async () => {
@@ -184,16 +230,41 @@ export function RefundModal({
       cancelText: "Kiểm tra lại",
       centered: true,
       onOk: () =>
-        mutation.mutate({
-          run: () =>
+        settle(
+          () =>
             refundsApi.complete(
               refund.id,
               reference,
               values.adminNote?.trim() || undefined,
             ),
-          done: "Đã ghi nhận hoàn tiền.",
-        }),
+          "Đã ghi nhận hoàn tiền.",
+        ),
     });
+  };
+
+  const needsBank = actions.approve && !refund.bankBin;
+  const bankName = refund.bankBin
+    ? refund.bankName
+    : banks.data?.find(({ bin }) => bin === chosenBank)?.name;
+  const confirmApproval = () => {
+    if (!bankName) return;
+    // What is approved is what this dialog shows, even if the list is read
+    // again behind it: the API refuses an old fingerprint.
+    const input = {
+      fingerprint: refund.fingerprint,
+      ...(refund.bankBin ? {} : { bankBin: chosenBank }),
+    };
+    modal.confirm(
+      approvalConfirm(
+        {
+          amount: refund.refundAmount,
+          bankName,
+          accountNumber: refund.accountNumber,
+          accountHolder: refund.accountHolder,
+        },
+        () => approve.mutate(input),
+      ),
+    );
   };
 
   // Paying before holding the refund could pay it twice, so the account can
@@ -269,7 +340,8 @@ export function RefundModal({
         loading={pending}
         onClick={() => void submitPanel()}
       >
-        {reasonPanel?.submit ?? "Xác nhận trả lại"}
+        {reasonPanel?.submit ??
+          (panel === "claim" ? "Xác nhận nhận chuyển tay" : "Xác nhận trả lại")}
       </Button>
     </Space>
   ) : (
@@ -290,10 +362,10 @@ export function RefundModal({
           disabled={stale}
           loading={pending}
           onClick={() =>
-            mutation.mutate({
-              run: () => refundsApi.cancelBankUpdate(refund.id),
-              done: "Đã rút yêu cầu cập nhật tài khoản.",
-            })
+            settle(
+              () => refundsApi.cancelBankUpdate(refund.id),
+              "Đã rút yêu cầu cập nhật tài khoản.",
+            )
           }
         >
           Rút yêu cầu cập nhật
@@ -301,12 +373,25 @@ export function RefundModal({
       )}
       {actions.claim && (
         <Button
-          type="primary"
-          disabled={stale}
-          loading={pending}
-          onClick={() => claim.mutate()}
+          type={noChannel ? "primary" : "default"}
+          // An attempt that failed may still have paid: its code must be known.
+          disabled={locked || !transfers.isSuccess}
+          loading={claim.isPending}
+          onClick={() =>
+            failedTransfers.length > 0 ? openPanel("claim") : claim.mutate()
+          }
         >
           Nhận chuyển tay
+        </Button>
+      )}
+      {actions.approve && (
+        <Button
+          type={noChannel ? "default" : "primary"}
+          disabled={locked || Boolean(noChannel) || !bankName}
+          loading={approve.isPending}
+          onClick={confirmApproval}
+        >
+          Duyệt chuyển tự động
         </Button>
       )}
       {actions.settle && (
@@ -376,15 +461,60 @@ export function RefundModal({
             title={`Lần chuyển gần nhất lỗi: ${refund.transferError}`}
           />
         )}
+        {waiting && unconfirmed.isUnknown(refund.id) && (
+          <Alert type="warning" showIcon title={UNKNOWN_NOTICE} />
+        )}
+        {finished && (
+          <Alert
+            type="info"
+            showIcon
+            title="Lệnh chuyển đã có kết quả. Đóng và mở lại yêu cầu để xem trạng thái mới."
+          />
+        )}
         {actions.claim && !panel && !stale && (
           <Alert
             type="info"
             showIcon
-            title="Bấm “Nhận chuyển tay” trước khi chuyển tiền để không ai chuyển trùng."
+            title={
+              noChannel
+                ? `${noChannel} Muốn chuyển tay, bấm “Nhận chuyển tay” trước khi chuyển tiền để không ai chuyển trùng.`
+                : "Muốn chuyển tay, bấm “Nhận chuyển tay” trước khi chuyển tiền để không ai chuyển trùng."
+            }
+          />
+        )}
+        {bankRefused && waiting && (
+          <Alert
+            type="info"
+            showIcon
+            title="Nếu ngân hàng của khách không nhận chuyển khoản tự động, hãy nhận chuyển tay hoặc yêu cầu khách cập nhật tài khoản."
           />
         )}
 
         <Descriptions column={1} bordered size="small" items={items} />
+
+        {needsBank && !panel && (
+          <Form.Item
+            layout="vertical"
+            label="Ngân hàng nhận tiền"
+            htmlFor="refund-bank"
+            style={{ margin: 0 }}
+            extra={`Hệ thống chưa nhận ra “${refund.bankName}”. Chọn đúng ngân hàng để duyệt tự động.`}
+          >
+            <Select
+              id="refund-bank"
+              showSearch={{ optionFilterProp: "label" }}
+              placeholder="Chọn ngân hàng"
+              value={chosenBank}
+              loading={banks.isLoading}
+              disabled={locked}
+              status={banks.isError ? "error" : undefined}
+              onChange={setChosenBank}
+              options={banks.data?.map(({ bin, name }) => ({ value: bin, label: name }))}
+            />
+          </Form.Item>
+        )}
+
+        <TransferHistory transfers={transfers} onFailed={onFailed} onDone={onClose} />
 
         {/* Stays mounted behind a panel so that what was typed is kept. */}
         {actions.settle && (
@@ -444,13 +574,19 @@ export function RefundModal({
                       checked
                         ? Promise.resolve()
                         : Promise.reject(
-                            new Error("Cần xác nhận trước khi trả lại."),
+                            new Error(
+                              panel === "claim"
+                                ? "Cần kiểm tra trên payOS trước."
+                                : "Cần xác nhận trước khi trả lại.",
+                            ),
                           ),
                   },
                 ]}
               >
                 <Checkbox>
-                  {heldByOther
+                  {panel === "claim"
+                    ? `Đã tra ${failedTransfers.map(({ referenceId }) => referenceId).join(", ")} trên payOS: tiền chưa được chuyển`
+                    : heldByOther
                     ? "Đã đối chiếu sao kê hoặc hỏi người đang giữ: chưa có tiền nào được chuyển"
                     : "Tôi chắc chắn chưa chuyển tiền"}
                 </Checkbox>

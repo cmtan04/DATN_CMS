@@ -20,6 +20,8 @@ export interface SortOptionItem {
 
 export interface SectionToolbarConfig {
   searchPlaceholder?: string;
+  /** False when the API cannot search this list. */
+  searchable?: boolean;
   filters?: FilterConfigItem[];
   sortOptions: SortOptionItem[];
   defaultSort: { sortBy: string; sortOrder: "ASC" | "DESC" };

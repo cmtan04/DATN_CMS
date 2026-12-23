@@ -43,18 +43,20 @@ export function DataToolbar({
   return (
     <div className={`app-data-toolbar ${className}`.trim()}>
       <div className="app-data-toolbar__left">
-        <Input.Search
-          allowClear
-          placeholder={config.searchPlaceholder || "Tìm kiếm dữ liệu..."}
-          defaultValue={keyword}
-          onSearch={onSearchChange}
-          onChange={(event) => {
-            if (!event.target.value) {
-              onSearchChange("");
-            }
-          }}
-          className="app-data-toolbar__search"
-        />
+        {config.searchable !== false && (
+          <Input.Search
+            allowClear
+            placeholder={config.searchPlaceholder || "Tìm kiếm dữ liệu..."}
+            defaultValue={keyword}
+            onSearch={onSearchChange}
+            onChange={(event) => {
+              if (!event.target.value) {
+                onSearchChange("");
+              }
+            }}
+            className="app-data-toolbar__search"
+          />
+        )}
 
         {config.filters?.map((filter) => (
           <Select

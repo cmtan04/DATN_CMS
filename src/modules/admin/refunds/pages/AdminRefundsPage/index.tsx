@@ -5,9 +5,12 @@ import type { ColumnsType } from "antd/es/table";
 import { useMemo, useState } from "react";
 import { useAuth } from "@modules/auth";
 import { DataTable, DataToolbar, PageHeader } from "@shared/components";
-import { useKeepPageInRange, useListParams } from "@shared/hooks";
+import { useKeepPageInRange, useListParams, useUnconfirmed } from "@shared/hooks";
 import type { SectionToolbarConfig } from "@shared/types";
 import { extractApiError, formatCurrency } from "@shared/utils";
+import { TRANSFER_POLL_MS } from "../../../transfers/api";
+import { ApproveAll } from "../../../transfers/components/ApproveAll";
+import { ChannelBalance } from "../../../transfers/components/ChannelBalance";
 import { refundsApi, refundsQueryKey, type RefundRow } from "../../api";
 import { RefundModal } from "../../components/RefundModal";
 import { customerName, refundStatus } from "../../status";
@@ -42,9 +45,14 @@ const getColumns = (onOpen: (refund: RefundRow) => void): ColumnsType<RefundRow>
     dataIndex: "bookingCode",
     width: 160,
     render: (code: string | null, refund) => (
-      <Text strong className="tabular-nums" style={{ whiteSpace: "nowrap" }}>
-        {code ?? `#${refund.id}`}
-      </Text>
+      <Space orientation="vertical" size={0} className="tabular-nums">
+        <Text strong style={{ whiteSpace: "nowrap" }}>
+          {code ?? "-"}
+        </Text>
+        <Text type="secondary" style={{ fontSize: 12 }}>
+          #{refund.id}
+        </Text>
+      </Space>
     ),
   },
   { title: "Khách hàng", key: "guest", width: 170, render: (_, refund) => customerName(refund) },
@@ -105,8 +113,9 @@ const getColumns = (onOpen: (refund: RefundRow) => void): ColumnsType<RefundRow>
 export function AdminRefundsPage() {
   const { user } = useAuth();
   const list = useListParams(toolbarConfig);
-  const [opened, setOpened] = useState<RefundRow | null>(null);
-  const [refused, setRefused] = useState(false);
+  /** The refund on screen, and when that copy was read. */
+  const [opened, setOpened] = useState<{ refund: RefundRow; readAt: number } | null>(null);
+  const unconfirmed = useUnconfirmed();
 
   const params = {
     page: list.page,
@@ -120,29 +129,46 @@ export function AdminRefundsPage() {
     queryKey: [...refundsQueryKey, params],
     queryFn: () => refundsApi.list(params),
     placeholderData: (previous) => previous,
+    refetchInterval: ({ state }) =>
+      opened?.refund.status === "PROCESSING" ||
+      state.data?.data.some(({ status }) => status === "PROCESSING")
+        ? TRANSFER_POLL_MS
+        : false,
   });
-  // Also true while offline: the read is then paused, not fetching.
-  const reading = refunds.fetchStatus !== "idle";
   useKeepPageInRange(
     list,
     refunds.isPlaceholderData ? undefined : refunds.data?.meta.totalPages,
   );
 
-  const columns = useMemo(() => getColumns(setOpened), []);
+  const readAt = refunds.dataUpdatedAt;
+  const columns = useMemo(
+    () => getColumns((refund) => setOpened({ refund, readAt })),
+    [readAt],
+  );
 
   // There is no endpoint for one refund. A refund may leave the filtered list
   // while it is being handled, so the opened copy is kept, and the newer of
   // the two is shown.
-  const row = opened && refunds.data?.data.find(({ id }) => id === opened.id);
-  const current = row && row.updatedAt >= opened.updatedAt ? row : opened;
-  // After a failed action only a freshly loaded row tells what the API holds.
-  const stale = refused && (!row || reading || refunds.isError);
+  const row =
+    opened && refunds.data?.data.find(({ id }) => id === opened.refund.id);
+  const current =
+    row && row.updatedAt >= opened.refund.updatedAt ? row : opened?.refund;
+  // After a failed action only a copy read since tells what the API holds.
+  const stale =
+    opened !== null &&
+    unconfirmed.isStale(Math.max(row ? readAt : 0, opened.readAt));
 
   return (
     <Space orientation="vertical" size={16} style={{ width: "100%" }}>
       <PageHeader
         title="Đối soát & xử lý hoàn tiền"
-        description="Nhận yêu cầu, chuyển khoản cho khách rồi ghi nhận mã giao dịch."
+        description="Duyệt chuyển tự động, hoặc nhận chuyển tay rồi ghi nhận mã giao dịch."
+        extra={
+          <Space wrap>
+            <ChannelBalance />
+            <ApproveAll source="refunds" unconfirmed={unconfirmed} />
+          </Space>
+        }
       />
       <Card>
         <DataToolbar
@@ -155,7 +181,7 @@ export function AdminRefundsPage() {
           onFilterChange={list.onFilterChange}
           onSortChange={list.onSortChange}
         />
-        {refunds.isError ? (
+        {refunds.isError && (
           <Alert
             type="error"
             showIcon
@@ -166,12 +192,18 @@ export function AdminRefundsPage() {
               </Button>
             }
           />
-        ) : (
+        )}
+        {(refunds.data || !refunds.isError) && (
           <DataTable
             columns={columns}
             records={refunds.data?.data ?? []}
             paginatedMeta={refunds.data?.meta}
-            isLoading={reading}
+            // Not on a routine re-read: the table would blink every few seconds.
+            isLoading={
+              refunds.isLoading ||
+              refunds.isPlaceholderData ||
+              unconfirmed.isStale(readAt)
+            }
             onTableChange={list.onTableChange}
           />
         )}
@@ -182,12 +214,9 @@ export function AdminRefundsPage() {
           refund={current}
           adminId={user?.id}
           stale={stale}
-          onChange={(refund) => {
-            setRefused(false);
-            setOpened(refund);
-          }}
+          unconfirmed={unconfirmed}
+          onChange={(refund) => setOpened({ refund, readAt: Date.now() })}
           onClose={() => setOpened(null)}
-          onError={() => setRefused(true)}
         />
       )}
     </Space>
