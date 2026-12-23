@@ -159,7 +159,7 @@ export interface CmsMockNotification {
   updatedAt: string;
 }
 
-const STORAGE_KEY = "stayhub-cms-mock-state-v4";
+const STORAGE_KEY = "stayhub-cms-mock-state-v5";
 
 const ADMIN_USER: CmsMockUser = {
   id: 1,
@@ -769,6 +769,26 @@ const createInitialState = (): CmsMockState => ({
       paymentStatus: "REFUNDED",
       createdAt: "2026-12-15T15:30:00.000Z",
     },
+    {
+      id: 507,
+      bookingCode: "SHB-20261221-07",
+      locationId: 1,
+      locationName: "The Coastal Teal Suite — Hồ Tây",
+      customerName: "Bùi Thảo Vy",
+      customerEmail: "vy.bui@stayhub.vn",
+      bookingType: "NIGHTLY",
+      startDate: "2026-12-19",
+      endDate: "2026-12-20",
+      totalAmount: 890000,
+      depositAmount: 267000,
+      status: "NO_SHOW",
+      paymentStatus: "PAID",
+      createdAt: "2026-12-18T09:00:00.000Z",
+      noShowState: "DISPUTED",
+      noShowAt: "2026-12-20T06:00:00.000Z",
+      noShowReportedByOwner: true,
+      arrivalNote: "Tôi đến lúc 14:00, lễ tân nói hết phòng.",
+    },
   ],
   owners: [
     {
@@ -1078,6 +1098,62 @@ const getPath = (url?: string): string => {
   const clean = url.replace(/^https?:\/\/[^/]+/, "").split("?")[0];
   return clean.startsWith("/") ? clean : `/${clean}`;
 };
+
+const BOOKING_STATUSES = [
+  "CREATED",
+  "PENDING",
+  "CONFIRMED",
+  "CANCELLED",
+  "COMPLETED",
+  "CHECKED_IN",
+  "NO_SHOW",
+];
+
+type MockBooking = Record<string, unknown>;
+
+/** A stored booking as `GET /admin/bookings` returns it. */
+const toAdminBooking = (booking: MockBooking) => ({
+  id: booking.id,
+  bookingCode: booking.bookingCode,
+  bookingType: booking.bookingType,
+  createdAt: booking.createdAt,
+  status: BOOKING_STATUSES.indexOf(String(booking.status)),
+  noShowState: booking.noShowState ?? null,
+  noShowAt: booking.noShowAt ?? null,
+  noShowReportedByOwner: Boolean(booking.noShowReportedByOwner),
+  arrivalNote: booking.arrivalNote ?? null,
+  cancelReason: booking.cancelReason ?? null,
+  cancelledByAdmin: Boolean(booking.cancelledByAdmin),
+  startDate: booking.startDate,
+  endDate: booking.endDate,
+  startTime: null,
+  endTime: null,
+  totalAmount: booking.totalAmount,
+  depositAmount: booking.paymentStatus === "PENDING" ? 0 : booking.depositAmount,
+  location: { id: booking.locationId, name: booking.locationName },
+  guest: {
+    id: 1000 + Number(booking.id),
+    fullName: booking.customerName,
+    email: booking.customerEmail,
+    phone: null,
+  },
+  owner: { id: 102, fullName: "Trần Quốc Bảo", reportedNoShowCount: 3, finishedCount: 40 },
+});
+
+const cancelMockBooking = (booking: MockBooking, reason: unknown) =>
+  Object.assign(booking, {
+    status: "CANCELLED",
+    cancelReason: reason,
+    cancelledByAdmin: true,
+    noShowState: null,
+  });
+
+const upcomingOf = (bookings: MockBooking[], locationId: number) =>
+  bookings.filter(
+    (booking) =>
+      booking.locationId === locationId &&
+      ["CREATED", "PENDING", "CONFIRMED"].includes(String(booking.status)),
+  );
 
 const makeResponse = <T>(
   config: InternalAxiosRequestConfig,
@@ -1872,10 +1948,27 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
     writeState(state);
     return makeResponse(config, created, 201);
   }
+  const upcomingMatch = path.match(/^\/admin\/locations\/(\d+)\/upcoming-bookings$/);
+  if (method === "get" && upcomingMatch) {
+    const paid = (booking: MockBooking) => booking.paymentStatus === "PAID";
+    const upcoming = upcomingOf(state.bookings, Number(upcomingMatch[1]));
+    return makeResponse(config, {
+      count: upcoming.length,
+      paidCount: upcoming.filter(paid).length,
+      depositTotal: upcoming
+        .filter(paid)
+        .reduce((total, { depositAmount }) => total + Number(depositAmount), 0),
+    });
+  }
   const locationStatusMatch = path.match(/^\/(?:admin\/locations|owner\/location|locations)\/(\d+)\/status$/);
   if (method === "patch" && locationStatusMatch) {
     const id = Number(locationStatusMatch[1]);
-    const nextStatus = String(body.status || "active").toLowerCase();
+    const nextStatus =
+      typeof body.isLocked === "boolean"
+        ? body.isLocked
+          ? "locked"
+          : "hidden"
+        : String(body.status || "active").toLowerCase();
     state.locations = state.locations.map((loc) =>
       loc.id === id
         ? {
@@ -1886,8 +1979,19 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
           }
         : loc,
     );
+    const upcoming = upcomingOf(state.bookings, id);
+    if (body.cancelBookings) {
+      upcoming.forEach((booking) => cancelMockBooking(booking, body.lockReason));
+    }
     writeState(state);
-    return makeResponse(config, { id: String(id), status: nextStatus });
+    return makeResponse(config, {
+      id: String(id),
+      status: nextStatus,
+      isLocked: nextStatus === "locked",
+      ...(body.cancelBookings
+        ? { bookings: { cancelled: upcoming.length, failed: [], remaining: 0 } }
+        : {}),
+    });
   }
   const locationMatch = path.match(/^\/owner\/location\/(\d+)$/);
   if (method === "patch" && locationMatch) {
@@ -2002,9 +2106,67 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
   }
 
   // --- BOOKINGS ---
-  if (method === "get" && (path === "/owner/bookings" || path === "/admin/bookings")) {
+  const bookingActionMatch = path.match(
+    /^\/admin\/bookings\/(\d+)\/(cancel|no-show-decision)$/,
+  );
+  if (method === "post" && bookingActionMatch) {
+    const booking = state.bookings.find(({ id }) => id === Number(bookingActionMatch[1]));
+    if (!booking) throw makeError(config, 404, "Không tìm thấy đơn đặt phòng");
+    if (bookingActionMatch[2] === "cancel") {
+      const refundAmount = toAdminBooking(booking).depositAmount;
+      cancelMockBooking(booking, body.reason);
+      writeState(state);
+      return makeResponse(config, {
+        bookingCode: booking.bookingCode,
+        bookingStatus: 3,
+        refundAmount,
+        refundRequestId: null,
+      });
+    }
+    Object.assign(
+      booking,
+      body.guestStayed
+        ? { status: "COMPLETED", noShowState: null }
+        : { noShowState: "CLOSED" },
+    );
+    writeState(state);
     return makeResponse(config, {
-      data: state.bookings,
+      id: booking.id,
+      status: BOOKING_STATUSES.indexOf(String(booking.status)),
+      noShowState: booking.noShowState,
+    });
+  }
+  if (method === "get" && path === "/admin/bookings") {
+    const all = state.bookings.map(toAdminBooking);
+    const search = String(params.search ?? "").toLowerCase();
+    const key = params.sortBy === "amount" ? "totalAmount" : "createdAt";
+    const direction = params.sortOrder === "ASC" ? 1 : -1;
+    const rows = all
+      .filter(
+        (row) =>
+          (params.status === undefined || row.status === Number(params.status)) &&
+          (!params.noShowState || row.noShowState === params.noShowState) &&
+          `${row.bookingCode} ${row.guest.fullName} ${row.guest.email} ${row.owner.fullName}`
+            .toLowerCase()
+            .includes(search),
+      )
+      .sort((a, b) => ((a[key] as string) > (b[key] as string) ? direction : -direction));
+    const page = Number(params.page ?? 1);
+    const limit = Number(params.limit ?? 10);
+    return makeResponse(config, {
+      data: rows.slice((page - 1) * limit, page * limit),
+      meta: {
+        page,
+        limit,
+        total: rows.length,
+        totalPages: Math.max(1, Math.ceil(rows.length / limit)),
+        disputedCount: all.filter(({ noShowState }) => noShowState === "DISPUTED").length,
+      },
+    });
+  }
+  if (method === "get" && path === "/owner/bookings") {
+    return makeResponse(config, {
+      data: state.bookings.map((booking) => ({ ...booking, arrivalNote: undefined })),
       meta: { total: state.bookings.length },
     });
   }
