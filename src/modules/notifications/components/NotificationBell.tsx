@@ -8,12 +8,19 @@ import "./styles.scss";
 
 const OWNER_APPLICATION_SUBMITTED = "OWNER_APPLICATION_SUBMITTED";
 const QUESTION_CREATED = "QUESTION_CREATED";
+const REFUND_REQUESTED = "REFUND_REQUESTED";
+const OWNER_PAYOUT = "OWNER_PAYOUT";
+const BANK_ACCOUNT_CHANGED = "BANK_ACCOUNT_CHANGED";
+const TRANSFER_ALERT = "TRANSFER_ALERT";
 const typeLabels = new Map([
   ["BOOKING_CREATED", "Đặt phòng"],
   ["PAYMENT_SUCCEEDED", "Thanh toán"],
   ["HOLD_EXPIRED", "Hết hạn giữ chỗ"],
   ["BOOKING_CANCELLED", "Hủy đặt phòng"],
-  ["REFUND_REQUESTED", "Yêu cầu hoàn tiền"],
+  [REFUND_REQUESTED, "Yêu cầu hoàn tiền"],
+  [OWNER_PAYOUT, "Chi trả"],
+  [BANK_ACCOUNT_CHANGED, "Đổi tài khoản"],
+  [TRANSFER_ALERT, "Cảnh báo chuyển tiền"],
   ["REVIEW_REPLIED", "Phản hồi đánh giá"],
   [OWNER_APPLICATION_SUBMITTED, "Hồ sơ Chủ cơ sở"],
   ["OWNER_APPLICATION_DECIDED", "Kết quả hồ sơ"],
@@ -36,9 +43,16 @@ export function NotificationBell({ userId, isAdmin, className, sidebar }: Notifi
   const { items = [], unreadCount = 0 } = notifications.data ?? {};
 
   /** The page where the notification is handled, if there is one. */
-  const targetOf = ({ type }: NotificationItem) => {
+  const targetOf = ({ type, message: text }: NotificationItem) => {
     if (isAdmin && type === OWNER_APPLICATION_SUBMITTED) return "/admin/owners";
     if (!isAdmin && type === QUESTION_CREATED) return "/owner/questions";
+    if (isAdmin && type === REFUND_REQUESTED) return "/admin/refunds";
+    if (isAdmin && type === TRANSFER_ALERT) {
+      // The alert carries no link; only its text tells what the money is for.
+      return /chi cho chủ cơ sở/i.test(text) ? "/admin/payouts" : "/admin/refunds";
+    }
+    if (type === OWNER_PAYOUT && !isAdmin) return "/owner/payouts";
+    if (type === BANK_ACCOUNT_CHANGED) return isAdmin ? "/admin/payouts" : "/owner/payouts";
     return undefined;
   };
 
@@ -47,10 +61,9 @@ export function NotificationBell({ userId, isAdmin, className, sidebar }: Notifi
     const openTarget = () => {
       if (!target) return;
       navigate(target);
-      // The page may already be open: show the question that just came in.
-      if (item.type === QUESTION_CREATED) {
-        void queryClient.invalidateQueries({ queryKey: ["owner", "questions"] });
-      }
+      // The page may already be open: show what the notification is about.
+      // Its data sits under the same names as its address.
+      void queryClient.invalidateQueries({ queryKey: target.split("/").slice(1) });
     };
     if (item.isRead) {
       openTarget();
