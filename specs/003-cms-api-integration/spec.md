@@ -131,8 +131,8 @@ Quản trị viên tìm câu hỏi và ẩn hoặc hiện lại.
 - **FR-018**: Danh sách khách hàng MUST giải thích khi liên hệ chưa mở; gợi ý tìm kiếm MUST khớp với khả năng tìm.
 - **FR-019**: Mọi thao tác ghi ở các màn trên MUST hiện lý do từ hệ thống khi thất bại, không mất nội dung đang nhập và không gửi hai lần khi bấm liên tiếp.
 - **FR-020**: Các màn mới MUST chỉ mở được bởi đúng vai trò.
-- **FR-022**: Số dòng mỗi trang MUST không vượt mức hệ thống cho phép ở từng màn, kể cả khi sửa trên URL.
 - **FR-021**: Chế độ dữ liệu mẫu MUST vẫn dùng được với màn hoàn tiền và hỏi đáp.
+- **FR-022**: Số dòng mỗi trang ở màn hoàn tiền và hai màn hỏi đáp MUST không vượt mức hệ thống cho phép, kể cả khi sửa trên URL.
 
 ### Key Entities
 
