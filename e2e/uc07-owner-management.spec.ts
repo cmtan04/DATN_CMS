@@ -15,8 +15,10 @@ test("loads owner bookings and calendar from real API endpoints", async ({ page 
   await page.route("**/notifications/stream/**", async (route) => {
     await route.fulfill({ status: 200, contentType: "text/event-stream", body: "" });
   });
+  const bookingQueries: string[] = [];
   await page.route("**/owner/bookings**", async (route) => {
     if (route.request().resourceType() !== "xhr") return route.fallback();
+    bookingQueries.push(new URL(route.request().url()).search);
     await route.fulfill({
       json: {
         data: [
@@ -73,6 +75,15 @@ test("loads owner bookings and calendar from real API endpoints", async ({ page 
 
   await page.goto("/owner/bookings");
   await expect(page.getByText("BK-LIVE-07 - UC07 Villa")).toBeVisible();
+  // The day it was booked, which the list is sorted by; not the check-in day.
+  await expect(page.getByText("· 21/12/26")).toBeVisible();
+  expect(bookingQueries.at(-1)).toContain("sortBy=date&sortOrder=DESC");
+
+  await page.getByText("Ngày đặt: Mới nhất").click();
+  await page.getByText("Tổng tiền: Tăng dần").click();
+  await expect
+    .poll(() => bookingQueries.at(-1))
+    .toContain("sortBy=amount&sortOrder=ASC");
 
   await page.goto("/owner/calendar");
   await expect(page.getByText(/BK-LIVE-07 - UC07 Villa/).first()).toBeVisible();
