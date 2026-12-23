@@ -147,14 +147,24 @@ export const useTransfers = (
   });
 
 /**
- * Whether the attempts just read may be relied on before paying by hand: a
- * failed one may still have paid, so its code must be known.
+ * Claims a manual transfer, unless an automatic attempt failed that the admin
+ * has not looked up on payOS: it may still have paid. The attempts are read
+ * right before, as another admin may have started one since.
  */
-export const attemptsKnown = ({
-  isSuccess,
-  fetchStatus,
-}: Pick<UseQueryResult, "isSuccess" | "fetchStatus">) =>
-  isSuccess && fetchStatus === "idle";
+export async function claimChecked<Claimed>(
+  source: TransferSource,
+  id: number,
+  checkedCodes: string[],
+  claim: () => Promise<Claimed>,
+): Promise<{ toCheck: string[] } | { claimed: Claimed }> {
+  const failed = (await transfersApi.history(source, id))
+    .filter(({ status }) => status === "FAILED")
+    .map(({ referenceId }) => referenceId);
+  if (failed.some((code) => !checkedCodes.includes(code))) {
+    return { toCheck: failed };
+  }
+  return { claimed: await claim() };
+}
 
 /** Reads everything about money again, after any action on it. */
 export const useRefreshMoney = () => {

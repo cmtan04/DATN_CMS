@@ -218,6 +218,7 @@ describe("PayoutModal", () => {
     const claim = vi.spyOn(payoutsApi, "claim").mockResolvedValue(held());
     await open(payoutOf({ status: "FAILED" }));
     await click("Nhận chuyển tay");
+    await screen.findByLabelText(/Đã tra/);
     await click("Xác nhận nhận chuyển tay");
     expect(await screen.findByText("Cần kiểm tra trên payOS trước.")).toBeInTheDocument();
     expect(claim).not.toHaveBeenCalled();
@@ -259,6 +260,30 @@ describe("PayoutModal", () => {
     await waitFor(() => expect(button("Đóng")).toBeDisabled());
     fireEvent.keyDown(screen.getByText("SHB-09"), { key: "Escape", keyCode: 27 });
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("asks again about an attempt that failed after the tick", async () => {
+    const history = stubChannel({ transfers: [transferOf({ referenceId: "PO-1" })] });
+    const claim = vi.spyOn(payoutsApi, "claim").mockResolvedValue(held());
+    await open(payoutOf({ status: "FAILED" }));
+    await click("Nhận chuyển tay");
+    fireEvent.click(await screen.findByLabelText(/Đã tra PO-1 trên payOS/));
+    // Meanwhile another admin approved it, and that failed as well.
+    history.mockResolvedValue(["PO-2", "PO-1"].map((referenceId, id) => transferOf({ id, referenceId })));
+    await click("Xác nhận nhận chuyển tay");
+    expect(await screen.findByLabelText(/Đã tra PO-2, PO-1 trên payOS/)).not.toBeChecked();
+    expect(claim).not.toHaveBeenCalled();
+  });
+
+  it("does not claim an old waiting copy whose transfer has failed since", async () => {
+    const history = stubChannel();
+    const claim = vi.spyOn(payoutsApi, "claim").mockResolvedValue(held());
+    await open(payoutOf());
+    await waitFor(() => expect(button("Nhận chuyển tay")).toBeEnabled());
+    history.mockResolvedValue([transferOf({ referenceId: "PO-1" })]);
+    await click("Nhận chuyển tay");
+    expect(await screen.findByLabelText(/Đã tra PO-1 trên payOS/)).toBeInTheDocument();
+    expect(claim).not.toHaveBeenCalled();
   });
 
   it("shows what is needed to judge a no-show", async () => {

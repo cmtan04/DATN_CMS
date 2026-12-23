@@ -1,4 +1,4 @@
-import { useIsMutating, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
   App,
@@ -20,8 +20,8 @@ import { useState } from "react";
 import type { Unconfirmed } from "@shared/hooks";
 import { extractApiError, formatCurrency } from "@shared/utils";
 import {
-  attemptsKnown,
   channelProblem,
+  claimChecked,
   TRANSFER_POLL_MS,
   transfersApi,
   useChannelBalance,
@@ -29,7 +29,7 @@ import {
 } from "../../../transfers/api";
 import { APPROVED, approvalConfirm, UNKNOWN_NOTICE } from "../../../transfers/approval";
 import { TransferHistory } from "../../../transfers/components/TransferHistory";
-import { useMoneyMutation } from "../../../transfers/useMoneyMutation";
+import { useMoneyBusy, useMoneyMutation } from "../../../transfers/useMoneyMutation";
 import { payoutKey, payoutsApi, type AdminPayoutDetail } from "../../api";
 import {
   isAutomaticTransfer,
@@ -72,6 +72,8 @@ function PayoutDetail({
   const { message, modal } = App.useApp();
   const queryClient = useQueryClient();
   const [panel, setPanel] = useState<"release" | "claim" | null>(null);
+  /** Failed attempts the claim panel asks about. */
+  const [toCheck, setToCheck] = useState<string[]>([]);
   const [panelForm] = Form.useForm<{ reason: string; confirmed: boolean }>();
   const [transferForm] = Form.useForm<{ transferReference: string }>();
 
@@ -93,12 +95,8 @@ function PayoutDetail({
     payout.status,
     automatic,
   );
-  const failedTransfers = (transfers.data ?? []).filter(
-    ({ status }) => status === "FAILED",
-  );
 
-  // Resolving or cancelling a transfer runs inside the history.
-  const busy = useIsMutating() > 0;
+  const busy = useMoneyBusy();
   const onFailed = (error: unknown) => unconfirmed.report(error, []);
   const onPaymentFailed = (error: unknown) =>
     unconfirmed.report(error, [payout.id]);
@@ -119,14 +117,20 @@ function PayoutDetail({
     onFailed: onPaymentFailed,
   });
   const claim = useMoneyMutation({
-    mutationFn: async () => {
-      const claimed = await payoutsApi.claim(payout.id);
-      // An older read still on its way must not overwrite this answer.
-      await queryClient.cancelQueries({ queryKey: payoutKey(payout.id) });
-      queryClient.setQueryData(payoutKey(payout.id), claimed);
-    },
+    mutationFn: (checked: string[]) =>
+      claimChecked("payouts", payout.id, checked, async () => {
+        const claimed = await payoutsApi.claim(payout.id);
+        // An older read still on its way must not overwrite this answer.
+        await queryClient.cancelQueries({ queryKey: payoutKey(payout.id) });
+        queryClient.setQueryData(payoutKey(payout.id), claimed);
+      }),
     fallback: "Không thể nhận chuyển tay.",
-    onDone: () => setPanel(null),
+    onDone: (result) => {
+      if ("toCheck" in result) {
+        setToCheck(result.toCheck);
+        openPanel("claim");
+      } else setPanel(null);
+    },
     onFailed: onPaymentFailed,
   });
   const confirm = useMoneyMutation({
@@ -155,7 +159,7 @@ function PayoutDetail({
   const submitPanel = async () => {
     const values = await panelForm.validateFields().catch(() => null);
     if (!values) return;
-    if (panel === "claim") claim.mutate();
+    if (panel === "claim") claim.mutate(toCheck);
     else
       release.mutate({
         claimVersion: payout.claimVersion,
@@ -390,7 +394,7 @@ function PayoutDetail({
           >
             <Checkbox>
               {panel === "claim"
-                ? `Đã tra ${failedTransfers.map(({ referenceId }) => referenceId).join(", ")} trên payOS: tiền chưa được chuyển`
+                ? `Đã tra ${toCheck.join(", ")} trên payOS: tiền chưa được chuyển`
                 : takenOver
                   ? "Đã đối chiếu sao kê: chưa có tiền nào được chuyển"
                   : "Tôi chắc chắn chưa chuyển tiền"}
@@ -423,11 +427,9 @@ function PayoutDetail({
               <>
                 <Button
                   type={noChannel ? "primary" : "default"}
-                  disabled={locked || !attemptsKnown(transfers)}
+                  disabled={locked || !transfers.isSuccess}
                   loading={claim.isPending}
-                  onClick={() =>
-                    failedTransfers.length > 0 ? openPanel("claim") : claim.mutate()
-                  }
+                  onClick={() => claim.mutate([])}
                 >
                   Nhận chuyển tay
                 </Button>
@@ -473,12 +475,12 @@ export function PayoutModal({ id, ...props }: PayoutModalProps) {
       }
       return read;
     },
-    refetchOnMount: "always",
+    staleTime: 0,
     refetchInterval: ({ state }) =>
       state.data && isAutomaticTransfer(state.data) ? TRANSFER_POLL_MS : false,
   });
   const { data: payout } = detail;
-  const busy = useIsMutating() > 0;
+  const busy = useMoneyBusy();
 
   return (
     <Modal

@@ -44,11 +44,11 @@ const pageOf = (rows: RefundRow[]) => ({
 });
 const copyButtons = () => document.querySelectorAll(".ant-modal .ant-typography-copy");
 
-const renderPage = () =>
+const newClient = () =>
+  new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const renderPage = (client = newClient()) =>
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={client}>
       <App>
         <MemoryRouter initialEntries={["/admin/refunds?status=MANUAL"]}>
           <AdminRefundsPage />
@@ -106,6 +106,27 @@ describe("AdminRefundsPage", () => {
     expect(reference).toBeEnabled();
     expect(screen.getByRole("button", { name: "Ghi nhận đã chuyển" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Trả lại" })).toBeDisabled();
+  });
+
+  it("does not invite a payment from a list kept since an earlier visit", async () => {
+    const list = vi.spyOn(refundsApi, "list").mockResolvedValue(pageOf([held]));
+    const client = newClient();
+    const first = renderPage(client);
+    await screen.findByRole("button", { name: /Xem/ });
+    first.unmount();
+    // The refund has left the list since.
+    let finish = () => {};
+    list.mockImplementation(
+      () => new Promise((resolve) => (finish = () => resolve(pageOf([])))),
+    );
+    renderPage(client);
+    fireEvent.click(await screen.findByRole("button", { name: /Xem/ }));
+    expect(await screen.findByText(/Nếu chưa chuyển tiền, đừng chuyển/)).toBeInTheDocument();
+    expect(copyButtons()).toHaveLength(0);
+    finish();
+    await screen.findByText("Không có dữ liệu phù hợp.");
+    expect(copyButtons()).toHaveLength(0);
+    expect(screen.getByText(/Nếu chưa chuyển tiền, đừng chuyển/)).toBeInTheDocument();
   });
 
   it("does not invite a payment while the browser is offline", async () => {
