@@ -1,6 +1,6 @@
 import { Form } from "antd";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { LocationRecord } from "@shared/types";
+import type { LocationRecord, LocationTypeResponse } from "@shared/types";
 import { nightlyPriceOf } from "@shared/utils";
 import type {
   CreateLocationFormValues,
@@ -9,10 +9,8 @@ import type {
   UpdateLocationPayload,
 } from "../types/createLocation";
 import { mapCreateLocationFormToRequest } from "../utils/createLocationRequest";
-import { useCreateLocationServicePicker } from "./useCreateLocationServicePicker";
 import {
   useCreateLocation,
-  useCreateLocationService,
   useLocationServices,
   useLocationTypes,
   useUpdateLocation,
@@ -51,6 +49,22 @@ const getStepFields = (
   return ["images"];
 };
 
+/**
+ * The types that may be chosen. A location keeps its own type after an admin
+ * turned that type off; no other location can take it.
+ */
+export const offeredTypes = (
+  types: LocationTypeResponse[],
+  currentTypeId?: number,
+): LocationTypeResponse[] =>
+  types
+    .filter(({ id, isActive }) => isActive !== false || id === currentTypeId)
+    .map((type) =>
+      type.isActive === false
+        ? { ...type, name: `${type.name} (đã ngừng)` }
+        : type,
+    );
+
 const inferRentalMode = (record: LocationRecord): RentalMode => {
   const hasHourly = Boolean(record.hourlyPrice && record.hourlyPrice > 0);
   const hasNightly = Number(nightlyPriceOf(record)) > 0;
@@ -81,7 +95,6 @@ export const useCreateLocationWorkflow = ({
   const locationServicesQuery = useLocationServices(open);
   const createLocation = useCreateLocation();
   const updateLocation = useUpdateLocation();
-  const createLocationService = useCreateLocationService();
 
   const selectedTypeId = Form.useWatch("locationTypeId", form);
   const selectedLocationType = useMemo(
@@ -105,12 +118,7 @@ export const useCreateLocationWorkflow = ({
     isLocationStepActive: currentStep === 1,
     initialPosition,
   });
-  const servicePicker = useCreateLocationServicePicker({
-    form,
-    onCreateService: (name: string) => createLocationService.mutateAsync(name),
-  });
   const resetLocationState = locationPicker.resetLocationState;
-  const resetServiceState = servicePicker.resetServiceState;
 
   useEffect(() => {
     if (!open) {
@@ -156,9 +164,8 @@ export const useCreateLocationWorkflow = ({
       form.resetFields();
       form.setFieldsValue(CREATE_LOCATION_INITIAL_VALUES);
       resetLocationState();
-      resetServiceState();
     }
-  }, [form, open, record, resetLocationState, resetServiceState]);
+  }, [form, open, record, resetLocationState]);
 
   useEffect(() => {
     if (selectedLocationType?.canHaveMultiLocation == 0) {
@@ -169,9 +176,8 @@ export const useCreateLocationWorkflow = ({
   const reset = useCallback(() => {
     form.resetFields();
     resetLocationState();
-    resetServiceState();
     setCurrentStep(0);
-  }, [form, resetLocationState, resetServiceState]);
+  }, [form, resetLocationState]);
 
   const close = useCallback(() => {
     reset();
@@ -310,15 +316,18 @@ export const useCreateLocationWorkflow = ({
     isEditMode,
     currentStep,
     setCurrentStep,
-    locationTypes: locationTypesQuery.data ?? [],
-    services: locationServicesQuery.data ?? [],
+    locationTypes: offeredTypes(
+      locationTypesQuery.data ?? [],
+      record?.locationTypeId,
+    ),
+    services: (locationServicesQuery.data ?? []).filter(
+      ({ isActive }) => isActive !== false,
+    ),
     selectedLocationType,
     isLoadingOptions:
       locationTypesQuery.isLoading || locationServicesQuery.isLoading,
     isSubmitting: createLocation.isPending || updateLocation.isPending,
-    isCreatingService: createLocationService.isPending,
     locationPicker,
-    servicePicker,
     next,
     back,
     close,

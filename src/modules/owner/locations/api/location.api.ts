@@ -34,14 +34,6 @@ export const locationsApi = {
     return data;
   },
 
-  async createService(name: string): Promise<ServiceCatalogItem> {
-    const { data } = await axiosClient.post<ServiceCatalogItem>("/services", {
-      name,
-    });
-
-    return data;
-  },
-
   async createUploadSignature(
     file: File,
   ): Promise<CreateUploadSignatureResponse> {

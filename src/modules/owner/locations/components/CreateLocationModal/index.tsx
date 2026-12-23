@@ -44,8 +44,6 @@ export function CreateLocationModal({
       key="media-services"
       form={workflow.form}
       services={workflow.services}
-      isCreatingService={workflow.isCreatingService}
-      servicePicker={workflow.servicePicker}
     />,
   ];
 

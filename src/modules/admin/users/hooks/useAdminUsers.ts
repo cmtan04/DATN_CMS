@@ -13,6 +13,12 @@ import type {
 import { axiosClient, cmsMockService } from "@shared/services";
 import { isMockModeEnabled } from "@shared/services/mock/mockConfig";
 import { useAuth } from "@modules/auth";
+import {
+  ADMIN_USER_ROLE,
+  CUSTOMER_USER_ROLE,
+  OWNER_USER_ROLE,
+} from "@modules/auth/utils/role";
+import { extractApiError } from "@shared/utils";
 import { userToolbarConfig, getUserColumns } from "../config";
 
 interface AdminUserApiItem {
@@ -29,19 +35,9 @@ interface AdminUserApiItem {
 }
 
 const ROLE_LABEL: Record<number, string> = {
-  0: "Khách hàng",
-  1: "Chủ phòng",
-  2: "Quản trị viên",
-};
-
-const extractApiError = (error: unknown, fallback: string): string => {
-  const msg = (
-    error as { response?: { data?: { message?: string | string[] } } }
-  )?.response?.data?.message;
-  if (Array.isArray(msg) && msg.length > 0) return msg.join(", ");
-  if (typeof msg === "string" && msg.trim()) return msg;
-  if (error instanceof Error && error.message) return error.message;
-  return fallback;
+  [ADMIN_USER_ROLE]: "Quản trị viên",
+  [OWNER_USER_ROLE]: "Chủ cơ sở",
+  [CUSTOMER_USER_ROLE]: "Khách hàng",
 };
 
 interface UseAdminUsersOptions {
@@ -189,6 +185,7 @@ export const useAdminUsers = (options: UseAdminUsersOptions = {}) => {
           limit,
           search: keyword || undefined,
           status: statusParam,
+          sortOrder,
         },
       });
 
