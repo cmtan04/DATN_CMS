@@ -12,6 +12,11 @@
 - **Rationale**: Hủy lần tải cũ để nó không ghi đè bằng dữ liệu trước thao tác. Thông báo đến qua SSE trong lúc chờ không bị hiện nhầm là đã đọc, kể cả khi lần tải lại lỗi.
 - **Alternatives considered**: Đổi giao diện trước rồi hoàn lại khi lỗi (trái FR-003); chỉ tải lại (dấu chưa đọc còn thêm một nhịp).
 
+## R5. Mất mạng
+
+- **Decision**: `networkMode: "always"` cho mutation.
+- **Rationale**: Mặc định TanStack Query giữ yêu cầu tới khi có mạng, nên nút chờ mãi và không báo lỗi, trái FR-004.
+
 ## R3. Điều kiện hiện nút
 
 - **Decision**: Theo `unreadCount` của hệ thống, không đếm trên danh sách đang hiện.

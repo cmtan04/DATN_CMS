@@ -86,5 +86,5 @@
 - [x] **Mark all notifications as read** (`2026-12-24`, spec [010-mark-all-read](../specs/010-mark-all-read/spec.md); needs `be-datn` spec 020, release that first)
   - One button above the list in the bell, for unread notices that are not loaded too. Only the CMS side; the web and the app keep theirs.
   - The live bell test expected the owner application result in the CMS; since `be-datn` spec 019 it is on the web and the app only, so the test now expects an empty list.
-  - Verified: lint/build `0`, unit `341/341`, mocked E2E `9/9` (bell, smoke, routes audit), live bell test `1/1` on a temporary schema.
+  - Verified: lint/build `0`, unit `343/343`, mocked E2E `9/9` (bell, smoke, routes audit), live bell test `1/1` on a temporary schema. Independent review: 1 blocker (offline, the button waited without an error), fixed with a test.
 - [ ] **NEXT ->** by hand: upload an image and a video to the real Cloudinary from the location form, then play the video on the web and mobile apps
