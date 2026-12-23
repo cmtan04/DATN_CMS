@@ -10,7 +10,7 @@ import {
   type ApiCustomer,
   type ApiReportPoint,
 } from "@shared/utils";
-import type { ReportPeriod } from "@shared/hooks";
+import type { AdminReportQuery } from "@shared/hooks";
 import type { ReportData } from "@shared/types";
 
 interface OverviewReportResponse {
@@ -28,13 +28,13 @@ interface OverviewReportResponse {
 }
 
 export const reportsApi = {
-  async getReports(period: ReportPeriod): Promise<ReportData> {
+  async getReports(filter: AdminReportQuery): Promise<ReportData> {
     if (isMockModeEnabled()) {
       return cmsMockService.getReports("admin");
     }
     const { data } = await axiosClient.get<OverviewReportResponse>(
       "/admin/reports/overview",
-      { params: period },
+      { params: filter },
     );
     return {
       metrics: [
@@ -64,9 +64,15 @@ export const reportsApi = {
     };
   },
 
-  async exportCsv(period: ReportPeriod): Promise<Blob> {
+  /** Provinces that have places. */
+  async getProvinces(): Promise<string[]> {
+    const { data } = await axiosClient.get<string[]>("/admin/reports/provinces");
+    return Array.isArray(data) ? data : [];
+  },
+
+  async exportCsv(filter: AdminReportQuery): Promise<Blob> {
     const { data } = await axiosClient.get<Blob>("/admin/reports/export", {
-      params: { ...period, format: "csv" },
+      params: { ...filter, format: "csv" },
       responseType: "blob",
     });
     return data;

@@ -9,12 +9,15 @@ import {
   type ApiRecentBooking,
   type ApiReportPoint,
 } from "@shared/utils";
-import type { ReportPeriod } from "@shared/hooks";
+import type { AdminReportQuery } from "@shared/hooks";
 import type { DashboardData } from "@shared/types";
 
 interface AdminDashboardResponse {
   totalUsers: number;
   totalOwners: number;
+  /** In the period, of all places. One person can be in both. */
+  newUsers: number;
+  newOwners: number;
   totalLocations: number;
   totalBookings: number;
   totalRevenue: number;
@@ -29,13 +32,13 @@ interface AdminDashboardResponse {
 }
 
 export const dashboardApi = {
-  async getDashboard(period: ReportPeriod): Promise<DashboardData> {
+  async getDashboard(filter: AdminReportQuery): Promise<DashboardData> {
     if (isMockModeEnabled()) {
       return cmsMockService.getDashboard("admin");
     }
     const { data } = await axiosClient.get<AdminDashboardResponse>(
       "/admin/dashboard",
-      { params: period },
+      { params: filter },
     );
     const { ownerApplications, refundRequests, ownerPayouts } = data.pendingQueues;
     return {
@@ -45,6 +48,18 @@ export const dashboardApi = {
           value: formatCurrency(data.totalRevenue),
           trend: `${data.totalBookings} đơn đặt trong kỳ`,
           tone: "green",
+        },
+        {
+          label: "Khách mới",
+          value: String(data.newUsers),
+          trend: "Trong kỳ",
+          tone: "blue",
+        },
+        {
+          label: "Chủ cơ sở mới",
+          value: String(data.newOwners),
+          trend: "Trong kỳ",
+          tone: "blue",
         },
         {
           label: "Người dùng",

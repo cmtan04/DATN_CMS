@@ -97,4 +97,4 @@ Quản trị viên không nhầm số toàn hệ thống với số của loại
 | ID | Type | Content | Decision / Assumption | Status | Source | Impact |
 |---|---|---|---|---|---|---|
 | C-01 | CONFLICT | Trang tổng quan đang có 4 ô, thêm 2 ô mới | Hai hàng, mỗi hàng 3 ô ở màn rộng | CONFIRMED | Người dùng duyệt GATE 0 phạm vi "thêm hai số" | US2 |
-| A-01 | GAP | Người dùng, tài khoản mới và hàng đợi không đổi khi lọc, dễ gây hiểu nhầm | Hiện một dòng ghi chú khi đang lọc | ASSUMED | Đề xuất khi viết spec | FR-006 |
+| A-01 | GAP | Người dùng, tài khoản mới và hàng đợi không đổi khi lọc, dễ gây hiểu nhầm | Hiện một dòng ghi chú khi đang lọc | CONFIRMED | Người dùng duyệt GATE 1 | FR-006 |

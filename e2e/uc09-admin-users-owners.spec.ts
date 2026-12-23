@@ -34,6 +34,8 @@ test("Admin UC-09 manages users (self-lock guard + lock reason) and owners (mand
       json: {
         totalUsers: 2,
         totalOwners: 1,
+        newUsers: 0,
+        newOwners: 0,
         totalLocations: 1,
         totalBookings: 0,
         totalRevenue: 0,

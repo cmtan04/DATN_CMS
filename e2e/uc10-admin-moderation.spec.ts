@@ -34,6 +34,8 @@ test("Admin UC-10 covers location lock, location-type CRUD, review reports queue
       json: {
         totalUsers: 10,
         totalOwners: 3,
+        newUsers: 0,
+        newOwners: 0,
         totalLocations: 2,
         totalBookings: 5,
         totalRevenue: 1000000,

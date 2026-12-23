@@ -53,7 +53,13 @@ export function DashboardSummary({
     <Space direction="vertical" size={20} className="cms-stack">
       <Row gutter={[16, 16]}>
         {data.metrics.map((metric) => (
-          <Col xs={24} sm={12} xl={6} key={metric.label}>
+          <Col
+            xs={24}
+            sm={12}
+            // Sample data has four cards, the API six.
+            xl={data.metrics.length > 4 ? 8 : 6}
+            key={metric.label}
+          >
             <KpiMetricCard
               label={metric.label}
               value={metric.value}

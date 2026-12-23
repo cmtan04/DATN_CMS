@@ -1,0 +1,9 @@
+.admin-report-filter__select {
+  width: 220px;
+}
+
+@media (max-width: 768px) {
+  .admin-report-filter__select {
+    width: 100%;
+  }
+}

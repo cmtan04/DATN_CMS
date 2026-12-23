@@ -50,7 +50,7 @@ export function DashboardCharts({
       <Col xs={24} xl={16}>
         <Card
           className="dashboard-chart-card"
-          title="Doanh thu và đặt phòng toàn sàn"
+          title="Doanh thu và đặt phòng"
           extra={
             <div className="dashboard-chart-card__pills">
               <span className="dashboard-chart-card__pill">

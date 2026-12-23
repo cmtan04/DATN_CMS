@@ -1,10 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import type { ReportPeriod } from "@shared/hooks";
+import type { AdminReportQuery } from "@shared/hooks";
 import { reportsApi } from "../api";
 
-export const useAdminReports = (period: ReportPeriod) => {
+export const useAdminReports = (filter: AdminReportQuery) => {
   return useQuery({
-    queryKey: ["admin-reports", period],
-    queryFn: () => reportsApi.getReports(period),
+    queryKey: ["admin-reports", filter],
+    queryFn: () => reportsApi.getReports(filter),
   });
 };
+
+export const useReportProvinces = () =>
+  useQuery({
+    queryKey: ["admin-report-provinces"],
+    queryFn: () => reportsApi.getProvinces(),
+  });

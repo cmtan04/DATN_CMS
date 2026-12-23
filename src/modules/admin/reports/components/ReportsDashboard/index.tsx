@@ -167,7 +167,7 @@ export function ReportsDashboard({
         <Col xs={24} xl={16}>
           <Card
             className="reports-chart-card"
-            title="Doanh thu, booking và tỷ lệ lấp đầy toàn sàn"
+            title="Doanh thu, booking và tỷ lệ lấp đầy"
           >
             {data.trendSeries.length === 0 ? (
               <Empty description="Chưa có dữ liệu xu hướng." />

@@ -51,6 +51,22 @@ describe("useReportFilter", () => {
     expect(open(`locationId=${id}`).current.filter.locationId).toBeUndefined();
   });
 
+  it("reads the type and the province from the URL", () => {
+    expect(
+      open(`locationTypeId=3&province=${encodeURIComponent(" Hà Nội ")}`).current.filter,
+    ).toMatchObject({ locationTypeId: 3, province: "Hà Nội" });
+  });
+
+  it.each(["0", "-1", "1.5", "abc", "2147483648"])("ignores the type %s", (id) => {
+    const { filter } = open(`locationTypeId=${id}&province=x`).current;
+    expect(filter).toMatchObject({ locationTypeId: undefined, province: "x" });
+  });
+
+  it.each(["", "%20", "x".repeat(256)])("ignores the province '%s'", (name) => {
+    const { filter } = open(`province=${name}&locationTypeId=3`).current;
+    expect(filter).toMatchObject({ locationTypeId: 3, province: undefined });
+  });
+
   it("changes one part and keeps the others", () => {
     const result = open("fromDate=2026-11-01&toDate=2026-11-30&tab=1");
     act(() => result.current.update({ locationId: 7 }));
