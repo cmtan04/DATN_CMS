@@ -7,6 +7,7 @@ const tag = randomUUID().replaceAll("-", "");
 const schema = "uc05_cms_e2e_" + tag;
 const password = "E2e-" + randomUUID();
 const bookingCode = "BK-UC05-" + tag.slice(0, 6).toUpperCase();
+const laterBookingCode = bookingCode + "L";
 
 let connection;
 let migrations;
@@ -128,10 +129,18 @@ async function start() {
     "INSERT INTO tb_location (name, description, price, priceUnit, hourlyPrice, nightlyPrice, minHours, bufferMinutes, area, maxGuestCount, quantity, isActive, isLocked, ownerId, locationTypeId, locationAddressId) VALUES ('UC05 Villa', 'Test', 1000000, 'đêm', 200000, 1000000, 2, 30, 60, 4, 2, 1, 0, ?, ?, ?)",
     [owner.id, lt.insertId, addr.insertId],
   );
-  const [bk] = await connection.execute(
-    "INSERT INTO tb_booking (userId, locationId, bookingCode, bookingType, startDate, endDate, roomNumber, status, totalAmount, quotedDepositAmount, currency) VALUES (?, ?, ?, 'NIGHTLY', '2030-05-01', '2030-05-03', 1, 2, 2000000, 300000, 'vnd')",
-    [customer.id, loc.insertId, bookingCode],
-  );
+  const seedBooking = async (code, startDate, endDate) => {
+    const [row] = await connection.execute(
+      "INSERT INTO tb_booking (userId, locationId, bookingCode, bookingType, startDate, endDate, roomNumber, status, totalAmount, quotedDepositAmount, currency) VALUES (?, ?, ?, 'NIGHTLY', ?, ?, 1, 2, 2000000, 300000, 'vnd')",
+      [customer.id, loc.insertId, code, startDate, endDate],
+    );
+    return row.insertId;
+  };
+  // Check-in opens on the arrival day, in Vietnam time.
+  const vnDay = (days) =>
+    new Date(Date.now() + days * 86_400_000 + 7 * 3_600_000).toISOString().slice(0, 10);
+  const bookingId = await seedBooking(bookingCode, vnDay(0), vnDay(2));
+  await seedBooking(laterBookingCode, "2030-05-01", "2030-05-03");
 
   phase = "boot nest backend";
   const { initializeTransactionalContext } = backendRequire("typeorm-transactional");
@@ -150,7 +159,8 @@ async function start() {
     customer,
     password,
     bookingCode,
-    bookingId: bk.insertId,
+    bookingId,
+    laterBookingCode,
   });
 }
 

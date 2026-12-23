@@ -2,7 +2,7 @@ import { fork, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { expect, test } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "@playwright/test";
 
 test.skip(
   process.env.LIVE_E2E !== "1",
@@ -18,6 +18,7 @@ interface ReadyMsg {
   password: string;
   bookingCode: string;
   bookingId: number;
+  laterBookingCode: string;
 }
 type Msg =
   | ReadyMsg
@@ -47,6 +48,9 @@ function waitMsg<T extends Msg["type"]>(child: ChildProcess, type: T, timeout = 
     child.once("exit", onExit);
   });
 }
+
+// One backend on one port serves every test of this file.
+test.describe.configure({ mode: "serial" });
 
 let child: ChildProcess;
 let fixture: ReadyMsg;
@@ -123,4 +127,76 @@ test("checks in with signed STH1 QR token, blocks duplicate, and completes check
   await dialog.getByRole("button", { name: /Xác nhận Check-out/i }).click();
   await expect(dialog.getByText(new RegExp(`Đã hoàn tất Check-out cho đơn ${fixture.bookingCode}`))).toBeVisible();
   expect((await getBookingRow())?.status).toBe(4);
+});
+
+async function createHourlyOnlyPlace(request: APIRequestContext) {
+  const signIn = await request.post(`${baseUrl}/auth/sign-in`, {
+    data: { email: fixture.owner.email, password: fixture.password, audience: "cms" },
+  });
+  const { accessToken } = (await signIn.json()) as { accessToken: string };
+  const types = await request.get(`${baseUrl}/locations/location-types`);
+  const [{ id: locationTypeId }] = (await types.json()) as { id: number }[];
+  const created = await request.post(`${baseUrl}/owner/location`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    data: {
+      name: "E2E Hourly Room",
+      price: 150000,
+      priceUnit: "VND/giờ",
+      hourlyPrice: 150000,
+      area: 20,
+      maxGuestCount: 4,
+      quantity: 2,
+      locationTypeId,
+      media: [{ type: "image", url: "https://example.com/a.jpg" }],
+      address: {
+        fullAddress: "1 Test",
+        province: "Hà Nội",
+        district: "Tây Hồ",
+        country: "Việt Nam",
+        lat: 21,
+        lng: 105,
+      },
+    },
+  });
+  expect(created.status()).toBe(201);
+  return ((await created.json()) as { id: number }).id;
+}
+
+test("keeps an hourly-only place hourly-only when it is edited", async ({ page, request }) => {
+  const id = await createHourlyOnlyPlace(request);
+  await page.goto("/login");
+  await page.getByPlaceholder("admin@stayhub.vn hoặc tài khoản chủ cơ sở").fill(fixture.owner.email);
+  await page.getByPlaceholder("Nhập mật khẩu").fill(fixture.password);
+  await page.getByRole("button", { name: "Đăng nhập hệ thống" }).click();
+  await expect(page).toHaveURL(/\/owner\/dashboard$/);
+
+  await page.goto("/owner/locations");
+  const row = page.getByRole("row").filter({ hasText: "E2E Hourly Room" });
+  await expect(row.getByText(/150\.000.*\/ giờ/)).toBeVisible();
+  await expect(row.getByText(/\/ đêm/)).toHaveCount(0);
+
+  await row.getByRole("button", { name: "edit" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Đơn giá theo đêm (VND)")).toBeDisabled();
+  const saved = page.waitForResponse(
+    (r) => r.url().endsWith(`/owner/location/${id}`) && r.request().method() === "PATCH",
+  );
+  await dialog.getByRole("button", { name: "Lưu thay đổi" }).click();
+  expect((await saved).status()).toBe(200);
+
+  const detail = await request.get(`${baseUrl}/locations/${id}`);
+  expect(await detail.json()).toMatchObject({ hourlyPrice: 150000, nightlyPrice: null });
+});
+
+test("shows the bookings of another month in the calendar", async ({ page }) => {
+  // The booked stay is in May 2030, so the page is opened a month earlier.
+  await page.clock.setFixedTime(new Date("2030-04-15T03:00:00Z"));
+  await page.goto("/login");
+  await page.getByPlaceholder("admin@stayhub.vn hoặc tài khoản chủ cơ sở").fill(fixture.owner.email);
+  await page.getByPlaceholder("Nhập mật khẩu").fill(fixture.password);
+  await page.getByRole("button", { name: "Đăng nhập hệ thống" }).click();
+  await expect(page).toHaveURL(/\/owner\/dashboard$/);
+  await page.goto("/owner/calendar");
+  await page.locator('td[title="2030-05-02"]').click();
+  await expect(page.getByRole("dialog").getByText(fixture.laterBookingCode)).toBeVisible();
 });
