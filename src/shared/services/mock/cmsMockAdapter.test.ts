@@ -70,11 +70,15 @@ describe("cmsMockAdapter", () => {
       rejectReason: "Còn ảnh cũ",
     });
 
-    const { data: bell } = await callMock("get", "/notifications/me");
-    expect((bell.items ?? bell).slice(0, 2)).toMatchObject([
-      { type: "LOCATION_UNLOCK_REJECTED" },
-      { type: "LOCATION_UNLOCK_REQUESTED" },
-    ]);
+    const bellOf = async (role: "admin" | "owner") => {
+      const { id } = switchCmsMockRole(role);
+      const { data } = await callMock("get", "/notifications/me");
+      expect(data.items.every((item: { userId: number }) => item.userId === id)).toBe(true);
+      expect(data.unreadCount).toBe(data.items.filter(({ isRead }: { isRead: boolean }) => !isRead).length);
+      return data.items[0].type;
+    };
+    expect(await bellOf("owner")).toBe("LOCATION_UNLOCK_REJECTED");
+    expect(await bellOf("admin")).toBe("LOCATION_UNLOCK_REQUESTED");
 
     await ask("Đã xóa ảnh cũ");
     await callMock("patch", "/admin/locations/1/status", { isLocked: false });
