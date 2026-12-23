@@ -128,11 +128,7 @@ export function AdminRefundsPage() {
     refunds.isPlaceholderData ? undefined : refunds.data?.meta.totalPages,
   );
 
-  const open = (refund: RefundRow) => {
-    setRefused(false);
-    setOpened(refund);
-  };
-  const columns = useMemo(() => getColumns(open), []);
+  const columns = useMemo(() => getColumns(setOpened), []);
 
   // There is no endpoint for one refund. A refund may leave the filtered list
   // while it is being handled, so the opened copy is kept, and the newer of
@@ -186,7 +182,10 @@ export function AdminRefundsPage() {
           refund={current}
           adminId={user?.id}
           stale={stale}
-          onChange={open}
+          onChange={(refund) => {
+            setRefused(false);
+            setOpened(refund);
+          }}
           onClose={() => setOpened(null)}
           onError={() => setRefused(true)}
         />

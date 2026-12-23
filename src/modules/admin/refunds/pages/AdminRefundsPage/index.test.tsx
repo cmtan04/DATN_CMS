@@ -101,6 +101,12 @@ describe("AdminRefundsPage", () => {
     await loseReleaseAnswer(() => Promise.resolve(pageOf([held])), true);
     expect(await screen.findByText(/Nếu chưa chuyển tiền, đừng chuyển/)).toBeInTheDocument();
     expect(copyButtons()).toHaveLength(0);
+
+    // Reopened from the old list, as the keyboard still can.
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: /Xem/, hidden: true }));
+    expect(await screen.findByText(/Nếu chưa chuyển tiền, đừng chuyển/)).toBeInTheDocument();
+    expect(copyButtons()).toHaveLength(0);
   });
 
   it("can be paid again once the list confirms it is still held", async () => {
