@@ -14,45 +14,51 @@ export interface UploadSignatureResponse {
   allowedMimeTypes: string[];
 }
 
-const DEFAULT_ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const FALLBACK_MAX_IMAGE_SIZE = 10 * 1024 * 1024;
+/** The limits of the API, checked before a file is sent. */
+export const UPLOAD_LIMITS = {
+  image: {
+    types: ["image/jpeg", "image/png", "image/webp"],
+    maxSize: 10 * 1024 * 1024,
+    label: "ảnh",
+    formats: "JPEG, PNG hoặc WebP",
+  },
+  video: {
+    types: ["video/mp4", "video/webm", "video/quicktime"],
+    maxSize: 50 * 1024 * 1024,
+    label: "video",
+    formats: "MP4, WebM hoặc MOV",
+  },
+};
 
-export const uploadImageWithSignature = async (
+const uploadWithSignature = async (
   file: File,
-  purpose: "general" | "location" = "general",
+  resourceType: "image" | "video",
+  purpose: "general" | "location",
 ): Promise<string> => {
-  if (!DEFAULT_ALLOWED_IMAGE_TYPES.includes(file.type)) {
-    throw new Error("Chỉ hỗ trợ ảnh định dạng JPEG, PNG hoặc WebP.");
-  }
-
-  if (file.size > FALLBACK_MAX_IMAGE_SIZE) {
-    throw new Error("Dung lượng ảnh vượt quá giới hạn cho phép (10 MB).");
-  }
+  const { types, maxSize, label, formats } = UPLOAD_LIMITS[resourceType];
+  const check = (allowedTypes: string[], limit: number) => {
+    if (!allowedTypes.includes(file.type)) {
+      throw new Error(`Chỉ hỗ trợ ${label} định dạng ${formats}.`);
+    }
+    if (file.size > limit) {
+      throw new Error(
+        `Dung lượng ${label} vượt quá giới hạn cho phép (${Math.round(limit / (1024 * 1024))} MB).`,
+      );
+    }
+  };
+  check(types, maxSize);
 
   // Demo without a backend: the preview lasts until the page is reloaded.
   if (isMockModeEnabled()) return URL.createObjectURL(file);
 
   const { data: signature } = await axiosClient.post<UploadSignatureResponse>(
     "/upload/signature",
-    {
-      resourceType: "image",
-      purpose,
-    },
+    { resourceType, purpose },
   );
-
-  const allowedTypes = signature.allowedMimeTypes?.length
-    ? signature.allowedMimeTypes
-    : DEFAULT_ALLOWED_IMAGE_TYPES;
-  if (!allowedTypes.includes(file.type)) {
-    throw new Error("Chỉ hỗ trợ ảnh định dạng JPEG, PNG hoặc WebP.");
-  }
-
-  const maxSize = signature.maxFileSize || FALLBACK_MAX_IMAGE_SIZE;
-  if (file.size > maxSize) {
-    throw new Error(
-      `Dung lượng ảnh vượt quá giới hạn cho phép (${Math.round(maxSize / (1024 * 1024))} MB).`,
-    );
-  }
+  check(
+    signature.allowedMimeTypes?.length ? signature.allowedMimeTypes : types,
+    signature.maxFileSize || maxSize,
+  );
 
   const formData = new FormData();
   formData.append("file", file);
@@ -67,8 +73,17 @@ export const uploadImageWithSignature = async (
   );
 
   if (!uploadResult?.secure_url) {
-    throw new Error("Tải ảnh lên thất bại. Vui lòng thử lại.");
+    throw new Error(`Tải ${label} lên thất bại. Vui lòng thử lại.`);
   }
 
   return uploadResult.secure_url;
 };
+
+export const uploadImageWithSignature = (
+  file: File,
+  purpose: "general" | "location" = "general",
+) => uploadWithSignature(file, "image", purpose);
+
+/** The API signs only images for a location, so a video is a general one. */
+export const uploadVideoWithSignature = (file: File) =>
+  uploadWithSignature(file, "video", "general");

@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { App as AntdApp } from "antd";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocationRecord } from "@shared/types";
 import * as uploads from "@shared/services/upload.service";
@@ -165,7 +165,7 @@ describe("CreateLocationModal, what the API needs", () => {
     expect(images()[0].querySelector("img")).toHaveAttribute("src", media[0].url);
 
     fireEvent.click(images()[0].querySelector(".anticon-delete")!);
-    await screen.findByText("Vui lòng tải lên ít nhất 1 ảnh.");
+    await screen.findByText("Cần ít nhất 1 ảnh.");
     fireEvent.click(screen.getByText("Thông tin"));
     await act(async () => {}); // the check before leaving
     expect(screen.queryByLabelText("Số khách tối đa")).toBeNull();
@@ -211,6 +211,56 @@ describe("CreateLocationModal, what the API needs", () => {
     } as never);
     renderModal({ status: "locked" });
     expect(await screen.findByText(/Không có lý do được lưu/)).toBeInTheDocument();
+  });
+
+  it("orders the files and picks the cover, which is never the video", async () => {
+    const saved = [media[1], media[0], { ...media[0], id: 3, url: "https://img.test/3.jpg" }];
+    vi.spyOn(locationsApi, "getLocationDetail").mockResolvedValue({ media: saved, services: [] } as never);
+    renderModal();
+    await screen.findByLabelText("Số khách tối đa");
+    openExtras();
+    await waitFor(() => expect(images()).toHaveLength(3));
+    const names = () =>
+      [...document.querySelectorAll(".create-location-modal__file")].map(
+        (row) => row.querySelector(".ant-upload-list-item-name")!.textContent,
+      );
+    const rowOf = (name: string) =>
+      within(screen.getByText(name).closest<HTMLElement>(".create-location-modal__file")!);
+    expect(names()).toEqual(["Video 1", "Ảnh 2", "Ảnh 3"]);
+    expect(rowOf("Ảnh 2").getByText("Ảnh bìa")).toBeInTheDocument();
+    expect(rowOf("Video 1").queryByRole("button", { name: /ảnh bìa/ })).toBeNull();
+    expect(rowOf("Video 1").getByRole("button", { name: "Đưa Video 1 lên" })).toBeDisabled();
+    expect(rowOf("Ảnh 3").getByRole("button", { name: "Đưa Ảnh 3 xuống" })).toBeDisabled();
+
+    fireEvent.click(rowOf("Ảnh 3").getByRole("button", { name: "Đặt Ảnh 3 làm ảnh bìa" }));
+    await waitFor(() => expect(names()).toEqual(["Ảnh 3", "Video 1", "Ảnh 2"]));
+    expect(rowOf("Ảnh 3").getByText("Ảnh bìa")).toBeInTheDocument();
+    fireEvent.click(rowOf("Video 1").getByRole("button", { name: "Đưa Video 1 xuống" }));
+    await waitFor(() => expect(names()).toEqual(["Ảnh 3", "Ảnh 2", "Video 1"]));
+
+    expect((await save()).media).toEqual([
+      { type: "image", url: "https://img.test/3.jpg", displayOrder: 1 },
+      { type: "image", url: "https://img.test/1.jpg", displayOrder: 2 },
+      { type: "video", url: "https://img.test/2.mp4", displayOrder: 3 },
+    ]);
+  });
+
+  it("drops no other file when one of ten is removed, and says why a dropped one is refused", async () => {
+    const ten = Array.from({ length: 10 }, (_, id) => ({ ...media[0], id, url: `https://img.test/${id}.jpg` }));
+    vi.spyOn(locationsApi, "getLocationDetail").mockResolvedValue({ media: ten, services: [] } as never);
+    renderModal();
+    await screen.findByLabelText("Số khách tối đa");
+    openExtras();
+    await waitFor(() => expect(images()).toHaveLength(10));
+    fireEvent.click(images()[0].querySelector(".anticon-delete")!);
+    expect(await screen.findByText(/Đang có 9 tệp, tối đa 8 tệp/, { selector: ".ant-form-item-explain-error" })).toBeInTheDocument();
+    await waitFor(() => expect(images()).toHaveLength(9)); // after its animation
+
+    fireEvent.drop(document.querySelector(".ant-upload-drag .ant-upload-btn")!, {
+      dataTransfer: { files: [new File(["x"], "bang-gia.pdf", { type: "application/pdf" })], items: [] },
+    });
+    expect(await screen.findByText("bang-gia.pdf")).toBeInTheDocument();
+    expect(await screen.findByText(/MP4, WebM, MOV/, { selector: ".ant-form-item-explain-error" })).toBeInTheDocument();
   });
 
   it("stays open while saving", async () => {

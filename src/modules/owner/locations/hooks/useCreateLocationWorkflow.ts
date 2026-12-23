@@ -11,6 +11,7 @@ import type {
 import {
   NO_LOCK_REASON,
   mapCreateLocationFormToRequest,
+  sameFiles,
   toServicePayload,
   toServiceValues,
   toUploadFiles,
@@ -229,10 +230,7 @@ export const useCreateLocationWorkflow = ({
         }
         if (record && currentStep === 2) {
           await form.validateFields([
-            // A location saved without images may stay without.
-            ...(values.images?.length || savedExtras?.images.length
-              ? ["images" as const]
-              : []),
+            "images",
             ...(values.serviceIds ?? []).map(
               (id) => ["serviceConfig", String(id), "price"] as const,
             ),
@@ -243,7 +241,7 @@ export const useCreateLocationWorkflow = ({
         // AntD Form displays field-level validation messages.
       }
     },
-    [currentStep, form, record, savedExtras],
+    [currentStep, form, record],
   );
 
   const back = useCallback(
@@ -288,10 +286,8 @@ export const useCreateLocationWorkflow = ({
             savedExtras &&
             JSON.stringify(services) !==
               JSON.stringify(toServicePayload(savedExtras));
-          const uids = (files: { uid: string }[] = []) =>
-            files.map(({ uid }) => uid).join();
           const imagesChanged =
-            savedExtras && uids(allValues.images) !== uids(savedExtras.images);
+            savedExtras && !sameFiles(allValues.images, savedExtras.images);
           const payload: UpdateLocationPayload = {
             name: (normalizedValues.name ?? record.title).trim(),
             description: normalizedValues.description?.trim()
@@ -384,6 +380,7 @@ export const useCreateLocationWorkflow = ({
     services: (locationServicesQuery.data ?? []).filter(
       ({ isActive }) => isActive !== false,
     ),
+    savedImages: savedExtras?.images,
     selectedLocationType,
     isSingleRoom,
     /** Why images and services cannot be edited, or undefined when they can. */
