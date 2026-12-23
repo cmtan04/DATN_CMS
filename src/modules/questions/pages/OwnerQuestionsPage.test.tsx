@@ -90,6 +90,18 @@ describe("OwnerQuestionsPage", () => {
     expect(screen.getByLabelText("Câu trả lời")).toHaveValue("Gọi 0912345678");
   });
 
+  it("keeps the draft when the list cannot be loaded again", async () => {
+    vi.spyOn(questionsApi, "answer").mockRejectedValue(new Error("offline"));
+    const list = open([question()]);
+    const box = await screen.findByLabelText("Câu trả lời");
+    list.mockRejectedValue(new Error("offline"));
+    fireEvent.change(box, { target: { value: "Có bếp từ" } });
+    fireEvent.click(screen.getByRole("button", { name: "Trả lời" }));
+
+    expect(await screen.findByText("Không tải được câu hỏi.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Câu trả lời")).toHaveValue("Có bếp từ");
+  });
+
   it("edits an answer already given", async () => {
     const answer = vi.spyOn(questionsApi, "answer").mockResolvedValue(question());
     open([question({ answer: "Có", answeredAt: "2026-12-20T04:00:00.000Z" })]);
