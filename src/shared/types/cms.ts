@@ -1,3 +1,5 @@
+import type { NoShowState } from "../utils/noShow";
+
 export type UserRole = "admin" | "owner";
 
 export type BookingType = "HOURLY" | "NIGHTLY";
@@ -82,6 +84,11 @@ export interface LocationRecord {
     lng?: number;
   } | null;
   bookingType?: BookingType;
+  noShowState?: NoShowState | null;
+  /** The owner may still report that the guest did not come. */
+  canReportNoShow?: boolean;
+  cancelledByAdmin?: boolean;
+  cancelReason?: string | null;
   startTime?: string;
   endTime?: string;
   locationName?: string;

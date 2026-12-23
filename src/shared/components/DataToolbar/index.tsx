@@ -1,4 +1,5 @@
 import { Input, Select } from "antd";
+import { useState } from "react";
 import type { SectionToolbarConfig, SortOrder } from "@shared/types";
 import "./styles.scss";
 
@@ -27,6 +28,14 @@ export function DataToolbar({
   onSortChange,
   className = "",
 }: DataToolbarProps) {
+  const [text, setText] = useState(keyword);
+  const [shownKeyword, setShownKeyword] = useState(keyword);
+  // The search may also be changed from outside, such as by a link.
+  if (keyword !== shownKeyword) {
+    setShownKeyword(keyword);
+    setText(keyword);
+  }
+
   const currentSortValue = `${sortBy || config.defaultSort.sortBy}_${
     sortOrder || config.defaultSort.sortOrder
   }`;
@@ -47,9 +56,10 @@ export function DataToolbar({
           <Input.Search
             allowClear
             placeholder={config.searchPlaceholder || "Tìm kiếm dữ liệu..."}
-            defaultValue={keyword}
+            value={text}
             onSearch={onSearchChange}
             onChange={(event) => {
+              setText(event.target.value);
               if (!event.target.value) {
                 onSearchChange("");
               }
