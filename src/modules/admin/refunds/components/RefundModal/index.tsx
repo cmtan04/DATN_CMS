@@ -13,22 +13,21 @@ import {
   Typography,
   type DescriptionsProps,
 } from "antd";
-import { useIsMutating } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { useState } from "react";
 import type { Unconfirmed } from "@shared/hooks";
 import { useBanks } from "@shared/services";
 import { formatCurrency } from "@shared/utils";
 import {
-  attemptsKnown,
   channelProblem,
+  claimChecked,
   transfersApi,
   useChannelBalance,
   useTransfers,
 } from "../../../transfers/api";
 import { APPROVED, approvalConfirm, UNKNOWN_NOTICE } from "../../../transfers/approval";
 import { TransferHistory } from "../../../transfers/components/TransferHistory";
-import { useMoneyMutation } from "../../../transfers/useMoneyMutation";
+import { useMoneyBusy, useMoneyMutation } from "../../../transfers/useMoneyMutation";
 import { refundsApi, type RefundRow } from "../../api";
 import { customerName, refundActions, refundStatus } from "../../status";
 
@@ -85,6 +84,8 @@ export function RefundModal({
 }: RefundModalProps) {
   const { message, modal } = App.useApp();
   const [panel, setPanel] = useState<Panel | null>(null);
+  /** Failed attempts the claim panel asks about. */
+  const [toCheck, setToCheck] = useState<string[]>([]);
   const [panelForm] = Form.useForm<{ reason: string; confirmed: boolean }>();
   const [transferForm] = Form.useForm<{
     transferReference: string;
@@ -107,16 +108,12 @@ export function RefundModal({
     refund.status,
     refund.status === "PROCESSING",
   );
-  const failedTransfers = (transfers.data ?? []).filter(
-    ({ status }) => status === "FAILED",
-  );
   // The refund left the filtered list with its result: only the history shows it.
   const finished =
     refund.status === "PROCESSING" &&
     ["SUCCEEDED", "FAILED"].includes(transfers.data?.[0]?.status ?? "");
 
-  // Resolving or cancelling a transfer runs inside the history.
-  const busy = useIsMutating() > 0;
+  const busy = useMoneyBusy();
   const onFailed = (error: unknown) => unconfirmed.report(error, []);
   const onPaymentFailed = (error: unknown) =>
     unconfirmed.report(error, [refund.id]);
@@ -160,11 +157,18 @@ export function RefundModal({
   });
 
   const claim = useMoneyMutation({
-    mutationFn: () => refundsApi.claim(refund.id),
+    mutationFn: (checked: string[]) =>
+      claimChecked("refunds", refund.id, checked, () => refundsApi.claim(refund.id)),
     fallback: "Không thể nhận chuyển tay.",
     // The guest may have changed the account since the list was loaded, so
     // everything needed to pay comes from this answer.
-    onDone: (claimed) => {
+    onDone: (result) => {
+      if ("toCheck" in result) {
+        setToCheck(result.toCheck);
+        openPanel("claim");
+        return;
+      }
+      const { claimed } = result;
       openPanel(null);
       onChange({
         ...refund,
@@ -199,7 +203,7 @@ export function RefundModal({
     const values = await panelForm.validateFields().catch(() => null);
     if (!values || !panel) return;
     if (panel === "claim") {
-      claim.mutate();
+      claim.mutate(toCheck);
       return;
     }
     if (panel === "release") {
@@ -387,11 +391,9 @@ export function RefundModal({
       {actions.claim && (
         <Button
           type={noChannel ? "primary" : "default"}
-          disabled={locked || !attemptsKnown(transfers)}
+          disabled={locked || !transfers.isSuccess}
           loading={claim.isPending}
-          onClick={() =>
-            failedTransfers.length > 0 ? openPanel("claim") : claim.mutate()
-          }
+          onClick={() => claim.mutate([])}
         >
           Nhận chuyển tay
         </Button>
@@ -599,7 +601,7 @@ export function RefundModal({
               >
                 <Checkbox>
                   {panel === "claim"
-                    ? `Đã tra ${failedTransfers.map(({ referenceId }) => referenceId).join(", ")} trên payOS: tiền chưa được chuyển`
+                    ? `Đã tra ${toCheck.join(", ")} trên payOS: tiền chưa được chuyển`
                     : heldByOther
                     ? "Đã đối chiếu sao kê hoặc hỏi người đang giữ: chưa có tiền nào được chuyển"
                     : "Tôi chắc chắn chưa chuyển tiền"}

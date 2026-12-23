@@ -317,7 +317,7 @@ describe("RefundModal", () => {
       open({ status: "FAILED" });
       await enabled("Nhận chuyển tay");
       fireEvent.click(button("Nhận chuyển tay"));
-      fireEvent.click(button("Xác nhận nhận chuyển tay"));
+      fireEvent.click(await screen.findByRole("button", { name: "Xác nhận nhận chuyển tay" }));
       expect(await screen.findByText("Cần kiểm tra trên payOS trước.")).toBeInTheDocument();
       expect(claim).not.toHaveBeenCalled();
 

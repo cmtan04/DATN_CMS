@@ -136,6 +136,7 @@ export function AdminRefundsPage() {
       );
       return page;
     },
+    staleTime: 0,
     placeholderData: (previous) => previous,
     refetchInterval: ({ state }) =>
       opened?.refund.status === "PROCESSING" ||
@@ -149,9 +150,12 @@ export function AdminRefundsPage() {
   );
 
   const readAt = refunds.dataUpdatedAt;
+  // A list kept from an earlier visit may show a hold that is gone.
+  const fresh = refunds.isFetchedAfterMount && !refunds.isError;
+  const openedAt = fresh ? readAt : 0;
   const columns = useMemo(
-    () => getColumns((refund) => setOpened({ refund, readAt })),
-    [readAt],
+    () => getColumns((refund) => setOpened({ refund, readAt: openedAt })),
+    [openedAt],
   );
 
   // There is no endpoint for one refund. A refund may leave the filtered list
@@ -162,9 +166,13 @@ export function AdminRefundsPage() {
   const current =
     row && row.updatedAt >= opened.refund.updatedAt ? row : opened?.refund;
   // After an action only a copy read since tells what the API holds.
+  const copyReadAt = Math.max(row && fresh ? readAt : 0, opened?.readAt ?? 0);
   const stale =
     opened !== null &&
-    unconfirmed.isStale(Math.max(row ? readAt : 0, opened.readAt));
+    (copyReadAt === 0 ||
+      unconfirmed.isStale(copyReadAt) ||
+      // An answer to a claim is newer than the list, and stands on its own.
+      (!fresh && copyReadAt <= readAt));
 
   return (
     <Space orientation="vertical" size={16} style={{ width: "100%" }}>
