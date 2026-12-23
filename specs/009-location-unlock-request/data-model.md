@@ -15,4 +15,4 @@ Hợp đồng API: `be-datn` [018 location-unlock-api.md](https://github.com/cmt
 | `PENDING` | Thêm lời nhắn, thời điểm, "Đang chờ" | Không |
 | `REJECTED` | Thêm lời nhắn, lý do từ chối | Có |
 
-`isLocked: false` sau khi đọc lại: ẩn toàn bộ phần này.
+`isLocked: false` sau khi đọc lại: bỏ lý do khóa và ô lời nhắn, chỉ còn một dòng báo địa điểm đã được mở khóa.
