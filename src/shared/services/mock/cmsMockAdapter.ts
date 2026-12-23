@@ -1636,6 +1636,9 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
   }
 
   // --- CATEGORIES & SERVICES (UC-10.2) ---
+  if (method === "get" && path === "/admin/reports/provinces") {
+    return makeResponse(config, ["Đà Nẵng", "Hà Nội", "TP. Hồ Chí Minh"]);
+  }
   if (method === "get" && path === "/locations/location-types") {
     return makeResponse(config, state.categories);
   }

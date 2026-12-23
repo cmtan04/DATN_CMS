@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { admin, open, press } from "./helpers/mock-api";
+import { expect, test, type Page } from "@playwright/test";
+import { admin, open, press, refuse } from "./helpers/mock-api";
 
 const statusCounts = {
   created: 0,
@@ -38,6 +38,8 @@ test("loads Owner & Admin dashboards, reports, and triggers CSV export", async (
       json: {
         totalUsers: 25,
         totalOwners: 5,
+        newUsers: 0,
+        newOwners: 0,
         totalLocations: 12,
         totalBookings: 40,
         totalRevenue: 5000000,
@@ -250,6 +252,8 @@ test("shows zeros for a period without bookings", async ({ page }) => {
 const dashboard = (totalRevenue: number, totalBookings: number) => ({
   totalUsers: 25,
   totalOwners: 5,
+  newUsers: totalBookings ? 14 : 0,
+  newOwners: totalBookings ? 3 : 0,
   totalLocations: 12,
   totalBookings,
   totalRevenue,
@@ -310,6 +314,10 @@ test("the admin dashboard follows a period and marks the numbers that do not", a
   await expect(chart).toContainText("05-11");
   await expect(breakdown).toContainText("7Tổng");
 
+  // Two numbers of the period: one person can be in both, so no sum.
+  await expect(card("Khách mới")).toContainText(/14\s*Trong kỳ/);
+  await expect(card("Chủ cơ sở mới")).toContainText(/3\s*Trong kỳ/);
+
   // These are the numbers of now, whatever the period.
   await expect(card("Người dùng")).toContainText("5 chủ cơ sở · đến nay");
   await expect(card("Địa điểm")).toContainText("Đến nay");
@@ -322,6 +330,150 @@ test("the admin dashboard follows a period and marks the numbers that do not", a
 
   await pick("Năm nay");
   await expect(revenue).toContainText(/0\s₫.*0 đơn đặt trong kỳ/);
+  await expect(card("Khách mới")).toContainText(/0\s*Trong kỳ/);
   await expect(page.getByText("Chưa có dữ liệu trạng thái.")).toBeVisible();
-  await expect(page.getByText("Doanh thu và đặt phòng toàn sàn")).toBeVisible();
+  await expect(page.getByText("Doanh thu và đặt phòng")).toBeVisible();
+});
+
+const types = [
+  { id: 1, name: "Villa", code: "VILLA", isActive: true },
+  { id: 2, name: "Homestay", code: "HOME", isActive: false },
+];
+const lists = {
+  "GET /locations/location-types": () => types,
+  "GET /admin/reports/provinces": () => ["Đà Nẵng", "Hà Nội"],
+};
+/** Each filter has its own amount, so the screen tells which one it shows. */
+const amountOf = ({ searchParams }: URL) =>
+  1_000_000 +
+  (searchParams.get("locationTypeId") === "2" ? 200_000 : 0) +
+  (searchParams.get("province") === "Đà Nẵng" ? 30_000 : 0);
+const choose = async (page: Page, box: string, option: string) => {
+  await page.getByRole("combobox", { name: box }).click();
+  await page.locator(".ant-select-item-option", { hasText: option }).click();
+};
+const NOTE = "Số tài khoản và hàng đợi là của toàn hệ thống, không theo loại hình hay tỉnh.";
+
+test("admins filter the report, the file and the dashboard by type and province", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-23T03:00:00.000Z"));
+  const asked: string[] = [];
+  let exported = "";
+  await open(page, admin, "/admin/reports", {
+    ...lists,
+    "GET /admin/reports/overview": (_request, url) => {
+      asked.push(url.search);
+      return report(amountOf(url));
+    },
+    "GET /admin/reports/export": (_request, url) => {
+      exported = url.search;
+      return {};
+    },
+    "GET /admin/dashboard": (_request, url) => {
+      asked.push(url.search);
+      return dashboard(amountOf(url), 4);
+    },
+  });
+  const revenue = page
+    .locator(".reports-metric, .kpi-metric-card")
+    .filter({ hasText: "Tổng doanh thu" });
+  const month = "?fromDate=2026-12-01&toDate=2026-12-23";
+  const danang = "&province=%C4%90%C3%A0+N%E1%BA%B5ng";
+
+  await expect(revenue).toContainText("1.000.000");
+  await expect(page.getByTitle("Tất cả loại hình")).toBeVisible();
+  await expect(page.getByTitle("Tất cả tỉnh")).toBeVisible();
+  // A type that is no longer offered still has past revenue.
+  await choose(page, "Loại hình", "Homestay (ngừng dùng)");
+  await expect(revenue).toContainText("1.200.000");
+  await choose(page, "Tỉnh", "Đà Nẵng");
+  await expect(revenue).toContainText("1.230.000");
+  expect(asked).toEqual([
+    month,
+    `${month}&locationTypeId=2`,
+    `${month}&locationTypeId=2${danang}`,
+  ]);
+
+  const download = page.waitForEvent("download");
+  await press(page, "Xuất báo cáo CSV");
+  await download;
+  expect(exported).toBe(`${month}&locationTypeId=2${danang}&format=csv`);
+
+  await page.reload();
+  await expect(revenue).toContainText("1.230.000");
+  await expect(page.getByTitle("Homestay (ngừng dùng)")).toBeVisible();
+  await expect(page.getByTitle("Đà Nẵng")).toBeVisible();
+
+  // The same link part on the dashboard gives the same numbers.
+  await page.goto(`/admin/dashboard${new URL(page.url()).search}`);
+  await expect(revenue).toContainText("1.230.000");
+  expect(asked.at(-1)).toBe(`${month}&locationTypeId=2${danang}`);
+  await expect(page.getByText(NOTE)).toBeVisible();
+  await choose(page, "Loại hình", "Tất cả loại hình");
+  await expect(revenue).toContainText("1.030.000");
+  await expect(page.getByText(NOTE)).toBeVisible();
+  await choose(page, "Tỉnh", "Tất cả tỉnh");
+  await expect(revenue).toContainText("1.000.000");
+  await expect(page.getByText(NOTE)).toHaveCount(0);
+  await expect(page).toHaveURL(/\/admin\/dashboard\??$/);
+});
+
+test("a filter from a link: wrong parts are dropped, unknown ones are shown", async ({ page }) => {
+  const asked: string[] = [];
+  await open(page, admin, "/admin/reports?locationTypeId=abc&province=Atlantis", {
+    ...lists,
+    "GET /admin/reports/overview": (_request, url) => {
+      asked.push(url.search);
+      return report(0);
+    },
+  });
+  await expect(page.locator(".ant-statistic", { hasText: "Tổng doanh thu" })).toContainText(/0\s₫/);
+  await expect(page.getByText("Không thể tải báo cáo.")).toHaveCount(0);
+  await expect(page.getByTitle("Tất cả loại hình")).toBeVisible();
+  await expect(page.getByTitle("Atlantis")).toBeVisible();
+  expect(asked[0]).toMatch(/&province=Atlantis$/);
+  expect(asked[0]).not.toContain("locationTypeId");
+
+  await page.goto("/admin/reports?locationTypeId=99");
+  await expect(page.getByTitle("Loại hình #99")).toBeVisible();
+});
+
+test("the numbers stay when the lists of types and provinces cannot be read", async ({ page }) => {
+  await open(page, admin, "/admin/reports", {
+    "GET /locations/location-types": () => refuse(403, "x"),
+    "GET /admin/reports/provinces": () => refuse(403, "x"),
+    "GET /admin/reports/overview": () => report(1_200_000),
+  });
+  await expect(page.locator(".ant-statistic", { hasText: "Tổng doanh thu" })).toContainText(
+    "1.200.000",
+  );
+  for (const box of ["Loại hình", "Tỉnh"]) {
+    await page.getByRole("combobox", { name: box }).click();
+    await expect(
+      page.locator(".ant-select-dropdown:visible").getByText("Không tải được danh sách"),
+    ).toBeVisible({ timeout: 15_000 });
+    await page.keyboard.press("Escape");
+  }
+});
+
+test("never shows the numbers of the filter before", async ({ page }) => {
+  let answerSlow = () => undefined as void;
+  const slow = new Promise<void>((done) => (answerSlow = done));
+  await open(page, admin, "/admin/dashboard", {
+    ...lists,
+    "GET /admin/dashboard": async (_request, url) => {
+      if (url.search.endsWith("locationTypeId=2")) await slow;
+      return dashboard(amountOf(url), 4);
+    },
+  });
+  const revenue = page.locator(".kpi-metric-card", { hasText: "Tổng doanh thu" });
+  await expect(revenue).toContainText("1.000.000");
+  await choose(page, "Loại hình", "Homestay");
+  await expect(revenue).toHaveCount(0); // loading, not the old numbers
+  await choose(page, "Tỉnh", "Đà Nẵng");
+  await expect(revenue).toContainText("1.230.000");
+  answerSlow();
+  await page.waitForTimeout(300);
+  await expect(revenue).toContainText("1.230.000");
 });

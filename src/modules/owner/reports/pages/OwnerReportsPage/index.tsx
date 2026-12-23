@@ -17,8 +17,11 @@ export function OwnerReportsPage() {
   const { user } = useAuth();
   const { message } = AntdApp.useApp();
   const ownerId = getUserOwnerId(user);
-  const { filter, update } = useReportFilter();
-  const { fromDate, toDate, locationId } = filter;
+  const {
+    filter: { fromDate, toDate, locationId },
+    update,
+  } = useReportFilter();
+  const filter = { fromDate, toDate, locationId };
   const reportsQuery = useOwnerReports(filter, ownerId);
   // ponytail: the first 100 places; search on the server when owners have more.
   const placesQuery = useLocationList({ page: 1, limit: 100 });

@@ -48,7 +48,7 @@ export const locationApi = {
       LOCATION_ENDPOINTS.LOCATION_TYPES,
     );
 
-    return data;
+    return Array.isArray(data) ? data : [];
   },
 
   async getUpcomingBookings(id: string) {

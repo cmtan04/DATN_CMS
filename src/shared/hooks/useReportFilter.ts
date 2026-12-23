@@ -13,8 +13,21 @@ export interface ReportPeriod {
 }
 
 export interface ReportFilter extends ReportPeriod {
+  /** Owners only. */
   locationId?: number;
+  /** Admins only, as is the province. */
+  locationTypeId?: number;
+  province?: string;
 }
+
+export type AdminReportQuery = Omit<ReportFilter, "locationId">;
+
+/** The largest id the API accepts. */
+const MAX_ID = 2 ** 31 - 1;
+const toId = (value: string | null) => {
+  const id = Number(value);
+  return Number.isInteger(id) && id > 0 && id <= MAX_ID ? id : undefined;
+};
 
 const isPeriod = (fromDate: string | null, toDate: string | null) => {
   const [from, to] = [dayjs(fromDate), dayjs(toDate)];
@@ -33,7 +46,7 @@ export function useReportFilter() {
   const [searchParams, setSearchParams] = useSearchParams();
   const fromDate = searchParams.get("fromDate");
   const toDate = searchParams.get("toDate");
-  const locationId = Number(searchParams.get("locationId"));
+  const province = searchParams.get("province")?.trim();
 
   const filter: ReportFilter = {
     ...(isPeriod(fromDate, toDate)
@@ -42,7 +55,9 @@ export function useReportFilter() {
           fromDate: dayjs().startOf("month").format(DAY),
           toDate: dayjs().format(DAY),
         }),
-    locationId: Number.isInteger(locationId) && locationId > 0 ? locationId : undefined,
+    locationId: toId(searchParams.get("locationId")),
+    locationTypeId: toId(searchParams.get("locationTypeId")),
+    province: province && province.length <= 255 ? province : undefined,
   };
 
   const update = (changes: Partial<ReportFilter>) =>

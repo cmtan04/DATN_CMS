@@ -7,4 +7,5 @@
 - **R5. Giới hạn**: backend từ chối loại hình lớn hơn 2147483647 và tỉnh dài hơn 255 ký tự. **Quyết định**: coi là sai và bỏ qua, để liên kết hỏng không thành trang lỗi.
 - **R6. Giá trị ngoài danh sách**: `Select` hiện số thô khi thiếu lựa chọn. **Quyết định**: thêm mục "Loại hình #id" hoặc chính tên tỉnh khi danh sách đã tải xong, như trang Chủ cơ sở. So tỉnh đúng từng ký tự: "ha noi" trong liên kết hiện thành mục riêng, số vẫn đúng.
 - **R7. Dữ liệu mẫu**: đường dẫn lạ trả `{ data: [] }`. **Quyết định**: thêm danh sách tỉnh vào `cmsMockAdapter.ts`. `cmsMockService.ts` vẫn trả 4 ô nên lưới giữ 4 cột khi chỉ có 4 ô.
+- **R9. Tiêu đề biểu đồ**: hai tiêu đề ghi "toàn sàn" dù đang lọc. **Quyết định**: bỏ hai chữ này.
 - **R8. E2E cũ**: dữ liệu giả của tổng quan thiếu `newUsers`, `newOwners`; ca "admins have no place filter" vẫn đúng vì ô mới không có nhãn "Địa điểm".

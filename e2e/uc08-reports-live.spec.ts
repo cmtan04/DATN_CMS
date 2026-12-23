@@ -118,3 +118,45 @@ test("the admin dashboard shows the same revenue as the report", async ({ page }
   await total(page, "900.000");
   await expect(page.getByText(/ hồ sơ · \d+ hoàn tiền · \d+ chi trả$/)).toBeVisible();
 });
+
+test("type and province give the same numbers on the dashboard, in the report and in the file", async ({
+  page,
+}) => {
+  await signInAs(page, fixture.admin.email, fixture.password, "/admin");
+  const choose = async (box: string, option: string) => {
+    await page.getByRole("combobox", { name: box }).click();
+    await page.locator(".ant-select-item-option", { hasText: option }).click();
+  };
+  await page.goto("/admin/dashboard");
+  await pick(page, "Tháng trước");
+  const card = (label: string) =>
+    page.locator(".kpi-metric-card", { has: page.getByText(label, { exact: true }) });
+  const newAccounts = async () => {
+    await expect(card("Khách mới")).toContainText(/1\s*Trong kỳ/);
+    await expect(card("Chủ cơ sở mới")).toContainText(/1\s*Trong kỳ/);
+  };
+  await newAccounts();
+
+  /** The dashboard is open with the filter; reads the report and the file with it too. */
+  const everywhere = async (amount: string, names: string[]) => {
+    await total(page, amount);
+    await newAccounts();
+    const { href, search } = new URL(page.url());
+    await page.goto(`/admin/reports${search}`);
+    await total(page, amount);
+    expect(await file(page)).toEqual({ names, revenue: Number(amount.replaceAll(".", "")) });
+    await page.goto(href);
+    await total(page, amount);
+  };
+  await choose("Loại hình", "Homestay E2E");
+  await everywhere("600.000", ["Nhà Báo Cáo A", "Nhà Chủ Khác"]);
+  await choose("Tỉnh", "Đà Nẵng");
+  await everywhere("200.000", ["Nhà Báo Cáo A"]);
+  await expect(card("Địa điểm")).toContainText(/1\s*Đến nay/);
+  await choose("Loại hình", "Tất cả loại hình");
+  await everywhere("500.000", ["Nhà Báo Cáo A", "Nhà Báo Cáo B"]);
+
+  await page.goto(`/admin/dashboard?locationTypeId=999999`);
+  await total(page, "0");
+  await expect(page.getByText("Không thể tải dashboard.")).toHaveCount(0);
+});
