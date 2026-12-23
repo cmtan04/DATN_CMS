@@ -64,7 +64,7 @@ Quản trị viên có một trang liệt kê yêu cầu, xem lại địa đi�
 3. **When** chọn mở khóa và xác nhận, **Then** địa điểm mở khóa, yêu cầu thành đã chấp nhận, rời hàng chờ.
 4. **When** từ chối, **Then** bắt buộc nhập lý do tối đa 500 ký tự.
 5. **Given** quản trị viên khác đã xử lý, **When** từ chối, **Then** báo yêu cầu đã được xử lý và đọc lại danh sách.
-6. **When** đổi trạng thái lọc hoặc tìm theo địa điểm, tên, email, **Then** danh sách theo bộ lọc, giữ khi tải lại trang; số đang chờ không đổi theo bộ lọc.
+6. **When** đổi trạng thái lọc hoặc tìm theo địa điểm, tên, email, **Then** danh sách theo bộ lọc, giữ khi tải lại trang; số đang chờ không đổi theo bộ lọc. Chỉ yêu cầu đang chờ có nút mở khóa và từ chối.
 
 ---
 
@@ -79,9 +79,9 @@ Chủ cơ sở thêm một video cạnh các ảnh.
 **Acceptance Scenarios**:
 
 1. **When** chọn video MP4, WebM hoặc MOV tối đa 50 MB, **Then** được nhận và lưu cùng ảnh.
-2. **When** chọn sai định dạng, video trên 50 MB, ảnh trên 10 MB, từ 2 video, quá 8 tệp, hoặc không có ảnh nào, **Then** bị từ chối trước khi tải lên và nêu đúng lý do.
+2. **When** chọn sai định dạng, video trên 50 MB, ảnh trên 10 MB, từ 2 video, quá 8 tệp, hoặc không có ảnh nào, **Then** bị từ chối trước khi tải lên và nêu đúng lý do, dù chọn hay kéo thả.
 3. **Given** tải tệp hoặc lưu thất bại, **Then** báo lỗi, giữ nguyên mọi thứ đã nhập để thử lại.
-4. **Given** địa điểm cũ có hơn 8 tệp, **When** xóa bớt một tệp, **Then** không tệp nào khác tự biến mất.
+4. **Given** địa điểm cũ có hơn 8 tệp, **When** xóa bớt một tệp, **Then** không tệp nào khác tự biến mất; nếu không đụng tới tệp thì vẫn sửa và lưu được dịch vụ.
 
 ---
 
@@ -161,4 +161,6 @@ Chủ cơ sở đổi thứ tự tệp và chọn ảnh bìa.
 | C-01 | CONFLICT | Trang riêng hay cột trong trang địa điểm cho quản trị viên | Trang riêng `/admin/unlock-requests` | CONFIRMED | Phạm vi đã nêu khi chọn bản full | US3 |
 | A-01 | GAP | SRS UC-07.4 bước 4 đòi sắp thứ tự và chọn ảnh bìa, CMS chưa có, người dùng chưa nhắc | Làm luôn ở US5 | ASSUMED | SRS UC-07.4 | FR-012 |
 | A-02 | GAP | Trang yêu cầu mở ra hiện gì | Mặc định đang chờ; chọn "Tất cả" để xem hết | ASSUMED | Trang hàng chờ | US3 |
+| A-04 | GAP | Mở khóa là thao tác trên địa điểm, nên người mở khóa từ danh sách cũ không được báo rằng người khác vừa từ chối | Chấp nhận: quyết định sau cùng thắng, địa điểm được mở | ASSUMED | Phân tích độc lập | US3 |
+| C-02 | CONFLICT | Backend từ chối ký video với mục đích `location` | Ký với mục đích `general`, không sửa backend; video nằm ở thư mục `video` thay vì `locations` | ASSUMED | `cloudinary.service.ts` | US4 |
 | A-03 | GAP | Lưu lỗi sau khi đã tải tệp lên | Lần thử sau tải lại tệp mới; tệp thừa nằm lại Cloudinary | ASSUMED | Cách làm hiện tại với ảnh | US4 |
