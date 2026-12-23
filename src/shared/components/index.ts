@@ -17,3 +17,4 @@ export {
 } from "./FormattedNumberInput/utils";
 export type { FormattedNumberInputProps } from "./FormattedNumberInput";
 
+export { ReportPeriodPicker } from "./ReportPeriodPicker";

@@ -1,0 +1,46 @@
+.report-period-picker {
+  .ant-picker {
+    width: 280px;
+  }
+}
+
+@media (max-width: 768px) {
+  .report-period-picker,
+  .report-period-picker .ant-picker {
+    width: 100%;
+  }
+}
+
+// Two months and the quick periods do not fit side by side.
+@media (max-width: 768px) {
+  .report-period-picker__popup.ant-picker-dropdown {
+    .ant-picker-panel-layout,
+    .ant-picker-panels {
+      flex-direction: column;
+    }
+
+    .ant-picker-panel-layout {
+      max-height: 60vh;
+      overflow-y: auto;
+    }
+
+    .ant-picker-presets {
+      flex: none;
+      max-width: none;
+      // As wide as the calendar, without widening it.
+      min-width: 100%;
+      width: 0;
+
+      ul {
+        border-inline-end: 0;
+        display: flex;
+        flex-wrap: wrap;
+        height: auto;
+      }
+
+      li + li {
+        margin-top: 0;
+      }
+    }
+  }
+}
