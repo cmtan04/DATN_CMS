@@ -99,9 +99,44 @@ describe("RefundModal", () => {
     expect(actionNames()).toEqual(expected);
   });
 
-  it("offers no transfer while the guest has no account", () => {
+  it("offers only a manual transfer while the guest has no account", () => {
     open({ status: "NEEDS_BANK_INFO", accountNumber: "", bankName: "" });
-    expect(actionNames()).toEqual(["Từ chối"]);
+    expect(actionNames()).toEqual(["Nhận chuyển tay"]);
+    expect(screen.getByText(/liên hệ khách để lấy tài khoản/)).toBeInTheDocument();
+  });
+
+  it("records where the money went when the guest gave no account", async () => {
+    const complete = vi.spyOn(refundsApi, "complete").mockResolvedValue({} as never);
+    open({ status: "MANUAL", manualBy: ME, accountNumber: "", bankName: "", accountHolder: "" });
+    const note = screen.getByLabelText("Tài khoản đã chuyển tới");
+    fireEvent.change(screen.getByLabelText("Mã giao dịch ngân hàng"), {
+      target: { value: "FT9" },
+    });
+    fireEvent.click(button("Ghi nhận đã chuyển"));
+    expect(await screen.findByText("Vui lòng ghi tài khoản đã chuyển tới.")).toBeInTheDocument();
+
+    // The guest gets this by email: a full account number must not go there.
+    for (const value of ["ACB 9988776655 LE KHACH", "ACB LE KHACH"]) {
+      fireEvent.change(note, { target: { value } });
+      expect(await screen.findByText("Chỉ ghi 4 số cuối của tài khoản.")).toBeInTheDocument();
+    }
+
+    fireEvent.change(note, { target: { value: "ACB, ****6655, LE KHACH" } });
+    fireEvent.click(button("Ghi nhận đã chuyển"));
+    const confirm = (await screen.findAllByText("Xác nhận đã chuyển tiền?"))[0].closest<HTMLElement>(
+      '[role="dialog"]',
+    )!;
+    expect(confirm).toHaveTextContent("ACB, ****6655, LE KHACH");
+    fireEvent.click(within(confirm).getByRole("button", { name: "Đã chuyển đủ" }));
+    await waitFor(() =>
+      expect(complete).toHaveBeenCalledWith(9, "FT9", "ACB, ****6655, LE KHACH"),
+    );
+  });
+
+  it("does not repeat the cancellation reason as a note", () => {
+    open({ status: "NEEDS_BANK_INFO", accountNumber: "", reason: "Mất điện", adminNote: "Mất điện" });
+    expect(screen.getAllByText("Mất điện")).toHaveLength(1);
+    expect(screen.queryByText("Lý do yêu cầu cập nhật")).toBeNull();
   });
 
   it("shows the account returned by the claim, not the one loaded earlier", async () => {
