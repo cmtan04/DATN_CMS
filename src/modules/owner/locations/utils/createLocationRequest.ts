@@ -7,7 +7,6 @@ import type {
   CreateLocationServicePayload,
   LocationMedia,
   LocationService,
-  ServiceCatalogItem,
 } from "../types";
 
 const ALLOWED_LOCATION_IMAGE_MIME_TYPES = new Set([
@@ -16,6 +15,9 @@ const ALLOWED_LOCATION_IMAGE_MIME_TYPES = new Set([
   "image/webp",
 ]);
 const MAX_LOCATION_IMAGE_SIZE = 10 * 1024 * 1024;
+
+/** Locations locked before reasons were saved have none. */
+export const NO_LOCK_REASON = "Không có lý do được lưu";
 
 export const getUploadFileList = (
   event: { fileList?: UploadFile[] } | UploadFile[],
@@ -84,28 +86,18 @@ export const toUploadFiles = (media: LocationMedia[]): UploadFile[] =>
     url,
   }));
 
-/**
- * The saved services as form values. They are matched by name; undefined when
- * one is not in the catalog, since saving the rest would remove it.
- */
+/** The saved services as form values. */
 export const toServiceValues = (
   saved: LocationService[],
-  catalog: ServiceCatalogItem[],
-):
-  | Required<Pick<CreateLocationFormValues, "serviceIds" | "serviceConfig">>
-  | undefined => {
-  const found = saved.flatMap(({ name, isFree, price, priceUnit }) => {
-    const id = catalog.find((service) => service.name === name)?.id;
-    return id === undefined ? [] : [{ id, config: { isFree, price, priceUnit } }];
-  });
-  if (found.length !== saved.length) return undefined;
-  return {
-    serviceIds: found.map(({ id }) => id),
-    serviceConfig: Object.fromEntries(
-      found.map(({ id, config }) => [String(id), config]),
-    ),
-  };
-};
+): Required<Pick<CreateLocationFormValues, "serviceIds" | "serviceConfig">> => ({
+  serviceIds: saved.map(({ serviceId }) => serviceId),
+  serviceConfig: Object.fromEntries(
+    saved.map(({ serviceId, isFree, price, priceUnit, isActive }) => [
+      String(serviceId),
+      { isFree, price, priceUnit, isActive },
+    ]),
+  ),
+});
 
 export const toServicePayload = ({
   serviceIds = [],
@@ -123,7 +115,7 @@ export const toServicePayload = ({
       isFree,
       price: isFree ? undefined : config?.price,
       priceUnit: isFree ? undefined : config?.priceUnit || undefined,
-      isActive: true,
+      isActive: config?.isActive ?? true,
     };
   });
 

@@ -114,6 +114,15 @@ export function CreateLocationModal({
         onChange={workflow.isEditMode ? workflow.goToStep : undefined}
         className="create-location-modal__steps"
       />
+      {workflow.lockReason && (
+        <Alert
+          type="warning"
+          showIcon
+          className="create-location-modal__lock"
+          title={`Địa điểm đang bị khóa. Lý do: ${workflow.lockReason}`}
+          description="Sửa xong, bấm Yêu cầu mở khóa trong danh sách địa điểm."
+        />
+      )}
       <Spin spinning={workflow.isLoadingOptions}>
         <Form
           form={workflow.form}

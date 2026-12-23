@@ -6,7 +6,7 @@ import {
   LocationDetailDrawer,
   PageHeader,
 } from "@shared/components";
-import { CreateLocationModal } from "../../components";
+import { CreateLocationModal, UnlockRequestPanel } from "../../components";
 import { useLocationManagement } from "../../hooks";
 import "./styles.scss";
 
@@ -87,7 +87,14 @@ export function OwnerLocationsPage() {
         open={isDetailOpen}
         onClose={handleCloseDetail}
         record={selectedRecord}
-        onToggleStatus={handleToggleStatus}
+        notice={
+          selectedRecord?.status === "locked" && (
+            <UnlockRequestPanel key={selectedRecord.id} locationId={selectedRecord.id} />
+          )
+        }
+        onToggleStatus={
+          selectedRecord?.status === "locked" ? undefined : handleToggleStatus
+        }
         isUpdating={isUpdatingStatus}
       />
     </div>

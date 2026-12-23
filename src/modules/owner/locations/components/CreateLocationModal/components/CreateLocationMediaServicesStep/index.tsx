@@ -33,7 +33,9 @@ export function CreateLocationMediaServicesStep({
   services,
 }: CreateLocationMediaServicesStepProps) {
   const selectedServiceIds = Form.useWatch("serviceIds", form) ?? [];
-  const serviceConfig = Form.useWatch("serviceConfig", form) ?? {};
+  // Preserved values too: isActive has no field of its own.
+  const serviceConfig =
+    Form.useWatch("serviceConfig", { form, preserve: true }) ?? {};
 
   return (
     <div className="create-location-media-services-step">
@@ -108,6 +110,7 @@ export function CreateLocationMediaServicesStep({
                       className="create-location-modal__service-name"
                     >
                       {service?.name ?? `#${serviceId}`}
+                      {config?.isActive === false && " (đang tắt)"}
                     </Typography.Text>
                     <Form.Item
                       name={["serviceConfig", String(serviceId), "isFree"]}

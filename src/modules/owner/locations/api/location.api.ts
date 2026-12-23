@@ -1,12 +1,12 @@
 import { axiosClient } from "@shared/services";
 import type {
   CreateLocationPayload,
-  CreateUploadSignatureResponse,
   GetLocations,
   LocationDetail,
   LocationTypeResponse,
   LocationsResponse,
   ServiceCatalogItem,
+  UnlockRequest,
   UpdateLocationPayload,
 } from "../types";
 import { LOCATION_ENDPOINTS } from "./location.endpoint";
@@ -21,9 +21,8 @@ export const locationsApi = {
     return data;
   },
 
-  /** Public: refused for a location that is hidden or locked. */
   async getLocationDetail(id: string): Promise<LocationDetail> {
-    const { data } = await axiosClient.get<LocationDetail>(`/locations/${id}`);
+    const { data } = await axiosClient.get<LocationDetail>(`/owner/location/${id}`);
     return data;
   },
   async getLocationTypes(): Promise<LocationTypeResponse[]> {
@@ -40,25 +39,11 @@ export const locationsApi = {
     return data;
   },
 
-  async createUploadSignature(
-    file: File,
-  ): Promise<CreateUploadSignatureResponse> {
-    const { data } = await axiosClient.post<CreateUploadSignatureResponse>(
-      "/upload/signature",
-      {
-        resourceType: "image",
-        purpose: "location",
-      },
+  async requestUnlock(id: string, message: string): Promise<UnlockRequest> {
+    const { data } = await axiosClient.post<UnlockRequest>(
+      `/owner/location/${id}/unlock-requests`,
+      { message },
     );
-
-    if (!data.allowedMimeTypes.includes(file.type)) {
-      throw new Error("Only JPEG, PNG, and WebP images are allowed.");
-    }
-
-    if (file.size > data.maxFileSize) {
-      throw new Error("Image file is too large.");
-    }
-
     return data;
   },
 

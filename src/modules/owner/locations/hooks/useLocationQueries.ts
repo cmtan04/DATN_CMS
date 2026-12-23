@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { App } from "antd";
 import type { UploadFile } from "antd";
+import { useConfirmedAction } from "@shared/hooks";
 import { axiosClient } from "@shared/services";
 import { extractApiError } from "@shared/utils";
 import type {
@@ -110,13 +111,35 @@ export const useLocationServices = (enabled = true) =>
 /** Read once each time the form opens: a refetch would undo what was typed. */
 export const useLocationDetail = (id: string | undefined, enabled: boolean) =>
   useQuery({
-    queryKey: locationQueryKeys.detail(id),
+    queryKey: locationQueryKeys.form(id),
     queryFn: () => locationsApi.getLocationDetail(id!),
     enabled: enabled && Boolean(id),
     retry: false,
     staleTime: Infinity,
     gcTime: 0,
   });
+
+/** Why a location is locked, and what became of the last request. */
+export const useLocationLock = (id: string) =>
+  useQuery({
+    queryKey: locationQueryKeys.lock(id),
+    queryFn: () => locationsApi.getLocationDetail(id),
+    staleTime: 0,
+  });
+
+export const useRequestUnlock = (id: string, onDone: () => void) => {
+  const { message } = App.useApp();
+
+  return useConfirmedAction({
+    mutationFn: (text: string) => locationsApi.requestUnlock(id, text),
+    fallback: "Không gửi được yêu cầu mở khóa.",
+    refresh: [locationQueryKeys.all],
+    onDone: () => {
+      message.success("Đã gửi yêu cầu mở khóa.");
+      onDone();
+    },
+  });
+};
 
 export const useCreateLocation = () => {
   const queryClient = useQueryClient();

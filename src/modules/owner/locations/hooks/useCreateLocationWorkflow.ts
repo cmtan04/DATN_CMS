@@ -9,6 +9,7 @@ import type {
   UpdateLocationPayload,
 } from "../types/createLocation";
 import {
+  NO_LOCK_REASON,
   mapCreateLocationFormToRequest,
   toServicePayload,
   toServiceValues,
@@ -122,13 +123,10 @@ export const useCreateLocationWorkflow = ({
   /** What is saved now; undefined until both answers are in. */
   const savedExtras = useMemo(() => {
     if (!record || !detailQuery.data || !locationServicesQuery.data) return;
-    const services = toServiceValues(
-      detailQuery.data.services,
-      locationServicesQuery.data,
-    );
-    return (
-      services && { images: toUploadFiles(detailQuery.data.media), ...services }
-    );
+    return {
+      images: toUploadFiles(detailQuery.data.media),
+      ...toServiceValues(detailQuery.data.services),
+    };
   }, [detailQuery.data, locationServicesQuery.data, record]);
 
   const initialPosition = useMemo<SelectedPosition | null>(() => {
@@ -254,12 +252,10 @@ export const useCreateLocationWorkflow = ({
   );
 
   const submit = useCallback(
-    async (values: CreateLocationFormValues) => {
+    async () => {
       try {
-        const allValues = {
-          ...form.getFieldsValue(true),
-          ...values,
-        } as CreateLocationFormValues;
+        // Everything, not only the fields on screen that antd hands over.
+        const allValues = form.getFieldsValue(true) as CreateLocationFormValues;
         const rentalMode: RentalMode = allValues.rentalMode ?? "NIGHTLY";
         const nightlyPrice =
           rentalMode === "NIGHTLY" || rentalMode === "BOTH"
@@ -370,7 +366,7 @@ export const useCreateLocationWorkflow = ({
     try {
       const mode = (form.getFieldValue("rentalMode") as RentalMode) ?? "NIGHTLY";
       await form.validateFields(getStepFields(currentStep, mode));
-      await submit(form.getFieldsValue(true) as CreateLocationFormValues);
+      await submit();
     } catch {
       // AntD Form displays field-level validation messages.
     }
@@ -394,13 +390,13 @@ export const useCreateLocationWorkflow = ({
     extrasProblem:
       !record || savedExtras
         ? undefined
-        : record.status !== "active"
-          ? "Bật hoạt động địa điểm để sửa ảnh và dịch vụ. Các thông tin khác vẫn sửa được."
-          : detailQuery.isError ||
-              locationServicesQuery.isError ||
-              (detailQuery.data && locationServicesQuery.data)
-            ? "Không tải được ảnh và dịch vụ đang lưu. Đóng và mở lại để thử lại."
-            : "Đang tải ảnh và dịch vụ đang lưu...",
+        : detailQuery.isError || locationServicesQuery.isError
+          ? "Không tải được ảnh và dịch vụ đang lưu. Đóng và mở lại để thử lại. Các thông tin khác vẫn sửa được."
+          : "Đang tải ảnh và dịch vụ đang lưu...",
+    /** Undefined when the location is not locked. */
+    lockReason: detailQuery.data?.isLocked
+      ? (detailQuery.data.lockReason || NO_LOCK_REASON)
+      : undefined,
     isLoadingOptions:
       locationTypesQuery.isLoading || locationServicesQuery.isLoading,
     isSubmitting,

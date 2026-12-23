@@ -13,6 +13,7 @@ import {
   EyeOutlined,
   PauseCircleOutlined,
   PlayCircleOutlined,
+  UnlockOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import type { LocationRecord, RecordStatus } from "@shared/types";
@@ -22,6 +23,8 @@ export interface LocationActionHandlers {
   onView?: (record: LocationRecord) => void;
   onEdit?: (record: LocationRecord) => void;
   onToggleStatus?: (record: LocationRecord) => void;
+  /** In place of the switch, which the API refuses while locked. */
+  onRequestUnlock?: (record: LocationRecord) => void;
   onDelete?: (record: LocationRecord) => void;
   isUpdating?: (id: string) => boolean;
 }
@@ -162,7 +165,17 @@ export const getLocationColumns = (
               />
             </Tooltip>
           ) : null}
-          {handlers.onToggleStatus ? (
+          {record.status === "locked" ? (
+            <Tooltip title="Yêu cầu mở khóa">
+              <Button
+                type="text"
+                size="small"
+                aria-label="Yêu cầu mở khóa"
+                icon={<UnlockOutlined style={{ color: "#52c41a" }} />}
+                onClick={() => handlers.onRequestUnlock?.(record)}
+              />
+            </Tooltip>
+          ) : handlers.onToggleStatus ? (
             <Tooltip
               title={
                 isActive ? "Tạm ngưng hoạt động" : "Tiếp tục hoạt động"

@@ -16,7 +16,7 @@ export const useLocationManagement = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState<LocationRecord | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [selectedRecord, setSelectedRecord] = useState<LocationRecord | null>(null);
+  const [openedRecord, setSelectedRecord] = useState<LocationRecord | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const { message, modal } = App.useApp();
 
@@ -136,6 +136,11 @@ export const useLocationManagement = () => {
 
   const locationsQuery = useLocationList(queryParams);
   const updateStatus = useUpdateLocationStatus();
+  // The drawer follows its row: an admin may lock or unlock it meanwhile.
+  const selectedRecord =
+    (openedRecord &&
+      locationsQuery.data?.data.find(({ id }) => id === openedRecord.id)) ||
+    openedRecord;
 
   const handleOpenDetail = useCallback((record: LocationRecord) => {
     setSelectedRecord(record);
@@ -233,6 +238,7 @@ export const useLocationManagement = () => {
       onView: handleOpenDetail,
       onEdit: handleOpenEdit,
       onToggleStatus: handleToggleStatus,
+      onRequestUnlock: handleOpenDetail,
       onDelete: handleDeleteRecord,
       isUpdating,
     });

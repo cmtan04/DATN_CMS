@@ -4,6 +4,8 @@ export interface ServiceConfigValue {
   isFree?: boolean;
   price?: number;
   priceUnit?: string;
+  /** False: switched off for this location, and to be kept so. */
+  isActive?: boolean;
 }
 
 export type RentalMode = "NIGHTLY" | "HOURLY" | "BOTH";
@@ -222,18 +224,6 @@ export interface UpdateLocationPayload {
   address?: CreateLocationPayload["address"];
   media?: CreateLocationMediaPayload[];
   services?: CreateLocationServicePayload[];
-}
-
-export interface CreateUploadSignatureResponse {
-  cloudName: string;
-  apiKey: string;
-  timestamp: number;
-  signature: string;
-  folder: string;
-  resourceType: "image" | "video";
-  uploadUrl: string;
-  maxFileSize: number;
-  allowedMimeTypes: string[];
 }
 
 export interface CloudinaryUploadResponse {
