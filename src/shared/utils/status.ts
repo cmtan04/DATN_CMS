@@ -9,6 +9,7 @@ export const statusLabel: Record<RecordStatus, string> = {
   checked_in: 'Đã check-in',
   cancelled: 'Đã hủy',
   completed: 'Hoàn tất',
+  no_show: 'Không đến',
   processing: 'Đang xử lý',
   failed: 'Thất bại',
   open: 'Mới mở',
@@ -26,6 +27,7 @@ export const statusColor: Record<RecordStatus, string> = {
   checked_in: 'cyan',
   cancelled: 'red',
   completed: 'green',
+  no_show: 'volcano',
   processing: 'cyan',
   failed: 'red',
   open: 'orange',
@@ -40,3 +42,11 @@ export const formatCurrency = (value: number) =>
     currency: 'VND',
     maximumFractionDigits: 0,
   }).format(value)
+
+/** Short money labels for chart axes: 1.5tr, 37.5k, 500đ. */
+export const formatAxisMoney = (value: number) => {
+  const size = Math.abs(value)
+  if (size >= 1_000_000) return `${+(value / 1_000_000).toFixed(1)}tr`
+  if (size >= 1_000) return `${+(value / 1_000).toFixed(1)}k`
+  return value === 0 ? '0' : `${value}đ`
+}

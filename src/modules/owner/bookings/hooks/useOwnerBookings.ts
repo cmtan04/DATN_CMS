@@ -12,6 +12,7 @@ import type {
 } from "@shared/types";
 import { axiosClient, cmsMockService } from "@shared/services";
 import { isMockModeEnabled } from "@shared/services/mock/mockConfig";
+import { RECORD_STATUS_TO_API, toRecordStatus } from "@shared/utils";
 import { bookingToolbarConfig, getBookingColumns } from "../config";
 import type { BookingActionHandlers } from "../config/bookingColumns";
 
@@ -56,30 +57,13 @@ interface OwnerBookingsApiResponse {
   };
 }
 
-const BOOKING_STATUS_TO_RECORD: Record<number, RecordStatus> = {
-  0: "pending",
-  1: "pending",
-  2: "confirmed",
-  3: "cancelled",
-  4: "completed",
-  5: "checked_in",
-};
-
-const RECORD_STATUS_TO_API: Partial<Record<RecordStatus, number>> = {
-  pending: 1,
-  confirmed: 2,
-  cancelled: 3,
-  completed: 4,
-  checked_in: 5,
-};
-
 const mapApiBookingToRecord = (item: OwnerBookingApiItem): LocationRecord => ({
   id: String(item.id),
   title: `${item.bookingCode} - ${item.locationName}`,
   subtitle: item.guest.fullName || item.guest.email || `Khách #${item.guest.id}`,
   owner: item.guest.fullName || item.guest.email || `Khách #${item.guest.id}`,
   locationName: item.locationName,
-  status: BOOKING_STATUS_TO_RECORD[item.status] ?? "pending",
+  status: toRecordStatus(item.status),
   amount: item.totalAmount,
   bookingType: item.bookingType,
   date: item.startDate ?? item.createdAt,

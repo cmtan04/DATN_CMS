@@ -54,7 +54,7 @@ export const getCustomerColumns = (): ColumnsType<LocationRecord> => [
     ),
   },
   {
-    title: "Tổng chi tiêu",
+    title: "Giá trị đơn",
     dataIndex: "amount",
     key: "amount",
     width: 150,

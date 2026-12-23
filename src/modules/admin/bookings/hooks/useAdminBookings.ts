@@ -3,14 +3,47 @@ import { useSearchParams } from "react-router-dom";
 import type { TablePaginationConfig } from "antd/es/table";
 import { useQuery } from "@tanstack/react-query";
 import type {
+  BookingType,
   LocationRecord,
   ListRecordsParams,
   PaginatedResponse,
   RecordStatus,
   SortOrder,
 } from "@shared/types";
-import { cmsMockService } from "@shared/services";
+import { axiosClient, cmsMockService } from "@shared/services";
+import { isMockModeEnabled } from "@shared/services/mock/mockConfig";
+import { RECORD_STATUS_TO_API, toRecordStatus } from "@shared/utils";
 import { adminBookingToolbarConfig, getAdminBookingColumns } from "../config";
+
+interface AdminBookingApiItem {
+  id: number;
+  bookingCode: string;
+  bookingType: BookingType;
+  status: number;
+  startDate: string;
+  endDate: string;
+  startTime: string | null;
+  endTime: string | null;
+  totalAmount: number;
+  createdAt: string;
+  location: { id: number; name: string | null };
+  guest: { id: number; fullName: string | null; email: string | null };
+  owner: { id: number | null; fullName: string | null };
+}
+
+const mapApiBookingToRecord = (item: AdminBookingApiItem): LocationRecord => ({
+  id: String(item.id),
+  title: `${item.bookingCode} - ${item.guest.fullName || item.guest.email || `Khách #${item.guest.id}`}`,
+  subtitle: item.location.name || `Địa điểm #${item.location.id}`,
+  owner: item.owner.fullName ?? "",
+  locationName: item.location.name ?? undefined,
+  status: toRecordStatus(item.status),
+  amount: item.totalAmount,
+  bookingType: item.bookingType,
+  date: item.createdAt,
+  startTime: item.startTime ?? item.startDate,
+  endTime: item.endTime ?? item.endDate,
+});
 
 interface UseAdminBookingsOptions {
   onView?: (record: LocationRecord) => void;
@@ -126,6 +159,22 @@ export const useAdminBookings = (options: UseAdminBookingsOptions = {}) => {
   const bookingsQuery = useQuery<PaginatedResponse<LocationRecord>>({
     queryKey: ["admin-bookings", queryParams],
     queryFn: async () => {
+      if (!isMockModeEnabled()) {
+        const { data } = await axiosClient.get<
+          PaginatedResponse<AdminBookingApiItem>
+        >("/admin/bookings", {
+          params: {
+            page,
+            limit,
+            sortBy,
+            sortOrder,
+            search: keyword || undefined,
+            status: status && RECORD_STATUS_TO_API[status],
+          },
+        });
+        return { data: data.data.map(mapApiBookingToRecord), meta: data.meta };
+      }
+
       const records = await cmsMockService.listRecords(queryParams);
       const total = records.length;
       const start = (page - 1) * limit;

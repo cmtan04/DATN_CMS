@@ -13,7 +13,7 @@ import {
 } from "recharts";
 import { useTheme } from "@app/providers";
 import type { DashboardStatusPoint, DashboardTrendPoint } from "@shared/types";
-import { formatCurrency } from "@shared/utils";
+import { formatAxisMoney, formatCurrency } from "@shared/utils";
 import "./styles.scss";
 
 interface DashboardChartsProps {
@@ -119,7 +119,7 @@ export function DashboardCharts({
                     fontSize={12}
                     tickLine={false}
                     axisLine={false}
-                    tickFormatter={(value) => `${Number(value) / 1000000}tr`}
+                    tickFormatter={formatAxisMoney}
                   />
                   <YAxis yAxisId="bookings" orientation="right" hide />
                   <Tooltip

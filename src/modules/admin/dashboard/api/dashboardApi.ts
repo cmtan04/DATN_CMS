@@ -1,6 +1,14 @@
 import { axiosClient, cmsMockService } from "@shared/services";
 import { isMockModeEnabled } from "@shared/services/mock/mockConfig";
-import { formatCurrency } from "@shared/utils";
+import {
+  formatCurrency,
+  toRecentRecords,
+  toStatusBreakdown,
+  toTrendSeries,
+  type ApiBookingStatusCounts,
+  type ApiRecentBooking,
+  type ApiReportPoint,
+} from "@shared/utils";
 import type { DashboardData } from "@shared/types";
 
 interface AdminDashboardResponse {
@@ -9,6 +17,9 @@ interface AdminDashboardResponse {
   totalLocations: number;
   totalBookings: number;
   totalRevenue: number;
+  statusCounts: ApiBookingStatusCounts;
+  series: ApiReportPoint[];
+  recentBookings: ApiRecentBooking[];
   pendingQueues: {
     ownerApplications: number;
     refundRequests: number;
@@ -53,9 +64,9 @@ export const dashboardApi = {
           tone: "red",
         },
       ],
-      trendSeries: [],
-      statusBreakdown: [],
-      recentRecords: [],
+      trendSeries: toTrendSeries(data.series),
+      statusBreakdown: toStatusBreakdown(data.statusCounts),
+      recentRecords: toRecentRecords(data.recentBookings),
     };
   },
 };

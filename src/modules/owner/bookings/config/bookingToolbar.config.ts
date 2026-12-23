@@ -12,6 +12,7 @@ export const bookingToolbarConfig: SectionToolbarConfig = {
         { label: "Đã check-in", value: "checked_in" },
         { label: "Hoàn tất", value: "completed" },
         { label: "Đã hủy", value: "cancelled" },
+        { label: "Không đến", value: "no_show" },
       ],
       width: 160,
     },
