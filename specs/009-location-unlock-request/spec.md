@@ -133,7 +133,7 @@ Chủ cơ sở đổi thứ tự tệp và chọn ảnh bìa.
 - **FR-007**: Quản trị viên MUST xem được đủ nội dung địa điểm trước khi quyết định, ngay từ trang đó.
 - **FR-008**: Mở khóa MUST có bước xác nhận; từ chối MUST có lý do 1–500 ký tự.
 - **FR-009**: Sau mỗi thao tác, dù thành công hay lỗi, dữ liệu liên quan MUST được đọc lại; danh sách địa điểm của quản trị viên cũng vậy. Khi đang đọc lại, nút thao tác bị khóa.
-- **FR-010**: Form địa điểm MUST nhận tối đa 8 tệp gồm ít nhất 1 ảnh (JPEG, PNG, WebP ≤ 10 MB) và tối đa 1 video (MP4, WebM, MOV ≤ 50 MB), kiểm tra trước khi tải lên.
+- **FR-010**: Khi tạo mới hoặc khi danh sách tệp thay đổi, form địa điểm MUST nhận tối đa 8 tệp gồm ít nhất 1 ảnh (JPEG, PNG, WebP ≤ 10 MB) và tối đa 1 video (MP4, WebM, MOV ≤ 50 MB), kiểm tra trước khi tải lên.
 - **FR-011**: Form MUST NOT tự bỏ tệp vượt giới hạn; phải báo lỗi để người dùng tự chọn.
 - **FR-012**: Chủ cơ sở MUST đổi được thứ tự tệp và chọn ảnh bìa.
 - **FR-013**: `LOCATION_UNLOCK_REQUESTED` và `LOCATION_UNLOCK_REJECTED` MUST có nhãn và trang đích.

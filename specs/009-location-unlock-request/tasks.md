@@ -14,7 +14,7 @@
 
 ## Phase 3: User Story 1 - Sửa khi đang đóng (P1) 🎯 MVP
 
-- [ ] T003 [US1] Ca hỏng trong `src/modules/owner/locations/hooks/useCreateLocationWorkflow.test.ts`, `src/modules/owner/locations/components/CreateLocationModal/index.test.tsx`: địa điểm khóa và ẩn nạp đủ ảnh, dịch vụ; chỉ sửa tên không gửi `media`, `services`; dịch vụ tắt vẫn tắt; hai dịch vụ trùng tên; lý do khóa trong form; đọc lỗi; đọc lại giữa chừng không đổi mốc so sánh. Sửa các ca ghi lại hành vi bị gỡ: khớp theo tên và "Bật hoạt động địa điểm" trong `CreateLocationModal/index.test.tsx`, API giả `GET /locations/3` trong `e2e/cms-api-integration.spec.ts`
+- [ ] T003 [US1] Ca hỏng trong `src/modules/owner/locations/hooks/useCreateLocationWorkflow.test.ts`, `src/modules/owner/locations/components/CreateLocationModal/index.test.tsx`: địa điểm khóa và ẩn nạp đủ ảnh, dịch vụ; chỉ sửa tên không gửi `media`, `services`; dịch vụ tắt vẫn tắt và có nhãn "(đang tắt)"; hai dịch vụ trùng tên; lý do khóa trong form; đọc lỗi; đọc lại giữa chừng không đổi mốc so sánh. Sửa các ca ghi lại hành vi bị gỡ: khớp theo tên và "Bật hoạt động địa điểm" trong `CreateLocationModal/index.test.tsx`, API giả `GET /locations/3` (dịch vụ thiếu `serviceId`) trong `e2e/cms-api-integration.spec.ts`
 - [ ] T004 [US1] `src/modules/owner/locations/`: `api/location.api.ts` đọc `/owner/location/:id` và bỏ `createUploadSignature`; `utils/createLocationRequest.ts` dùng `serviceId`, giữ `isActive`; `hooks/useCreateLocationWorkflow.ts` bỏ giới hạn trạng thái; form hiện lý do khóa, nhãn "(đang tắt)" (FR-001, FR-002, FR-003, R1, R2)
 
 ## Phase 4: User Story 2 - Xin mở khóa (P1)
