@@ -28,12 +28,14 @@ export const refundActions = ({
 
   return {
     approve: waiting && hasAccount,
-    // The API also lets a refund waiting for the guest be claimed, but the
-    // account it still holds is the one in doubt: withdraw the request first.
-    claim: waiting && hasAccount,
+    // A refund waiting for the guest may hold an account in doubt: withdraw
+    // the request first. Without any account the guest is asked directly.
+    claim: hasAccount ? waiting : askedGuest,
     requestBankUpdate: waiting,
     cancelBankUpdate: askedGuest && hasAccount,
-    reject: waiting || askedGuest,
+    // Only refunds the guest is owed in full start without an account, and the
+    // API never lets those be rejected.
+    reject: waiting || (askedGuest && hasAccount),
     settle: status === "MANUAL",
   };
 };

@@ -54,6 +54,21 @@ const noteLabel = (status: RefundRow["status"]) => {
   return "Ghi chú";
 };
 
+/** The note is emailed to the guest as it is, so it must not hold a full number. */
+const paidAccountRules = [
+  {
+    required: true,
+    whitespace: true,
+    message: "Vui lòng ghi tài khoản đã chuyển tới.",
+  },
+  {
+    validator: (_: unknown, value?: string) =>
+      !value?.trim() || (/\d{4}/.test(value) && !/\d(?:[ .-]?\d){5}/.test(value))
+        ? Promise.resolve()
+        : Promise.reject(new Error("Chỉ ghi 4 số cuối của tài khoản.")),
+  },
+];
+
 const reasonPanels = {
   reject: {
     label: "Lý do từ chối",
@@ -94,6 +109,7 @@ export function RefundModal({
 
   const actions = refundActions(refund);
   const waiting = refund.status === "PENDING" || refund.status === "FAILED";
+  const noAccount = !refund.accountNumber;
   const settled = ["COMPLETED", "REJECTED", "CANCELLED"].includes(refund.status);
   const heldByOther = refund.status === "MANUAL" && refund.manualBy !== adminId;
 
@@ -235,7 +251,9 @@ export function RefundModal({
             {
               key: "account",
               label: "Tới",
-              children: `${refund.bankName} · ${refund.accountNumber} · ${refund.accountHolder}`,
+              children: noAccount
+                ? values.adminNote?.trim()
+                : `${refund.bankName} · ${refund.accountNumber} · ${refund.accountHolder}`,
             },
             { key: "reference", label: "Mã giao dịch", children: reference },
           ]}
@@ -333,7 +351,8 @@ export function RefundModal({
           },
         ]
       : []),
-    ...(refund.adminNote
+    // Cancelled by an admin: the note repeats the reason above.
+    ...(refund.adminNote && refund.adminNote !== refund.reason
       ? [
           {
             key: "note",
@@ -492,7 +511,9 @@ export function RefundModal({
             type="info"
             showIcon
             title={
-              noChannel
+              noAccount
+                ? "Khách chưa khai tài khoản. Có thể liên hệ khách để lấy tài khoản, bấm “Nhận chuyển tay” rồi mới chuyển tiền."
+                : noChannel
                 ? `${noChannel} Muốn chuyển tay, bấm “Nhận chuyển tay” trước khi chuyển tiền để không ai chuyển trùng.`
                 : "Muốn chuyển tay, bấm “Nhận chuyển tay” trước khi chuyển tiền để không ai chuyển trùng."
             }
@@ -553,8 +574,19 @@ export function RefundModal({
             >
               <Input maxLength={100} autoComplete="off" />
             </Form.Item>
-            <Form.Item name="adminNote" label="Ghi chú">
-              <Input maxLength={500} />
+            <Form.Item
+              name="adminNote"
+              label={noAccount ? "Tài khoản đã chuyển tới" : "Ghi chú"}
+              extra={
+                noAccount &&
+                "Ghi ngân hàng, 4 số cuối và chủ tài khoản. Khách nhận được nội dung này qua thông báo và email."
+              }
+              rules={noAccount ? paidAccountRules : undefined}
+            >
+              <Input
+                maxLength={500}
+                placeholder={noAccount ? "Ví dụ: ACB, ****6655, NGUYEN VAN A" : undefined}
+              />
             </Form.Item>
           </Form>
         )}
