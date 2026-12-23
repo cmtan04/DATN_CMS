@@ -68,7 +68,7 @@ Khi mất mạng hoặc hệ thống lỗi, người dùng biết thao tác chư
 
 - **SC-001**: Số chưa đọc về 0 bằng 1 lần bấm sau khi mở bảng thông báo mở từ chuông, dù có hơn 100 thông báo.
 - **SC-002**: 0 lần hiện "đã đọc" khi hệ thống chưa xác nhận.
-- **SC-003**: Mọi kiểm thử thông báo có từ trước vẫn đạt mà không phải sửa kỳ vọng.
+- **SC-003**: Mọi kiểm thử thông báo có từ trước vẫn đạt mà không phải sửa kỳ vọng, trừ bộ live vốn đã sai từ spec 019 của `be-datn` (kết quả hồ sơ Chủ cơ sở không còn ở CMS).
 
 ## Assumptions
 
