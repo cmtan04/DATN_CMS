@@ -36,7 +36,7 @@ Viết lại màn hoàn tiền theo quy trình chuyển tay của backend, thêm
 |---|---|
 | I. Tách module và vai trò | Đạt. `modules/questions` theo mẫu `modules/reviews`; route tách `/admin/questions` và `/owner/questions` |
 | II. Phiên CMS | Đạt. Mọi lệnh gọi qua `axiosClient`; giao diện hiện lỗi 401, 403, 409 của backend |
-| III. Độ tin cậy vận hành | Đạt. Xác nhận trước khi trả lại, từ chối, ẩn; hiện lý do từ backend |
+| III. Độ tin cậy vận hành | Đạt. Xác nhận trước khi ghi nhận đã chuyển, trả lại, từ chối, ẩn; hiện lý do từ backend |
 | IV. Hệ thiết kế | Đạt. Dùng Ant Design và token hiện có; dữ liệu máy chủ nằm trong TanStack Query |
 | V. Kiểm chứng và tối giản | Đạt. Không thêm thư viện; lint, build, unit, E2E giả lập và E2E thật |
 
@@ -56,10 +56,11 @@ Mã đơn | Khách | Địa điểm | Số tiền hoàn (tỷ lệ) | Tài kho�
 
 Chi tiết (cửa sổ 600px)
   [Cảnh báo: người khác đang giữ | Lỗi chuyển gần nhất]   <- khi có
-  Bảng thông tin: đơn, khách, thời gian, số tiền, tài khoản nhận (nút sao chép số tài khoản, số tiền)
+  Bảng thông tin: đơn, khách, thời gian, số tiền, tài khoản nhận (nút sao chép số tài khoản, số tiền chỉ khi đang chuyển tay)
   Đang chuyển tay: ô "Mã giao dịch ngân hàng" *, ô "Ghi chú"
   Chân: [Từ chối] [Yêu cầu cập nhật tài khoản]                    [Nhận chuyển tay]
         [Trả lại]                                          [Ghi nhận đã chuyển]
+  Ghi nhận -> hộp xác nhận nêu số tiền, tài khoản, mã giao dịch
 ```
 
 Màu trạng thái: chờ xử lý vàng; đang chuyển tự động và chuyển tay xanh dương; chuyển lỗi đỏ; chờ khách cập nhật cam; đã hoàn xanh lá; từ chối và đã hủy xám. Luôn có chữ, không dựa vào màu.

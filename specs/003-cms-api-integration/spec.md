@@ -20,8 +20,8 @@ Quản trị viên tìm yêu cầu hoàn tiền, nhận chuyển, chuyển kho�
 
 **Acceptance Scenarios**:
 
-1. **Given** yêu cầu "Chờ xử lý" hoặc "Chuyển lỗi", **When** Quản trị viên bấm "Nhận chuyển tay", **Then** yêu cầu thành "Đang chuyển tay" và cửa sổ vẫn mở, hiện số tiền cùng tài khoản nhận và ô nhập mã giao dịch.
-2. **Given** yêu cầu do mình đang giữ, **When** nhập mã giao dịch và xác nhận, **Then** yêu cầu thành "Đã hoàn tiền". Bỏ trống mã thì không gửi được.
+1. **Given** yêu cầu "Chờ xử lý" hoặc "Chuyển lỗi", **When** Quản trị viên bấm "Nhận chuyển tay", **Then** yêu cầu thành "Đang chuyển tay" và cửa sổ vẫn mở, hiện số tiền cùng tài khoản nhận mới nhất và ô nhập mã giao dịch.
+2. **Given** yêu cầu do mình đang giữ, **When** nhập mã giao dịch, bấm ghi nhận và xác nhận lại số tiền, tài khoản, mã, **Then** yêu cầu thành "Đã hoàn tiền". Bỏ trống mã thì không gửi được.
 3. **Given** yêu cầu do mình đang giữ, **When** bấm "Trả lại" và xác nhận chưa chuyển tiền, **Then** yêu cầu rời trạng thái chuyển tay.
 4. **Given** yêu cầu do quản trị viên khác giữ, **When** mở chi tiết, **Then** màn hình cảnh báo không chuyển tiền. Hệ thống từ chối thao tác thì lý do được hiện và cửa sổ giữ nguyên nội dung đã nhập.
 5. **Given** tài khoản nhận sai, **When** gửi yêu cầu khách cập nhật kèm lý do, **Then** yêu cầu thành "Chờ khách cập nhật tài khoản". Có thể rút lại khi khách đã từng khai tài khoản.
@@ -76,7 +76,7 @@ Quản trị viên tìm câu hỏi và ẩn hoặc hiện lại.
 2. **Given** màn người dùng, **When** đổi thứ tự ngày tham gia, **Then** danh sách đổi theo. Nhãn vai trò đúng với từng tài khoản.
 3. **Given** biểu mẫu địa điểm, **When** chọn loại hình hoặc tiện ích, **Then** chỉ có mục đang bật. Loại hình đã tắt mà địa điểm đang dùng vẫn hiện, có ghi "đã ngừng".
 4. **Given** biểu mẫu địa điểm, **When** gõ tên tiện ích không có, **Then** không có nút tạo mới.
-5. **Given** thêm loại hình, **When** nhập mã, **Then** không nhập được quá 15 ký tự. Trùng tên hoặc đang được dùng thì lý do từ hệ thống hiện ra.
+5. **Given** thêm loại hình, **When** nhập mã, **Then** không nhập được quá 15 ký tự. Trùng mã hoặc đang được dùng thì lý do từ hệ thống hiện ra.
 
 ---
 
@@ -99,7 +99,9 @@ Quản trị viên tìm câu hỏi và ẩn hoặc hiện lại.
 - Hai quản trị viên cùng nhận một yêu cầu: người sau thấy lý do từ chối, danh sách được tải lại.
 - Mất mạng sau khi nhận chuyển: mở lại yêu cầu vẫn thấy đang giữ và nhập mã được.
 - Mã giao dịch đã dùng cho khoản khác: lý do hiện ra, mã đã nhập giữ nguyên.
-- Khách chưa khai tài khoản nhận: không nhận chuyển tay và không rút yêu cầu cập nhật được.
+- Khách chưa khai tài khoản nhận: không rút yêu cầu cập nhật được.
+- Khách đổi tài khoản trong lúc Quản trị viên đang mở yêu cầu: sau khi nhận chuyển, màn hình hiện tài khoản mới.
+- Người giữ đã nghỉ: người thay phải đối chiếu sao kê hoặc hỏi người giữ trước khi trả lại.
 - Đang lọc theo trạng thái mà thao tác làm yêu cầu rời danh sách: cửa sổ đang mở không biến mất.
 - Trang hiện tại vượt số trang sau khi dữ liệu giảm: quay về trang cuối còn dữ liệu.
 - Danh sách trống hoặc tải lỗi: có thông điệp riêng; lỗi có nút thử lại.
@@ -112,11 +114,11 @@ Quản trị viên tìm câu hỏi và ẩn hoặc hiện lại.
 - **FR-001**: Danh sách hoàn tiền MUST tìm, lọc, sắp xếp và phân trang trên toàn bộ dữ liệu.
 - **FR-002**: CMS MUST hiện đúng tám trạng thái hoàn tiền: Chờ xử lý, Đang chuyển tự động, Đang chuyển tay, Chuyển lỗi, Chờ khách cập nhật tài khoản, Đã hoàn tiền, Từ chối, Đã hủy.
 - **FR-003**: CMS MUST chỉ hiện các thao tác hợp lệ với trạng thái theo bảng ở mục Key Entities.
-- **FR-004**: Quản trị viên MUST nhận chuyển tay trước khi thấy ô ghi nhận; ghi nhận MUST có mã giao dịch 1–100 ký tự.
-- **FR-005**: Trả lại yêu cầu MUST cần xác nhận rõ là chưa chuyển tiền.
+- **FR-004**: Quản trị viên MUST nhận chuyển tay trước khi thấy ô ghi nhận và nút sao chép tài khoản. Tài khoản và số tiền hiện sau khi nhận MUST là dữ liệu hệ thống vừa trả về. Ghi nhận MUST có mã giao dịch 1–100 ký tự và một bước xác nhận nêu số tiền, tài khoản, mã.
+- **FR-005**: Trả lại yêu cầu MUST cần tích chọn "Tôi chắc chắn chưa chuyển tiền". Khi người khác đang giữ, lời xác nhận MUST là đã đối chiếu sao kê hoặc hỏi người giữ.
 - **FR-006**: Yêu cầu khách cập nhật tài khoản và từ chối MUST có lý do 1–500 ký tự.
 - **FR-007**: Chi tiết hoàn tiền MUST hiện lý do từ chối hoặc lý do yêu cầu cập nhật, mã giao dịch và lỗi chuyển khi có.
-- **FR-008**: Khi yêu cầu do quản trị viên khác giữ, CMS MUST cảnh báo không chuyển tiền.
+- **FR-008**: Khi yêu cầu đang chuyển tay do quản trị viên khác giữ, CMS MUST cảnh báo không chuyển tiền.
 - **FR-009**: Chủ cơ sở MUST xem, lọc (chờ trả lời, đã trả lời, tất cả; theo địa điểm), trả lời và sửa câu trả lời.
 - **FR-010**: Màn Hỏi đáp của Chủ cơ sở MUST hiện tổng số câu chờ.
 - **FR-011**: Quản trị viên MUST tìm, lọc theo ẩn hoặc hiện, ẩn và hiện lại câu hỏi; ẩn cần xác nhận.
@@ -129,6 +131,7 @@ Quản trị viên tìm câu hỏi và ẩn hoặc hiện lại.
 - **FR-018**: Danh sách khách hàng MUST giải thích khi liên hệ chưa mở; gợi ý tìm kiếm MUST khớp với khả năng tìm.
 - **FR-019**: Mọi thao tác ghi ở các màn trên MUST hiện lý do từ hệ thống khi thất bại, không mất nội dung đang nhập và không gửi hai lần khi bấm liên tiếp.
 - **FR-020**: Các màn mới MUST chỉ mở được bởi đúng vai trò.
+- **FR-022**: Số dòng mỗi trang MUST không vượt mức hệ thống cho phép ở từng màn, kể cả khi sửa trên URL.
 - **FR-021**: Chế độ dữ liệu mẫu MUST vẫn dùng được với màn hoàn tiền và hỏi đáp.
 
 ### Key Entities
@@ -138,7 +141,7 @@ Quản trị viên tìm câu hỏi và ẩn hoặc hiện lại.
   | Trạng thái | Thao tác |
   |---|---|
   | Chờ xử lý, Chuyển lỗi | Nhận chuyển tay · Yêu cầu cập nhật tài khoản · Từ chối |
-  | Chờ khách cập nhật tài khoản | Rút yêu cầu và Nhận chuyển tay (khi đã có tài khoản) · Từ chối |
+  | Chờ khách cập nhật tài khoản | Rút yêu cầu (khi đã có tài khoản) · Từ chối |
   | Đang chuyển tay | Ghi nhận đã chuyển · Trả lại |
   | Đang chuyển tự động, Đã hoàn tiền, Từ chối, Đã hủy | Không có |
 
@@ -171,6 +174,7 @@ Quản trị viên tìm câu hỏi và ẩn hoặc hiện lại.
 | A-04 | GAP | Mặc định của màn Hỏi đáp | Chủ cơ sở: "Chờ trả lời". Quản trị viên: tất cả | ASSUMED | — | US2, US3 |
 | A-05 | GAP | Vị trí menu | Mục "Hỏi đáp" ngay dưới mục đánh giá, ở cả hai vai trò | ASSUMED | — | US2, US3 |
 | A-06 | GAP | Lọc theo loại hình ở danh sách địa điểm | Vẫn gồm loại đã tắt, vì có thể còn địa điểm dùng | ASSUMED | Hợp đồng 014 | FR-015 |
+| A-07 | GAP | Backend cho nhận chuyển khi đang chờ khách cập nhật tài khoản | CMS không hiện nút này: tài khoản còn lại chính là tài khoản đang bị nghi sai. Muốn chuyển thì rút yêu cầu trước | ASSUMED | Phân tích độc lập | FR-003 |
 | C-01 | CONFLICT | UC-10.4 cũ: từ "Chờ" hoàn tất ngay | Theo hợp đồng 012: phải nhận chuyển tay trước | CONFIRMED | Spec 012 đã duyệt | FR-004 |
 | C-02 | CONFLICT | UC-07: Chủ cơ sở tạo tiện ích trong biểu mẫu | Theo hợp đồng 014: chỉ Quản trị viên | CONFIRMED | Spec 014 đã duyệt | FR-015 |
 
@@ -178,4 +182,4 @@ Quản trị viên tìm câu hỏi và ẩn hoặc hiện lại.
 
 ### Session 2026-12-23
 
-- Q: Phạm vi đợt 1? → A: Người dùng chọn "Chạy đợt 1": sửa màn sai, hoàn tiền chuyển tay, hỏi đáp, liên hệ. Rà soát theo bảng phân loại không còn câu hỏi chặn; các chọn lựa nhỏ ghi ở A-01 đến A-06.
+- Q: Phạm vi đợt 1? → A: Người dùng chọn "Chạy đợt 1": sửa màn sai, hoàn tiền chuyển tay, hỏi đáp, liên hệ. Rà soát theo bảng phân loại không còn câu hỏi chặn; các chọn lựa nhỏ ghi ở A-01 đến A-07.

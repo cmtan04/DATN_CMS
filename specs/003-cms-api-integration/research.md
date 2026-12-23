@@ -10,7 +10,9 @@ Khảo sát bằng cách đọc trực tiếp mã CMS và backend trên `origin/
 
 ## R2. Cửa sổ hoàn tiền sau khi thao tác
 
-- **Decision**: Trang giữ bản sao yêu cầu đang mở. Dòng mới nhất trong danh sách thắng bản sao; nhận chuyển thành công thì cập nhật bản sao thành `MANUAL` với người giữ là mình.
+- **Decision**: Trang giữ bản sao yêu cầu đang mở. Nhận chuyển thành công thì trộn toàn bộ phản hồi của `manual-claim` vào bản sao: số tiền, tài khoản, trạng thái, người giữ, `updatedAt`. Giữa bản sao và dòng trong danh sách, bên có `updatedAt` mới hơn thắng.
+- Thao tác khác thành công thì đóng cửa sổ. Thao tác bị từ chối thì tải lại danh sách; nếu yêu cầu không còn trong danh sách, các nút bị khóa và có lời nhắc mở lại yêu cầu.
+- Tài khoản không đổi được khi đang chuyển tay (`PUT /transactions/refund-account` chỉ nhận ở `NEEDS_BANK_INFO`), nên dữ liệu trả về lúc nhận là dữ liệu cuối.
 - **Rationale**: API không có chi tiết từng yêu cầu. Đang lọc "Chờ xử lý" thì yêu cầu rời danh sách ngay khi được nhận, mà bước tiếp theo nằm trong chính cửa sổ đó.
 - **Alternatives considered**: Tìm lại theo mã đơn: thêm một lệnh gọi mà không chắc trả về một dòng.
 
@@ -33,11 +35,12 @@ Khảo sát bằng cách đọc trực tiếp mã CMS và backend trên `origin/
 
 ## R6. Dữ liệu mẫu
 
-- **Decision**: Dữ liệu mẫu trả đúng dạng API thật cho hoàn tiền và hỏi đáp, gồm lọc, phân trang và các bước chuyển tay. Bỏ các nhánh `isMockModeEnabled()` trong màn hoàn tiền.
+- **Decision**: Dữ liệu mẫu trả đúng dạng API thật cho hoàn tiền và hỏi đáp, gồm lọc, phân trang và các bước chuyển tay. Bỏ các nhánh `isMockModeEnabled()` trong màn hoàn tiền. Đổi `STORAGE_KEY` của dữ liệu mẫu sang `v3`, vì bản đã lưu trong trình duyệt có dạng cũ.
 - **Rationale**: Nhánh riêng khiến màn hình chạy hai luồng khác nhau, và luồng mẫu đang che lỗi của luồng thật.
 
 ## R7. Thứ tự và tìm kiếm
 
 - `sortBy=date` của hoàn tiền là ngày tạo yêu cầu, nên nhãn là "Ngày yêu cầu", không phải "Thời gian hủy".
 - `search` của câu hỏi và hoàn tiền không phân biệt dấu tiếng Việt chữ thường, chữ hoa ở backend; CMS chỉ gửi nguyên văn đã cắt khoảng trắng.
-- Trang vượt quá `totalPages` thì đặt lại về trang cuối.
+- Trang vượt quá `max(1, totalPages)` thì đặt lại về trang cuối.
+- Hỏi đáp nhận tối đa 50 dòng mỗi trang, các danh sách khác 100. `useListParams` nhận `maxLimit` và cắt giá trị trên URL; `DataTable` nhận `pageSizeOptions` tùy chọn, mặc định như cũ.
