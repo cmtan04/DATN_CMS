@@ -142,6 +142,7 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 ### `UC-07.1`: Thêm mới địa điểm / phòng
 - **Status**: `[PASS]` *(wired to `POST /owner/location` with validated BE DTOs)*
 - **Update (`2026-12-23`, spec `003-cms-api-integration`)**: the form offers active types and services only; services can no longer be created from it. Verified by mocked and live `e2e/cms-api-integration*.spec.ts`.
+- **Update (`2026-12-23`, branch `fix/location-form-contract`)**: sends the required `maxGuestCount`; single-room types are read from `canHaveMultiRoom`.
 
 ### `UC-07.2`: Cấu hình biểu giá (Theo giờ & Theo đêm)
 - **Status**: `[PASS]`
@@ -152,6 +153,7 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 
 ### `UC-07.4`: Tải lên và quản lý hình ảnh
 - **Status**: `[PASS]`
+- **Update (`2026-12-23`, branch `fix/location-form-contract`)**: images are uploaded on create and edit (they were dropped before); saved images and services are loaded for editing, for active locations only because the API shows no others. No video upload.
 
 ### `UC-07.5`: Bật / tắt trạng thái hoạt động
 - **Status**: `[PASS]`

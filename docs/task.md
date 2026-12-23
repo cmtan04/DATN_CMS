@@ -59,4 +59,8 @@
   - Known, not from this change: mocked `UC-01.5 & UC-01.7` still fails (see batch 1).
 - [x] **Owner registration removed from the CMS** (`2026-12-23`, branch `refactor/remove-owner-register`)
   - Owners register on the web and mobile apps; `/register-owner` now leads to the login page. `UC-01.7` is `N/A` here, and earlier notes about its missing link no longer apply.
+- [x] **Location form matches the API** (`2026-12-23`, branch `fix/location-form-contract`)
+  - Creating a location sends `maxGuestCount` (the API refused it without) and uploads the chosen images, which were dropped. Editing loads the saved images and services and sends them only when they changed. Single-room types are read from `canHaveMultiRoom`.
+  - Known: the API shows images and services of active locations only, so they cannot be edited while a location is hidden or locked. No video upload.
+  - Verified: lint/build `0`, unit `242/242`, mocked E2E for the suites touched (run several dev servers at once and pages load blank at random), live `cms-api-integration-live` and `uc05-checkin-checkout-live` on temporary schemas, independent review `0` blockers (its 5 minor findings are fixed).
 - [ ] **NEXT ->** compare `fe-datn` and `mobile-app` with the new backend API; no known work is left in the CMS
