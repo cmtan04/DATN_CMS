@@ -52,7 +52,10 @@ export function RequestedLocationDrawer({
     <LocationDetailDrawer
       open
       onClose={onClose}
-      record={mapLocationToRecord({ ...detail.data, thumbnailMedia: null })}
+      record={{
+        ...mapLocationToRecord({ ...detail.data, thumbnailMedia: null }),
+        owner: request.owner.fullName || request.owner.email || "-",
+      }}
       actions={actions}
       notice={
         <Alert
@@ -78,7 +81,14 @@ export function RequestedLocationDrawer({
         )
       }
     >
-      <Descriptions column={1} bordered size="small" title="Nội dung khách sẽ thấy">
+      <Descriptions column={1} bordered size="small" title="Nội dung cần xem">
+        {detail.data.isLocked && (
+          <Descriptions.Item label="Lý do khóa">
+            <div className="unlock-requests-page__text">
+              {detail.data.lockReason || "Không có lý do được lưu"}
+            </div>
+          </Descriptions.Item>
+        )}
         <Descriptions.Item label="Mô tả">
           <div className="unlock-requests-page__text">{description || "Chưa có"}</div>
         </Descriptions.Item>

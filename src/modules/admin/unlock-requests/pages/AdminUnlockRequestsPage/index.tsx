@@ -114,7 +114,7 @@ export function AdminUnlockRequestsPage() {
     {
       title: "Địa điểm",
       key: "location",
-      width: 240,
+      width: 210,
       render: (_, { location }) => (
         <div className="unlock-requests-page__text">
           <Text strong>{location.name}</Text>
@@ -131,7 +131,7 @@ export function AdminUnlockRequestsPage() {
     {
       title: "Chủ cơ sở",
       key: "owner",
-      width: 210,
+      width: 190,
       render: (_, { owner }) => (
         <div className="unlock-requests-page__text">
           <div>{owner.fullName || "-"}</div>
@@ -145,7 +145,7 @@ export function AdminUnlockRequestsPage() {
     {
       title: "Lời nhắn",
       key: "message",
-      width: 320,
+      width: 250,
       render: (_, { message, rejectReason }) => (
         <div className="unlock-requests-page__text">
           <div>{message}</div>
@@ -156,7 +156,7 @@ export function AdminUnlockRequestsPage() {
     {
       title: "Gửi lúc",
       dataIndex: "createdAt",
-      width: 140,
+      width: 110,
       render: (value: string) => (
         <span className="tabular-nums">{dayjs(value).format("DD/MM/YYYY HH:mm")}</span>
       ),

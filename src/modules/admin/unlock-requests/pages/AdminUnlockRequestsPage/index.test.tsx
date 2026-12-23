@@ -24,6 +24,7 @@ const detail = {
   description: "Mô tả hiện tại",
   price: 100,
   isLocked: true,
+  lockReason: "Sai ảnh bìa",
   isActive: false,
   createdAt: "2026-12-20T03:00:00.000Z",
   address: { fullAddress: "1 Phố Huế" },
@@ -94,6 +95,8 @@ it("shows the images, the video and the rest before deciding", async () => {
   expect(drawer.querySelector('img[src="https://img.test/1.jpg"]')).not.toBeNull();
   expect(drawer.querySelector('video[src="https://img.test/2.mp4"]')).toHaveAttribute("controls");
   expect(within(drawer).getByText("1 Phố Huế")).toBeInTheDocument();
+  expect(within(drawer).getAllByText("Trần Chủ").length).toBeGreaterThan(0);
+  expect(within(drawer).getByText("Sai ảnh bìa")).toBeInTheDocument();
   expect(within(drawer).getByText(/Wi-Fi/)).toBeInTheDocument();
   expect(within(drawer).getByRole("button", { name: "Mở khóa" })).toBeEnabled();
 });
