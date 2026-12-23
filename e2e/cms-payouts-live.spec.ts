@@ -157,7 +157,7 @@ test("owner payouts are approved, and unclear ones are settled by an admin", asy
   await page.getByLabel("Căn cứ kết luận").fill("Sao kê 21/12");
   await press(page, "Gửi kết luận");
   await press(page, "Xác nhận kết luận");
-  await expect(page.getByText("Đã ghi nhận kết luận.")).toBeVisible();
+  await expect(page.getByText("Đã ghi nhận kết luận.").last()).toBeVisible();
   expect(await payout(ids.stuckSent.id)).toMatchObject({
     status: "PAID",
     transferReference: "FT-FOUND",
@@ -178,7 +178,7 @@ test("owner payouts are approved, and unclear ones are settled by an admin", asy
   ]);
   await press(page, "Gửi kết luận");
   await page.getByRole("button", { name: "Xác nhận kết luận" }).last().click();
-  await expect(page.getByText("Đã ghi nhận kết luận.")).toBeVisible();
+  await expect(page.getByText("Đã ghi nhận kết luận.").last()).toBeVisible();
   await expect(row(page, id)).toContainText("Chuyển lỗi");
 });
 

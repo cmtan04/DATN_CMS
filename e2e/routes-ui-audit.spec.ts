@@ -1,5 +1,8 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
+// Each test loads every route twice.
+test.setTimeout(90_000);
+
 const isApiRequest = (route: Route) => {
   const type = route.request().resourceType();
   return type === "xhr" || type === "fetch" || type === "eventsource";
@@ -155,7 +158,7 @@ test.describe("CMS Routes UI Audit (Light & Dark, Desktop & Mobile)", () => {
 
       for (const path of adminRoutes) {
         await page.goto(path);
-        await expect(page.locator(".cms-header")).toBeVisible();
+        await expect(page.locator(".cms-header")).toBeVisible({ timeout: 15_000 });
         await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -184,7 +187,7 @@ test.describe("CMS Routes UI Audit (Light & Dark, Desktop & Mobile)", () => {
 
       for (const path of ownerRoutes) {
         await page.goto(path);
-        await expect(page.locator(".cms-header")).toBeVisible();
+        await expect(page.locator(".cms-header")).toBeVisible({ timeout: 15_000 });
         await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
