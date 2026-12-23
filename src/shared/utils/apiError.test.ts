@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { extractApiError, extractMoneyError, isOutcomeUnknown } from "./apiError";
+import {
+  extractActionError,
+  extractApiError,
+  extractMoneyError,
+  isOutcomeUnknown,
+  NotSentError,
+} from "./apiError";
 
 const apiError = (message: unknown) => ({ response: { data: { message } } });
 
@@ -28,11 +34,19 @@ describe("isOutcomeUnknown", () => {
   ])("does not take %s for a failure", (_, error) => {
     expect(isOutcomeUnknown(error)).toBe(true);
     expect(extractMoneyError(error, "Lỗi")).toMatch(/^Chưa rõ kết quả/);
+    expect(extractActionError(error, "Lỗi")).toMatch(/^Chưa rõ kết quả/);
   });
 
   it.each([400, 403, 409, 429, 503])("trusts a %i that gives a reason", (status) => {
     const error = answered(status, { message: "Lý do" });
     expect(isOutcomeUnknown(error)).toBe(false);
     expect(extractMoneyError(error, "Lỗi")).toBe("Lý do");
+    expect(extractActionError(error, "Lỗi")).toBe("Lý do");
+  });
+
+  it("knows when nothing was sent", () => {
+    const error = new NotSentError("Chưa gửi");
+    expect(isOutcomeUnknown(error)).toBe(false);
+    expect(extractActionError(error, "Lỗi")).toBe("Chưa gửi");
   });
 });
