@@ -22,6 +22,61 @@ describe("cmsMockAdapter", () => {
     resetCmsMockState();
   });
 
+  it("runs the whole unlock cycle and keeps switched-off services off", async () => {
+    const detail = async (role = "owner/location") =>
+      (await callMock("get", `/${role}/1`)).data;
+    await callMock("patch", "/owner/location/1", {
+      services: [{ serviceId: 1, isFree: true, isActive: false }],
+    });
+    await callMock("patch", "/admin/locations/1/status", { isLocked: true, lockReason: "Ảnh sai" });
+    expect(await detail()).toMatchObject({
+      isLocked: true,
+      lockReason: "Ảnh sai",
+      lockedAt: expect.any(String),
+      unlockRequest: null,
+      services: [{ serviceId: 1, isActive: false }],
+    });
+    await expect(callMock("patch", "/owner/location/1", { isActive: true })).rejects.toMatchObject({
+      response: { status: 403 },
+    });
+
+    const ask = (message: string) =>
+      callMock("post", "/owner/location/1/unlock-requests", { message });
+    const { data: first } = await ask("Đã thay ảnh");
+    await expect(ask("Nữa")).rejects.toMatchObject({ response: { status: 409 } });
+    const queue = await callMock("get", "/admin/location-unlock-requests", undefined, {
+      status: "PENDING",
+    });
+    expect(queue.data).toMatchObject({
+      pendingCount: 1,
+      data: [{ message: "Đã thay ảnh", location: { id: 1, lockReason: "Ảnh sai" } }],
+    });
+    const reject = () =>
+      callMock("patch", `/admin/location-unlock-requests/${first.id}/reject`, { reason: "Còn ảnh cũ" });
+    await reject();
+    await expect(reject()).rejects.toMatchObject({ response: { status: 409 } });
+    expect((await detail()).unlockRequest).toMatchObject({
+      status: "REJECTED",
+      rejectReason: "Còn ảnh cũ",
+    });
+
+    await ask("Đã xóa ảnh cũ");
+    await callMock("patch", "/admin/locations/1/status", { isLocked: false });
+    expect(await detail("admin/locations")).toMatchObject({
+      isLocked: false,
+      lockReason: null,
+      unlockRequest: null,
+    });
+    const all = await callMock("get", "/admin/location-unlock-requests");
+    expect(all.data).toMatchObject({ pendingCount: 0, data: [{ status: "APPROVED" }, { status: "REJECTED" }] });
+    await callMock("patch", "/owner/location/1", { isActive: true });
+    const list = await callMock("get", "/owner/location");
+    expect(list.data.data.find(({ id }: { id: number }) => id === 1)).toMatchObject({
+      status: "active",
+      isActive: true,
+    });
+  });
+
   it("handles categories, refunds, and QR check-in/out", async () => {
     const cats = await callMock("get", "/locations/location-types");
     expect(cats.status).toBe(200);

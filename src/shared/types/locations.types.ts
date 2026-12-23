@@ -31,8 +31,8 @@ export interface LocationMedia {
   displayOrder: number;
 }
 
-/** The API gives no id here, only the name. */
 export interface LocationService {
+  serviceId: number;
   name: string;
   isFree: boolean;
   price?: number;
@@ -59,9 +59,25 @@ export interface LocationListItem {
   thumbnailMedia: LocationMedia | null;
 }
 
-/** What the list leaves out. */
-export interface LocationDetail {
+export interface UnlockRequest {
+  id: number;
+  message: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  rejectReason: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+}
+
+/** One location for its owner or an admin, also when hidden or locked. */
+export interface LocationDetail extends Omit<LocationListItem, "thumbnailMedia"> {
+  isLocked: boolean;
+  /** Null for a location locked before reasons were saved. */
+  lockReason: string | null;
+  lockedAt: string | null;
+  /** The newest one since the location was locked. */
+  unlockRequest: UnlockRequest | null;
   media: LocationMedia[];
+  /** Also those switched off for this location only. */
   services: LocationService[];
 }
 
