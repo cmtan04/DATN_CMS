@@ -34,7 +34,7 @@
       background: var(--cms-surface-subtle);
     }
 
-    span {
+    > span:first-child {
       border-radius: 50%;
       height: 9px;
       width: 9px;
