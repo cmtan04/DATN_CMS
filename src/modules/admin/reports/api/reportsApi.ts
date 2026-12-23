@@ -10,6 +10,7 @@ import {
   type ApiCustomer,
   type ApiReportPoint,
 } from "@shared/utils";
+import type { ReportPeriod } from "@shared/hooks";
 import type { ReportData } from "@shared/types";
 
 interface OverviewReportResponse {
@@ -27,12 +28,13 @@ interface OverviewReportResponse {
 }
 
 export const reportsApi = {
-  async getReports(): Promise<ReportData> {
+  async getReports(period: ReportPeriod): Promise<ReportData> {
     if (isMockModeEnabled()) {
       return cmsMockService.getReports("admin");
     }
     const { data } = await axiosClient.get<OverviewReportResponse>(
       "/admin/reports/overview",
+      { params: period },
     );
     return {
       metrics: [
@@ -62,9 +64,9 @@ export const reportsApi = {
     };
   },
 
-  async exportCsv(): Promise<Blob> {
+  async exportCsv(period: ReportPeriod): Promise<Blob> {
     const { data } = await axiosClient.get<Blob>("/admin/reports/export", {
-      params: { format: "csv" },
+      params: { ...period, format: "csv" },
       responseType: "blob",
     });
     return data;

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { admin, open, press } from "./helpers/mock-api";
 
 const statusCounts = {
   created: 0,
@@ -49,7 +50,7 @@ test("loads Owner & Admin dashboards, reports, and triggers CSV export", async (
       },
     });
   });
-  await page.route("**/admin/reports/overview", async (route) => {
+  await page.route("**/admin/reports/overview**", async (route) => {
     if (route.request().resourceType() !== "xhr") return route.fallback();
     await route.fulfill({
       json: {
@@ -152,4 +153,96 @@ test("lists real admin bookings and owner customers instead of sample data", asy
   await page.goto("/owner/customers");
   await expect(page.getByText("Real Guest")).toBeVisible();
   await expect(page.getByText("2 lượt đặt")).toBeVisible();
+});
+
+const report = (totalRevenue: number) => ({
+  items: totalRevenue
+    ? [{ locationId: 10, locationName: "UC08 Villa", bookingCount: 4, totalRevenue }]
+    : [],
+  totalBookings: totalRevenue ? 4 : 0,
+  totalRevenue,
+  statusCounts,
+  series,
+  recentCustomers: [],
+});
+
+test("follows the chosen period on screen, after a reload and in the CSV file", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-23T03:00:00.000Z"));
+  const asked: string[] = [];
+  let exported = "";
+  await open(page, admin, "/admin/reports?fromDate=2026-02-30&toDate=2026-03-01&locationId=9", {
+    "GET /admin/reports/overview": (_request, url) => {
+      asked.push(url.search);
+      return report(url.searchParams.get("fromDate") === "2026-11-01" ? 1_100_000 : 1_200_000);
+    },
+    "GET /admin/reports/export": (_request, url) => {
+      exported = url.search;
+      return {};
+    },
+  });
+  // A wrong link opens this month; admins have no place filter.
+  const revenue = page.locator(".ant-statistic", { hasText: "Tổng doanh thu" });
+  await expect(revenue).toContainText("1.200.000");
+  expect(asked).toEqual(["?fromDate=2026-12-01&toDate=2026-12-23"]);
+  await expect(page.getByLabel("Địa điểm")).toHaveCount(0);
+
+  await page.getByPlaceholder("Từ ngày").click();
+  await page.getByText("Tháng trước", { exact: true }).click();
+  await expect(revenue).toContainText("1.100.000");
+  await expect(page).toHaveURL(/fromDate=2026-11-01&toDate=2026-11-30/);
+  expect(asked).toHaveLength(2);
+
+  await page.reload();
+  await expect(revenue).toContainText("1.100.000");
+  await expect(page.getByPlaceholder("Đến ngày")).toHaveValue("30/11/2026");
+
+  const download = page.waitForEvent("download");
+  await press(page, "Xuất báo cáo CSV");
+  expect((await download).suggestedFilename()).toBe(
+    "admin-revenue-report_2026-11-01_2026-11-30.csv",
+  );
+  expect(exported).toBe("?fromDate=2026-11-01&toDate=2026-11-30&format=csv");
+});
+
+test("never shows the numbers of the period before", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-23T03:00:00.000Z"));
+  let answerOld = () => undefined as void;
+  const old = new Promise<void>((done) => (answerOld = done));
+  await open(page, admin, "/admin/reports", {
+    "GET /admin/reports/overview": () => report(1_200_000),
+  });
+  const revenue = page.locator(".ant-statistic", { hasText: "Tổng doanh thu" });
+  await expect(revenue).toContainText("1.200.000");
+  await page.route("**/admin/reports/overview?**", async (route) => {
+    const lastMonth = route.request().url().includes("fromDate=2026-11-01");
+    if (lastMonth) await old;
+    await route.fulfill({ json: report(lastMonth ? 1_100_000 : 9_900_000) });
+  });
+
+  const pick = async (label: string) => {
+    await page.getByPlaceholder("Từ ngày").click();
+    await page.getByText(label, { exact: true }).click();
+  };
+  await pick("Tháng trước");
+  await expect(revenue).toHaveCount(0); // loading, not the old numbers
+  await pick("Năm nay");
+  await expect(revenue).toContainText("9.900.000");
+  answerOld();
+  await page.waitForTimeout(300);
+  await expect(revenue).toContainText("9.900.000");
+});
+
+test("shows zeros for a period without bookings", async ({ page }) => {
+  await open(page, admin, "/admin/reports?fromDate=2026-01-01&toDate=2026-01-31", {
+    "GET /admin/reports/overview": () => ({
+      ...report(0),
+      statusCounts: Object.fromEntries(Object.keys(statusCounts).map((key) => [key, 0])),
+      series: series.map((point) => ({ ...point, revenue: 0, bookings: 0, occupancyRate: 0 })),
+    }),
+  });
+  await expect(page.locator(".ant-statistic", { hasText: "Tổng doanh thu" })).toContainText(/0\s₫/);
+  await expect(page.getByText("Chưa có dữ liệu trạng thái.")).toBeVisible();
+  await expect(page.getByText("Không thể tải báo cáo.")).toHaveCount(0);
 });

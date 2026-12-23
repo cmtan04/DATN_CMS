@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { App as AntdApp, Button } from "antd";
 import { DownloadOutlined } from "@ant-design/icons";
-import { PageHeader } from "@shared/components";
+import { PageHeader, ReportPeriodPicker } from "@shared/components";
+import { useReportFilter } from "@shared/hooks";
 import { reportsApi } from "../../api";
 import { ReportsDashboard } from "../../components";
 import { useAdminReports } from "../../hooks";
@@ -9,17 +10,22 @@ import "./styles.scss";
 
 export function AdminReportsPage() {
   const { message } = AntdApp.useApp();
-  const reportsQuery = useAdminReports();
+  const {
+    filter: { fromDate, toDate },
+    update,
+  } = useReportFilter();
+  const period = { fromDate, toDate };
+  const reportsQuery = useAdminReports(period);
   const [exporting, setExporting] = useState(false);
 
   const handleExportCsv = async () => {
     setExporting(true);
     try {
-      const blob = await reportsApi.exportCsv();
+      const blob = await reportsApi.exportCsv(period);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "admin-revenue-report.csv";
+      a.download = `admin-revenue-report_${fromDate}_${toDate}.csv`;
       a.click();
       URL.revokeObjectURL(url);
       message.success("Đã xuất báo cáo CSV.");
@@ -46,6 +52,7 @@ export function AdminReportsPage() {
           </Button>
         }
       />
+      <ReportPeriodPicker {...period} onChange={update} />
       <ReportsDashboard
         data={reportsQuery.data}
         isLoading={reportsQuery.isLoading}

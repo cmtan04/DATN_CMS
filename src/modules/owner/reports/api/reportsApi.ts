@@ -10,6 +10,7 @@ import {
   type ApiCustomer,
   type ApiReportPoint,
 } from "@shared/utils";
+import type { ReportFilter } from "@shared/hooks";
 import type { ReportData } from "@shared/types";
 
 interface RevenueReportResponse {
@@ -27,12 +28,13 @@ interface RevenueReportResponse {
 }
 
 export const reportsApi = {
-  async getReports(ownerId?: string): Promise<ReportData> {
+  async getReports(filter: ReportFilter, ownerId?: string): Promise<ReportData> {
     if (isMockModeEnabled()) {
       return cmsMockService.getReports("owner", ownerId);
     }
     const { data } = await axiosClient.get<RevenueReportResponse>(
       "/owner/reports/revenue",
+      { params: filter },
     );
     return {
       metrics: [
@@ -62,9 +64,9 @@ export const reportsApi = {
     };
   },
 
-  async exportCsv(): Promise<Blob> {
+  async exportCsv(filter: ReportFilter): Promise<Blob> {
     const { data } = await axiosClient.get<Blob>("/owner/reports/export", {
-      params: { format: "csv" },
+      params: { ...filter, format: "csv" },
       responseType: "blob",
     });
     return data;
