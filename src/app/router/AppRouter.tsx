@@ -32,6 +32,7 @@ import {
   OwnerBookingsPage,
   OwnerReportsPage,
 } from "@modules/owner";
+import { AdminQuestionsPage, OwnerQuestionsPage } from "@modules/questions";
 import { AdminReviewsPage, OwnerReviewsPage } from "@modules/reviews";
 import { AdminCategoriesPage } from "@modules/admin/categories/pages/AdminCategoriesPage";
 import { AdminRefundsPage } from "@modules/admin/refunds/pages/AdminRefundsPage";
@@ -121,6 +122,7 @@ export function AppRouter() {
               <Route path="users" element={<AdminUsersPage />} />
               <Route path="bookings" element={<AdminBookingsPage />} />
               <Route path="reviews" element={<AdminReviewsPage />} />
+              <Route path="questions" element={<AdminQuestionsPage />} />
               <Route path="categories" element={<AdminCategoriesPage />} />
               <Route path="refunds" element={<AdminRefundsPage />} />
               <Route path="reports" element={<AdminReportsPage />} />
@@ -141,6 +143,7 @@ export function AppRouter() {
               <Route path="customers" element={<OwnerCustomersPage />} />
               <Route path="bookings" element={<OwnerBookingsPage />} />
               <Route path="reviews" element={<OwnerReviewsPage />} />
+              <Route path="questions" element={<OwnerQuestionsPage />} />
               <Route path="reports" element={<OwnerReportsPage />} />
             </Route>
           </Route>

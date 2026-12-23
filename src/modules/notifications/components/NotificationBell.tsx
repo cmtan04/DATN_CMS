@@ -6,6 +6,7 @@ import { useMarkNotificationRead, useNotifications } from "../hooks/useNotificat
 import "./styles.scss";
 
 const OWNER_APPLICATION_SUBMITTED = "OWNER_APPLICATION_SUBMITTED";
+const QUESTION_CREATED = "QUESTION_CREATED";
 const typeLabels = new Map([
   ["BOOKING_CREATED", "Đặt phòng"],
   ["PAYMENT_SUCCEEDED", "Thanh toán"],
@@ -15,6 +16,7 @@ const typeLabels = new Map([
   ["REVIEW_REPLIED", "Phản hồi đánh giá"],
   [OWNER_APPLICATION_SUBMITTED, "Hồ sơ Chủ cơ sở"],
   ["OWNER_APPLICATION_DECIDED", "Kết quả hồ sơ"],
+  [QUESTION_CREATED, "Câu hỏi mới"],
 ]);
 
 interface NotificationBellProps {
@@ -31,18 +33,23 @@ export function NotificationBell({ userId, isAdmin, className, sidebar }: Notifi
   const { message } = App.useApp();
   const { items = [], unreadCount = 0 } = notifications.data ?? {};
 
-  const canOpenApplication = (item: NotificationItem) =>
-    isAdmin && item.type === OWNER_APPLICATION_SUBMITTED;
+  /** The page where the notification is handled, if there is one. */
+  const targetOf = ({ type }: NotificationItem) => {
+    if (isAdmin && type === OWNER_APPLICATION_SUBMITTED) return "/admin/owners";
+    if (!isAdmin && type === QUESTION_CREATED) return "/owner/questions";
+    return undefined;
+  };
 
   const select = (item: NotificationItem) => {
+    const target = targetOf(item);
     if (item.isRead) {
-      if (canOpenApplication(item)) navigate("/admin/owners");
+      if (target) navigate(target);
       return;
     }
 
     markRead.mutate(item.id, {
       onSuccess: (confirmed) => {
-        if (confirmed && canOpenApplication(item)) navigate("/admin/owners");
+        if (confirmed && target) navigate(target);
       },
       onError: () => {
         void message.error("Không thể đánh dấu thông báo đã đọc. Vui lòng thử lại.");
@@ -82,7 +89,7 @@ export function NotificationBell({ userId, isAdmin, className, sidebar }: Notifi
 
               return (
                 <li key={item.id} className={item.isRead ? undefined : "cms-notification-list__unread"}>
-                  {item.isRead && !canOpenApplication(item) ? (
+                  {item.isRead && !targetOf(item) ? (
                     <div className="cms-notification-list__item">{details}</div>
                   ) : (
                     <button

@@ -77,4 +77,41 @@ describe("cmsMockAdapter", () => {
     });
     expect(vis.data.isHidden).toBe(true);
   });
+
+  it("filters and pages refunds, and walks one through a manual transfer", async () => {
+    const list = async (params: Record<string, unknown>) =>
+      (await callMock("get", "/admin/refunds", undefined, params)).data;
+
+    expect((await list({ limit: 2, page: 3 })).data).toHaveLength(1);
+    expect((await list({ limit: 2 })).meta).toMatchObject({ total: 5, totalPages: 3 });
+    expect(
+      (await list({ sortBy: "amount", sortOrder: "ASC" })).data[0].refundAmount,
+    ).toBe(90000);
+
+    const [pending] = (await list({ status: "PENDING", search: "gia huy" })).data;
+    const url = `/admin/refunds/${pending.id}`;
+    const settle = { status: "COMPLETED", transferReference: "FT1" };
+    await expect(callMock("patch", url, settle)).rejects.toMatchObject({
+      response: { status: 409 },
+    });
+    const claimed = await callMock("post", `${url}/manual-claim`);
+    expect(claimed.data).toMatchObject({ status: "MANUAL", manualBy: 1 });
+    expect((await callMock("patch", url, settle)).data).toMatchObject(settle);
+  });
+
+  it("answers a question and hides it", async () => {
+    const waiting = () =>
+      callMock("get", "/owner/questions", undefined, { answered: false });
+    expect((await waiting()).data.unansweredCount).toBe(1);
+
+    await callMock("patch", "/owner/questions/1/answer", { answer: "Có ạ" });
+    expect((await waiting()).data.unansweredCount).toBe(0);
+
+    await callMock("patch", "/admin/location-questions/1/visibility", { isHidden: true });
+    const hidden = await callMock("get", "/admin/location-questions", undefined, {
+      isHidden: true,
+      search: "có ạ",
+    });
+    expect(hidden.data.data).toMatchObject([{ id: 1, answer: "Có ạ" }]);
+  });
 });

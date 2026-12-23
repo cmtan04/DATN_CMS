@@ -6,6 +6,7 @@ import {
   DashboardOutlined,
   DollarOutlined,
   HomeOutlined,
+  QuestionCircleOutlined,
   StarOutlined,
   TagsOutlined,
   TeamOutlined,
@@ -29,6 +30,7 @@ export const roleMenuItems: Record<UserRole, RoleMenuItem[]> = {
     { key: "users", icon: <UserOutlined />, label: "Quản lý người dùng" },
     { key: "bookings", icon: <BookOutlined />, label: "Quản lý đặt phòng" },
     { key: "reviews", icon: <StarOutlined />, label: "Kiểm duyệt đánh giá" },
+    { key: "questions", icon: <QuestionCircleOutlined />, label: "Hỏi đáp" },
     { key: "categories", icon: <TagsOutlined />, label: "Danh mục & Tiện ích" },
     { key: "refunds", icon: <DollarOutlined />, label: "Đối soát hoàn tiền" },
     { key: "reports", icon: <BarChartOutlined />, label: "Xem báo cáo" },
@@ -44,6 +46,7 @@ export const roleMenuItems: Record<UserRole, RoleMenuItem[]> = {
     { key: "customers", icon: <TeamOutlined />, label: "Quản lý khách hàng" },
     { key: "bookings", icon: <BookOutlined />, label: "Quản lý đặt phòng" },
     { key: "reviews", icon: <StarOutlined />, label: "Quản lý đánh giá" },
+    { key: "questions", icon: <QuestionCircleOutlined />, label: "Hỏi đáp" },
     { key: "reports", icon: <BarChartOutlined />, label: "Xem báo cáo" },
   ],
 };
