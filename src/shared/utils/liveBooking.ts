@@ -138,6 +138,18 @@ export const toCustomerRecord = (customer: ApiCustomer): LocationRecord => ({
   date: customer.lastBookingAt,
 });
 
+/** The guest's contact once it is open, otherwise when it opens (if ever). */
+export const toContactText = (
+  guest: Pick<ApiCustomer, "email" | "phoneNumber">,
+  contactOpensAt: string | null,
+): string | undefined => {
+  const contact = [guest.phoneNumber, guest.email].filter(Boolean).join(" · ");
+  if (contact) return contact;
+  // Already open but empty: the guest left no contact.
+  if (!contactOpensAt || !dayjs(contactOpensAt).isAfter(dayjs())) return undefined;
+  return `Liên hệ mở lúc ${dayjs(contactOpensAt).format("HH:mm DD/MM/YYYY")}`;
+};
+
 /** The two report cards about bookings made in the period. */
 export const toBookingMetrics = (
   counts: ApiBookingStatusCounts,

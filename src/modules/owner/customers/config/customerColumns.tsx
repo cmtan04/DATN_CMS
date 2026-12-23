@@ -1,5 +1,5 @@
 import type { ColumnsType } from "antd/es/table";
-import { Avatar, Tag, Typography } from "antd";
+import { Avatar, Tag, Tooltip, Typography } from "antd";
 import dayjs from "dayjs";
 import type { LocationRecord } from "@shared/types";
 import { formatCurrency, statusColor, statusLabel } from "@shared/utils";
@@ -49,9 +49,16 @@ export const getCustomerColumns = (): ColumnsType<LocationRecord> => [
     dataIndex: "owner",
     key: "contact",
     width: 200,
-    render: (value: string) => (
-      <Typography.Text className="tabular-nums">{value || "-"}</Typography.Text>
-    ),
+    render: (value: string) =>
+      value ? (
+        <Typography.Text className="tabular-nums">{value}</Typography.Text>
+      ) : (
+        <Tooltip title="Liên hệ của khách chỉ hiện khi đơn sắp tới giờ nhận phòng hoặc khách đang ở.">
+          <Typography.Text type="secondary" tabIndex={0}>
+            Chưa mở
+          </Typography.Text>
+        </Tooltip>
+      ),
   },
   {
     title: "Giá trị đơn",

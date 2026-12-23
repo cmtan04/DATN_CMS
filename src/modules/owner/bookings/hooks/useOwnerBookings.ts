@@ -12,7 +12,7 @@ import type {
 } from "@shared/types";
 import { axiosClient, cmsMockService } from "@shared/services";
 import { isMockModeEnabled } from "@shared/services/mock/mockConfig";
-import { RECORD_STATUS_TO_API, toRecordStatus } from "@shared/utils";
+import { RECORD_STATUS_TO_API, toContactText, toRecordStatus } from "@shared/utils";
 import { bookingToolbarConfig, getBookingColumns } from "../config";
 import type { BookingActionHandlers } from "../config/bookingColumns";
 
@@ -37,6 +37,8 @@ interface OwnerBookingApiItem {
   status: number;
   totalAmount: number;
   createdAt: string;
+  /** Null when the contact of the guest will not open any more. */
+  contactOpensAt: string | null;
 }
 
 interface OwnerBookingsApiResponse {
@@ -62,6 +64,7 @@ const mapApiBookingToRecord = (item: OwnerBookingApiItem): LocationRecord => ({
   title: `${item.bookingCode} - ${item.locationName}`,
   subtitle: item.guest.fullName || item.guest.email || `Khách #${item.guest.id}`,
   owner: item.guest.fullName || item.guest.email || `Khách #${item.guest.id}`,
+  contact: toContactText(item.guest, item.contactOpensAt),
   locationName: item.locationName,
   status: toRecordStatus(item.status),
   amount: item.totalAmount,

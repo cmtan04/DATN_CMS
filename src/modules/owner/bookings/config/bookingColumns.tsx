@@ -74,6 +74,15 @@ export const getBookingColumns = (
             </Typography.Text>
           ) : null}
         </div>
+        {record.contact ? (
+          <Typography.Text
+            type="secondary"
+            className="tabular-nums"
+            style={{ fontSize: 12 }}
+          >
+            {record.contact}
+          </Typography.Text>
+        ) : null}
       </div>
     ),
   },
