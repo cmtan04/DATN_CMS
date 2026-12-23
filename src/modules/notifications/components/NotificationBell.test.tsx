@@ -11,7 +11,10 @@ vi.mock("../hooks/useNotifications", () => ({
   useMarkNotificationRead: () => ({ mutate: vi.fn() }),
 }));
 
-const Where = () => <output aria-label="Trang">{useLocation().pathname}</output>;
+const Where = () => {
+  const { pathname, search } = useLocation();
+  return <output aria-label="Trang">{pathname + search}</output>;
+};
 
 it.each([
   [true, "TRANSFER_ALERT", "Khoản chi cho chủ cơ sở #5 chưa rõ kết quả", "/admin/payouts"],
@@ -19,6 +22,8 @@ it.each([
   [true, "REFUND_REQUESTED", "Đơn A", "/admin/refunds"],
   [true, "BANK_ACCOUNT_CHANGED", "Khoản chi trả #5", "/admin/payouts"],
   [false, "BANK_ACCOUNT_CHANGED", "Tài khoản mới", "/owner/payouts"],
+  [true, "NO_SHOW_DISPUTED", "Đơn B", "/admin/bookings?noShowState=DISPUTED"],
+  [false, "NO_SHOW_DECIDED", "Đơn C", "/owner/bookings"],
   [false, "OWNER_PAYOUT", "Bạn sẽ nhận 5 VND", "/owner/payouts"],
 ])("opens the page for admin=%s %s: %s", async (isAdmin, type, message, target) => {
   item = { id: 1, type, title: "Tiêu đề", message, isRead: true, createdAt: "2026-12-20T03:00:00.000Z" };
@@ -37,5 +42,5 @@ it.each([
   fireEvent.click(screen.getByRole("button", { name: "Thông báo" }));
   fireEvent.click(await screen.findByText(message));
   expect(screen.getByLabelText("Trang")).toHaveTextContent(target);
-  expect(invalidate).toHaveBeenCalledWith({ queryKey: target.split("/").slice(1) });
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: target.split("?")[0].split("/").slice(1) });
 });

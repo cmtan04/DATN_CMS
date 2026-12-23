@@ -12,6 +12,8 @@ const REFUND_REQUESTED = "REFUND_REQUESTED";
 const OWNER_PAYOUT = "OWNER_PAYOUT";
 const BANK_ACCOUNT_CHANGED = "BANK_ACCOUNT_CHANGED";
 const TRANSFER_ALERT = "TRANSFER_ALERT";
+const NO_SHOW_DISPUTED = "NO_SHOW_DISPUTED";
+const NO_SHOW_DECIDED = "NO_SHOW_DECIDED";
 const typeLabels = new Map([
   ["BOOKING_CREATED", "Đặt phòng"],
   ["PAYMENT_SUCCEEDED", "Thanh toán"],
@@ -21,6 +23,8 @@ const typeLabels = new Map([
   [OWNER_PAYOUT, "Chi trả"],
   [BANK_ACCOUNT_CHANGED, "Đổi tài khoản"],
   [TRANSFER_ALERT, "Cảnh báo chuyển tiền"],
+  [NO_SHOW_DISPUTED, "Tranh chấp khách không đến"],
+  [NO_SHOW_DECIDED, "Kết luận khách không đến"],
   ["REVIEW_REPLIED", "Phản hồi đánh giá"],
   [OWNER_APPLICATION_SUBMITTED, "Hồ sơ Chủ cơ sở"],
   ["OWNER_APPLICATION_DECIDED", "Kết quả hồ sơ"],
@@ -51,6 +55,10 @@ export function NotificationBell({ userId, isAdmin, className, sidebar }: Notifi
       // The alert carries no link; only its text tells what the money is for.
       return /chi cho chủ cơ sở/i.test(text) ? "/admin/payouts" : "/admin/refunds";
     }
+    if (isAdmin && type === NO_SHOW_DISPUTED) {
+      return "/admin/bookings?noShowState=DISPUTED";
+    }
+    if (!isAdmin && type === NO_SHOW_DECIDED) return "/owner/bookings";
     if (type === OWNER_PAYOUT && !isAdmin) return "/owner/payouts";
     if (type === BANK_ACCOUNT_CHANGED) return isAdmin ? "/admin/payouts" : "/owner/payouts";
     return undefined;
@@ -63,7 +71,8 @@ export function NotificationBell({ userId, isAdmin, className, sidebar }: Notifi
       navigate(target);
       // The page may already be open: show what the notification is about.
       // Its data sits under the same names as its address.
-      void queryClient.invalidateQueries({ queryKey: target.split("/").slice(1) });
+      const [path] = target.split("?");
+      void queryClient.invalidateQueries({ queryKey: path.split("/").slice(1) });
     };
     if (item.isRead) {
       openTarget();
