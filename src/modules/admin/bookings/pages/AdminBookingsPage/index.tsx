@@ -59,12 +59,12 @@ const getColumns = (onOpen: (row: AdminBookingRow) => void): ColumnsType<AdminBo
       </Space>
     ),
   },
-  { title: "Khách", key: "guest", width: 170, render: (_, row) => guestName(row) },
-  { title: "Chủ cơ sở", key: "owner", width: 170, render: (_, row) => ownerName(row) },
+  { title: "Khách", key: "guest", width: 130, render: (_, row) => guestName(row) },
+  { title: "Chủ cơ sở", key: "owner", width: 130, render: (_, row) => ownerName(row) },
   {
     title: "Tổng tiền / Cọc",
     dataIndex: "totalAmount",
-    width: 160,
+    width: 140,
     align: "right",
     render: (amount: number, { depositAmount }) => (
       <Space orientation="vertical" size={0} className="tabular-nums">
@@ -78,7 +78,7 @@ const getColumns = (onOpen: (row: AdminBookingRow) => void): ColumnsType<AdminBo
   {
     title: "Ngày đặt",
     dataIndex: "createdAt",
-    width: 150,
+    width: 120,
     render: (value: string) => (
       <span className="tabular-nums">{dayjs(value).format("DD/MM/YYYY HH:mm")}</span>
     ),
@@ -86,7 +86,7 @@ const getColumns = (onOpen: (row: AdminBookingRow) => void): ColumnsType<AdminBo
   {
     title: "Trạng thái",
     dataIndex: "status",
-    width: 170,
+    width: 150,
     render: (status: number, { noShowState }) => (
       <Space orientation="vertical" size={2}>
         <Tag color={statusOf(status).color}>{statusOf(status).label}</Tag>

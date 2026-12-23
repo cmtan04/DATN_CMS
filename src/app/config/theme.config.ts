@@ -74,6 +74,10 @@ export function getAppTheme(resolvedTheme: ResolvedTheme): ThemeConfig {
         borderRadius: 8,
         controlHeight: 38,
       },
+      Radio: {
+        // The shared border is too faint for an empty circle (WCAG 1.4.11).
+        colorBorder: '#71717a',
+      },
       Tag: {
         borderRadiusSM: 6,
       },
