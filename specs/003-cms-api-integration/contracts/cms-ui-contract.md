@@ -17,7 +17,7 @@ Sai vai trò thì xử lý như các route hiện có.
 | Thao tác | Lệnh gọi | Lỗi cần hiện |
 |---|---|---|
 | Danh sách hoàn tiền | `GET /admin/refunds` | Tải lỗi + thử lại |
-| Nhận chuyển tay | `POST /admin/refunds/:id/manual-claim` | 409 |
+| Nhận chuyển tay | `POST /admin/refunds/:id/manual-claim` → toàn bộ yêu cầu; thay số tiền, tài khoản, trạng thái đang hiện | 409 |
 | Trả lại | `POST /admin/refunds/:id/manual-release` `{ notTransferred: true }` | 403, 409 |
 | Ghi nhận đã chuyển | `PATCH /admin/refunds/:id` `{ status: 'COMPLETED', transferReference, adminNote? }` | 400, 403, 409 |
 | Từ chối | `PATCH /admin/refunds/:id` `{ status: 'REJECTED', adminNote }` | 400, 409 |
@@ -29,6 +29,8 @@ Sai vai trò thì xử lý như các route hiện có.
 | Ẩn, hiện lại | `PATCH /admin/location-questions/:id/visibility` `{ isHidden }` | 404 |
 | Địa điểm | `GET /admin/locations`, `GET /owner/location` với `status=active\|hidden\|locked` | — |
 | Người dùng | `GET /admin/users` với `sortOrder` | — |
+
+`limit` tối đa 50 ở hai màn hỏi đáp, 100 ở các màn khác.
 
 `answered=all` chỉ có trên URL của CMS; khi gọi API thì bỏ tham số `answered`.
 

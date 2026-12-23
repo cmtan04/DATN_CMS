@@ -14,10 +14,10 @@ CMS không lưu dữ liệu. Đây là các dạng đọc từ API.
 | `reason` | string \| null | Lý do hủy |
 | `status` | `PENDING` \| `PROCESSING` \| `MANUAL` \| `FAILED` \| `NEEDS_BANK_INFO` \| `COMPLETED` \| `REJECTED` \| `CANCELLED` | |
 | `adminNote` | string \| null | Lý do từ chối, lý do yêu cầu cập nhật, hoặc ghi chú |
-| `manualBy` | number \| null | Người đang giữ |
+| `manualBy` | number \| null | Người đang giữ, chỉ có nghĩa khi `status = MANUAL` |
 | `transferReference`, `transferError` | string \| null | |
 | `cancelledAt`, `checkInAt`, `processedAt` | string \| null | |
-| `createdAt` | string | |
+| `createdAt`, `updatedAt` | string | `updatedAt` quyết định bản nào mới hơn (R2) |
 
 ### Đầu vào
 
@@ -33,7 +33,7 @@ CMS không lưu dữ liệu. Đây là các dạng đọc từ API.
 PENDING, FAILED ──nhận──> MANUAL ──ghi nhận──> COMPLETED
        │                    └──trả lại──> PENDING | FAILED | NEEDS_BANK_INFO
        ├──yêu cầu cập nhật──> NEEDS_BANK_INFO ──rút──> FAILED
-       │                          └──nhận (đã có tài khoản)──> MANUAL
+       │                          └──khách khai lại──> PENDING
        └──từ chối (cả NEEDS_BANK_INFO)──> REJECTED
 ```
 
