@@ -1,8 +1,5 @@
-import { fork, type ChildProcess } from "node:child_process";
-import { once } from "node:events";
-import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
+import { apiUrl, LiveBackend, signInAs } from "./helpers/live-backend";
 
 test.skip(
   process.env.LIVE_E2E !== "1",
@@ -17,7 +14,6 @@ interface Account {
   email: string;
 }
 type Refund = { id: number; code: string };
-type Row = Record<string, unknown>;
 interface Ready {
   type: "ready";
   admin: Account;
@@ -27,81 +23,20 @@ interface Ready {
   locationId: number;
   refunds: Record<"pay" | "held" | "ask", Refund>;
 }
-type Message =
-  | Ready
-  | { type: "rows"; rows: Row[] }
-  | { type: "cleaned" }
-  | { type: "failed"; phase: string; code?: string };
-
-const apiUrl = process.env.VITE_API_BASE_URL || "http://127.0.0.1:8089";
-const beRoot = resolve(process.env.BE_WORKTREE || "../be-datn");
-
-let child: ChildProcess;
-let fixture: Ready;
-
-function receive<T extends Message["type"]>(type: T, timeout = 60_000) {
-  return new Promise<Extract<Message, { type: T }>>((done, fail) => {
-    const finish = () => {
-      clearTimeout(timer);
-      child.off("message", onMessage);
-      child.off("exit", onExit);
-    };
-    const onMessage = (message: Message) => {
-      if (message.type !== type && message.type !== "failed") return;
-      finish();
-      if (message.type === "failed") fail(new Error(`${message.phase} ${message.code ?? ""}`));
-      else done(message as Extract<Message, { type: T }>);
-    };
-    const onExit = (code: number | null) => {
-      finish();
-      fail(new Error(`Backend exited: ${code}`));
-    };
-    const timer = setTimeout(() => {
-      finish();
-      fail(new Error(`No "${type}" from the backend`));
-    }, timeout);
-    child.on("message", onMessage);
-    child.once("exit", onExit);
-  });
-}
-
-async function sql(statement: string, values: unknown[]) {
-  const answer = receive("rows", 10_000);
-  child.send({ sql: statement, values });
-  return (await answer).rows;
-}
+const live = new LiveBackend<Ready>();
+const sql = live.sql;
 const savedRefund = async (id: number) =>
   (await sql("SELECT * FROM tb_refund_request WHERE id = ?", [id]))[0];
+let fixture: Ready;
 
 test.beforeAll(async () => {
-  child = fork(
-    fileURLToPath(new URL("./helpers/cms-api-integration-live-backend.cjs", import.meta.url)),
-    [],
-    {
-      cwd: beRoot,
-      env: { ...process.env, VITE_API_BASE_URL: apiUrl },
-      stdio: ["ignore", "ignore", "inherit", "ipc"],
-    },
-  );
-  fixture = await receive("ready");
+  test.setTimeout(90_000); // the migrations alone may take half a minute
+  fixture = await live.start();
 });
+test.afterAll(() => live.stop());
 
-test.afterAll(async () => {
-  if (!child || child.exitCode !== null) return;
-  const exited = once(child, "exit");
-  const cleaned = receive("cleaned", 20_000);
-  child.send("stop");
-  await cleaned;
-  await exited;
-});
-
-async function signIn(page: Page, account: Account, home: string) {
-  await page.goto("/login");
-  await page.getByPlaceholder("admin@stayhub.vn hoặc tài khoản chủ cơ sở").fill(account.email);
-  await page.getByPlaceholder("Nhập mật khẩu").fill(fixture.password);
-  await page.getByRole("button", { name: "Đăng nhập hệ thống" }).click();
-  await expect(page).toHaveURL(new RegExp(`${home}/dashboard$`));
-}
+const signIn = (page: Page, account: Account, home: string) =>
+  signInAs(page, account.email, fixture.password, home);
 
 const search = async (page: Page, placeholder: RegExp, text: string) => {
   await page.getByPlaceholder(placeholder).fill(text);
