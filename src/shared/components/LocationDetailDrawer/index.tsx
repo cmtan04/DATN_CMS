@@ -23,6 +23,7 @@ export interface LocationDetailDrawerProps {
   isUpdating?: boolean;
   /** Replaces the button that pauses or resumes the location. */
   actions?: React.ReactNode;
+  notice?: React.ReactNode;
 }
 
 export const LocationDetailDrawer: React.FC<LocationDetailDrawerProps> = ({
@@ -32,6 +33,7 @@ export const LocationDetailDrawer: React.FC<LocationDetailDrawerProps> = ({
   onToggleStatus,
   isUpdating = false,
   actions,
+  notice,
 }) => {
   if (!record) return null;
 
@@ -80,6 +82,7 @@ export const LocationDetailDrawer: React.FC<LocationDetailDrawerProps> = ({
       }
     >
       <div className="location-detail-drawer__body">
+        {notice}
         {/* Media Preview */}
         {record.thumbnailUrl ? (
           <div className="location-detail-drawer__media">

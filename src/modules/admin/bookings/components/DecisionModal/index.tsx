@@ -1,6 +1,7 @@
 import { Alert, App, Button, Form, Input, Modal, Radio, Space, Typography } from "antd";
 import { useState } from "react";
 import { useConfirmedAction } from "@shared/hooks";
+import { isOutcomeUnknown } from "@shared/utils";
 import {
   bookingClosureKeys,
   bookingsApi,
@@ -39,6 +40,12 @@ export function DecisionModal({ booking, onCancelBooking, onClose, onDone }: Dec
       onDone();
     },
   });
+  /** An earlier attempt may have been carried out although no answer came. */
+  const [unsure, setUnsure] = useState(false);
+  const noteOutcome = (error: unknown) => isOutcomeUnknown(error) && setUnsure(true);
+  const sentNote = unsure
+    ? "Có thể lần gửi trước của bạn đã được thực hiện."
+    : "Chưa gửi gì.";
   const pending = decide.isPending;
 
   const options = [
@@ -88,7 +95,7 @@ export function DecisionModal({ booking, onCancelBooking, onClose, onDone }: Dec
             title={
               allowed
                 ? "Đơn vừa thay đổi nên chưa gửi. Xem lại rồi xác nhận lại."
-                : `Đơn đã chuyển sang “${statusOf(seen.status).label}” hoặc đã chốt, không còn kết luận được. Chưa gửi gì.`
+                : `Đơn đã chuyển sang “${statusOf(seen.status).label}” hoặc đã chốt, không còn kết luận được. ${sentNote}`
             }
           />
         )}
@@ -100,7 +107,7 @@ export function DecisionModal({ booking, onCancelBooking, onClose, onDone }: Dec
           layout="vertical"
           disabled={pending || !allowed}
           onFinish={({ guestStayed, note }) =>
-            decide.mutate({ guestStayed, note: note.trim() })
+            decide.mutate({ guestStayed, note: note.trim() }, { onError: noteOutcome })
           }
         >
           <Form.Item

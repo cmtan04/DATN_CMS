@@ -54,20 +54,27 @@ const noteLabel = (status: RefundRow["status"]) => {
   return "Ghi chú";
 };
 
-/** The note is emailed to the guest as it is, so it must not hold a full number. */
-const paidAccountRules = [
+/** Joined into a note emailed to the guest: a full number must not get there. */
+const paidToFields = [
   {
-    required: true,
-    whitespace: true,
-    message: "Vui lòng ghi tài khoản đã chuyển tới.",
+    name: "bank",
+    label: "Ngân hàng đã chuyển tới",
+    pattern: /^\D+$/,
+    message: "Vui lòng ghi tên ngân hàng, không kèm số.",
   },
   {
-    validator: (_: unknown, value?: string) =>
-      !value?.trim() || (/\d{4}/.test(value) && !/\d(?:[ .-]?\d){5}/.test(value))
-        ? Promise.resolve()
-        : Promise.reject(new Error("Chỉ ghi 4 số cuối của tài khoản.")),
+    name: "digits",
+    label: "4 số cuối tài khoản",
+    pattern: /^\d{4}$/,
+    message: "Chỉ ghi đúng 4 số cuối.",
   },
-];
+  {
+    name: "holder",
+    label: "Chủ tài khoản",
+    pattern: /^\D+$/,
+    message: "Vui lòng ghi tên chủ tài khoản, không kèm số.",
+  },
+] as const;
 
 const reasonPanels = {
   reject: {
@@ -105,6 +112,7 @@ export function RefundModal({
   const [transferForm] = Form.useForm<{
     transferReference: string;
     adminNote?: string;
+    paidTo?: Record<"bank" | "digits" | "holder", string>;
   }>();
 
   const actions = refundActions(refund);
@@ -234,6 +242,10 @@ export function RefundModal({
     const values = await transferForm.validateFields().catch(() => null);
     if (!values) return;
     const reference = values.transferReference.trim();
+    const { paidTo } = values;
+    const note = paidTo
+      ? `${paidTo.bank.trim()}, ****${paidTo.digits}, ${paidTo.holder.trim()}`
+      : values.adminNote?.trim();
 
     modal.confirm({
       title: "Xác nhận đã chuyển tiền?",
@@ -252,7 +264,7 @@ export function RefundModal({
               key: "account",
               label: "Tới",
               children: noAccount
-                ? values.adminNote?.trim()
+                ? note
                 : `${refund.bankName} · ${refund.accountNumber} · ${refund.accountHolder}`,
             },
             { key: "reference", label: "Mã giao dịch", children: reference },
@@ -268,7 +280,7 @@ export function RefundModal({
             refundsApi.complete(
               refund.id,
               reference,
-              values.adminNote?.trim() || undefined,
+              note || undefined,
             ),
           "Đã ghi nhận hoàn tiền.",
         ),
@@ -574,20 +586,31 @@ export function RefundModal({
             >
               <Input maxLength={100} autoComplete="off" />
             </Form.Item>
-            <Form.Item
-              name="adminNote"
-              label={noAccount ? "Tài khoản đã chuyển tới" : "Ghi chú"}
-              extra={
-                noAccount &&
-                "Ghi ngân hàng, 4 số cuối và chủ tài khoản. Khách nhận được nội dung này qua thông báo và email."
-              }
-              rules={noAccount ? paidAccountRules : undefined}
-            >
-              <Input
-                maxLength={500}
-                placeholder={noAccount ? "Ví dụ: ACB, ****6655, NGUYEN VAN A" : undefined}
-              />
-            </Form.Item>
+            {noAccount ? (
+              <>
+                {paidToFields.map(({ name, label, pattern, message }) => (
+                  <Form.Item
+                    key={name}
+                    name={["paidTo", name]}
+                    label={label}
+                    rules={[{ required: true, whitespace: true, pattern, message }]}
+                  >
+                    <Input
+                      maxLength={name === "digits" ? 4 : 100}
+                      inputMode={name === "digits" ? "numeric" : undefined}
+                      autoComplete="off"
+                    />
+                  </Form.Item>
+                ))}
+                <Text type="secondary">
+                  Khách nhận được ba thông tin này qua thông báo và email.
+                </Text>
+              </>
+            ) : (
+              <Form.Item name="adminNote" label="Ghi chú">
+                <Input maxLength={500} />
+              </Form.Item>
+            )}
           </Form>
         )}
 
