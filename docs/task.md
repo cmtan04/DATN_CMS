@@ -1,7 +1,7 @@
 # Session Handoff Task Checklist — `cms-datn`
 
 - **Updated**: `2026-12-23`
-- **Branch**: `003-cms-api-integration` (off `develop` @ `1140057`)
+- **Branch**: `004-cms-owner-payouts` (off `develop`)
 - **Mock Mode**: Disabled (`VITE_USE_MOCK=false`).
 - **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/cms-datn/docs/usecase-audit.md) (`32 PASS / 0 PARTIAL / 0 MISMATCH / 0 MISSING / 14 N/A`; 32 CMS-applicable — 100% Complete)
 - **Gap Doc**: [gap-analysis.md](file:///d:/DATN/CODE/cms-datn/docs/gap-analysis.md)
@@ -45,5 +45,9 @@
   - Location filters use `active/inactive/locked`; the location form offers active types and services only and no longer creates services; user roles and join-date sort are real; guest contacts say when they open.
   - Verified: lint/build `0`, unit `100/100` (`OwnerRegisterPage` on its own: it times out under load), mocked E2E for this batch `12/12`, UC-10 `1/1`, routes audit `3/3`, live `cms-api-integration-live` `3/3` on a temporary schema, independent review `0` blockers.
   - Known, not from this change: mocked `UC-01.5 & UC-01.7` still fails (the login page has no "Đăng ký trở thành Chủ cơ sở" link).
-- [ ] **NEXT -> batch 2**: automatic transfer approval, owner payouts and owner bank account (`be-datn` spec 012)
-- [ ] Batch 3: admin cancels bookings, preview before locking a location, no-show (`be-datn` spec 013)
+- [x] **CMS API integration, batch 2** (`2026-12-23`, spec [004-cms-owner-payouts](../specs/004-cms-owner-payouts/spec.md); needs `be-datn` spec 012)
+  - Refunds and owner payouts are approved for automatic transfer, alone or together, or paid by hand; the result shows up by itself. New `/admin/payouts` and `/owner/payouts` (totals, bank account).
+  - An action without a clear answer is never shown as failed; data read before the last action cannot be paid from. Before a manual transfer the attempts are read again, and every failed one must be looked up on payOS.
+  - Verified: lint/build `0`, unit `179/179`, mocked E2E (`cms-payouts`, `cms-api-integration`, UC-10) `19/19`, routes audit `3/3`, live `cms-payouts-live` `4/4` and `cms-api-integration-live` `3/3` on a temporary schema with a stand-in payout channel, independent review `0` blockers left. The real payOS payout channel was not tried.
+  - Known, not from this change: mocked `UC-01.5 & UC-01.7` still fails (see batch 1).
+- [ ] **NEXT -> batch 3**: admin cancels bookings, preview before locking a location, no-show (`be-datn` spec 013)
