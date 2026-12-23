@@ -9,7 +9,7 @@ import {
   UserOutlined,
 } from "@ant-design/icons";
 import type { LocationRecord } from "@shared/types";
-import { formatCurrency, statusColor, statusLabel } from "@shared/utils";
+import { formatCurrency, nightlyPriceOf, statusColor, statusLabel } from "@shared/utils";
 import { Button, Descriptions, Divider, Drawer, Image, Space, Tag, Typography } from "antd";
 import dayjs from "dayjs";
 import React from "react";
@@ -31,6 +31,9 @@ export const LocationDetailDrawer: React.FC<LocationDetailDrawerProps> = ({
   isUpdating = false,
 }) => {
   if (!record) return null;
+
+  const nightlyPrice = nightlyPriceOf(record);
+  const headlinePrice = nightlyPrice || record.hourlyPrice;
 
   const isActive = record.status === "active";
 
@@ -112,10 +115,10 @@ export const LocationDetailDrawer: React.FC<LocationDetailDrawerProps> = ({
             </div>
             <div className="location-detail-drawer__stat-content">
               <Typography.Text type="secondary" className="location-detail-drawer__stat-label">
-                Giá thuê / đêm
+                Giá thuê / {!nightlyPrice && record.hourlyPrice ? "giờ" : "đêm"}
               </Typography.Text>
               <Typography.Text strong className="location-detail-drawer__stat-value">
-                {record.amount ? formatCurrency(record.amount) : "Chưa đặt giá"}
+                {headlinePrice ? formatCurrency(headlinePrice) : "Chưa đặt giá"}
               </Typography.Text>
             </div>
           </div>
@@ -164,9 +167,9 @@ export const LocationDetailDrawer: React.FC<LocationDetailDrawerProps> = ({
           <Descriptions.Item label="Giá theo đêm">
             {record.nightlyPrice
               ? `${formatCurrency(record.nightlyPrice)} / đêm`
-              : record.amount
-                ? `${formatCurrency(record.amount)} / đêm (mặc định)`
-                : "-"}
+              : record.hourlyPrice || !record.amount
+                ? "Chưa cấu hình"
+                : `${formatCurrency(record.amount)} / đêm (mặc định)`}
           </Descriptions.Item>
           <Descriptions.Item label="Số giờ tối thiểu">
             {record.minHours ? `${record.minHours} giờ` : "1 giờ"}

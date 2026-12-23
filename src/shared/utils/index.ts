@@ -2,3 +2,4 @@ export { formatAxisMoney, formatCurrency, statusColor, statusLabel } from './sta
 export { getUserDisplayName, getUserAvatarUrl } from './userDisplay'
 export type { DisplayUserLike } from './userDisplay'
 export * from './liveBooking'
+export { nightlyPriceOf } from './rentalPrice'
