@@ -10,11 +10,11 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Chạy lint, build, unit và E2E giả lập `uc08`, `uc09`, `uc10`, `smoke` để lấy mốc
+- [X] T001 Chạy lint, build, unit và E2E giả lập `uc08`, `uc09`, `uc10`, `smoke` để lấy mốc
 
 ## Phase 2: Foundational
 
-- [ ] T002 Đổi mẫu chặn và thêm `ownerPayouts` vào dữ liệu giả của `e2e/uc08-reports.spec.ts`, `e2e/uc09-admin-users-owners.spec.ts`, `e2e/uc10-admin-moderation.spec.ts` (R4)
+- [X] T002 Đổi mẫu chặn và thêm `ownerPayouts` vào dữ liệu giả của `e2e/uc08-reports.spec.ts`, `e2e/uc09-admin-users-owners.spec.ts`, `e2e/uc10-admin-moderation.spec.ts` (R4)
 
 ## Phase 3: User Story 1 - Xem tổng quan theo kỳ (P1) 🎯 MVP
 
@@ -22,8 +22,8 @@
 
 **Independent Test**: Chọn "Tháng trước"; số và biểu đồ đổi, tải lại vẫn giữ.
 
-- [ ] T003 [US1] Thêm ca hỏng vào `e2e/uc08-reports.spec.ts`: kỳ mặc định, tham số gửi đi, tải lại, liên kết sai, kỳ trống, không hiện số kỳ cũ
-- [ ] T004 [US1] `getDashboard` nhận kỳ và khóa truy vấn có kỳ trong `src/modules/admin/dashboard/{api/dashboardApi.ts,hooks/useAdminDashboard.ts}`; gắn ô kỳ vào `src/modules/admin/dashboard/pages/AdminDashboardPage/index.tsx` (FR-001, FR-002)
+- [X] T003 [US1] Thêm ca hỏng vào `e2e/uc08-reports.spec.ts`: kỳ mặc định, tham số gửi đi, tải lại, liên kết sai, kỳ trống, không hiện số kỳ cũ
+- [X] T004 [US1] `getDashboard` nhận kỳ và khóa truy vấn có kỳ trong `src/modules/admin/dashboard/{api/dashboardApi.ts,hooks/useAdminDashboard.ts}`; gắn ô kỳ vào `src/modules/admin/dashboard/pages/AdminDashboardPage/index.tsx` (FR-001, FR-002)
 
 ## Phase 4: User Story 2 và 3 - Nhãn và hàng đợi (P1, P2)
 
@@ -31,14 +31,14 @@
 
 **Independent Test**: Đổi kỳ, mục không đổi đều có nhãn; hàng đợi gồm khoản chi trả.
 
-- [ ] T005 [US2] [US3] Thêm ca hỏng vào `e2e/uc08-reports.spec.ts`: "trong kỳ", "đến nay", "mọi kỳ", tổng và từng loại của hàng đợi
-- [ ] T006 [US2] [US3] Sửa nhãn và hàng đợi trong `src/modules/admin/dashboard/api/dashboardApi.ts`, tiêu đề danh sách trong `src/modules/admin/dashboard/components/DashboardSummary/index.tsx` (FR-003, FR-004)
+- [X] T005 [US2] [US3] Thêm ca hỏng vào `e2e/uc08-reports.spec.ts`: "trong kỳ", "đến nay", "mọi kỳ", tổng và từng loại của hàng đợi
+- [X] T006 [US2] [US3] Sửa nhãn và hàng đợi trong `src/modules/admin/dashboard/api/dashboardApi.ts`, tiêu đề danh sách trong `src/modules/admin/dashboard/components/DashboardSummary/index.tsx` (FR-003, FR-004)
 
 ## Phase 5: Polish & Cross-Cutting
 
-- [ ] T007 Thêm ca thật vào `e2e/uc08-reports-live.spec.ts`: tổng quan bằng báo cáo ở tháng này và tháng trước (SC-002)
-- [ ] T008 Xem ảnh chụp ở 375px và 1440px, sáng và tối
-- [ ] T009 Lint, build, unit, E2E giả lập và thật; đổi UC-08.2 thành `PARTIAL` cùng bảng đếm trong `docs/usecase-audit.md` (C-01), cập nhật `docs/task.md`
+- [X] T007 Thêm ca thật vào `e2e/uc08-reports-live.spec.ts`: tổng quan bằng báo cáo ở tháng này và tháng trước (SC-002)
+- [X] T008 Xem ảnh chụp ở 375px và 1440px, sáng và tối
+- [X] T009 Lint, build, unit, E2E giả lập và thật; đổi UC-08.2 thành `PARTIAL` cùng bảng đếm trong `docs/usecase-audit.md` (C-01), cập nhật `docs/task.md`
 
 ## Dependencies
 
