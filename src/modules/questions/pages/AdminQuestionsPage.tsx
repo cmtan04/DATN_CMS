@@ -99,9 +99,14 @@ export function AdminQuestionsPage() {
       render: (_, row) => (
         <div style={{ maxWidth: 420, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
           <Paragraph style={{ margin: 0 }}>{row.content}</Paragraph>
-          <Text type="secondary">
-            {row.answer ? `Trả lời: ${row.answer}` : "Chưa trả lời"}
-          </Text>
+          {row.answer ? (
+            <Text>
+              <Text type="secondary">Trả lời: </Text>
+              {row.answer}
+            </Text>
+          ) : (
+            <Text type="secondary">Chưa trả lời</Text>
+          )}
         </div>
       ),
     },
@@ -123,6 +128,7 @@ export function AdminQuestionsPage() {
     {
       title: "Thao tác",
       key: "actions",
+      fixed: "right",
       width: 110,
       render: (_, row) => (
         <Button
