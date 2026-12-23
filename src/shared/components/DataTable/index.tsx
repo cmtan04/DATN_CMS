@@ -11,6 +11,7 @@ export interface DataTableProps<T = Record<string, unknown>> {
   rowKey?: string | ((record: T) => string);
   onTableChange?: (pagination: TablePaginationConfig) => void;
   className?: string;
+  pageSizeOptions?: number[];
 }
 
 export function DataTable<T extends object = Record<string, unknown>>({
@@ -21,6 +22,7 @@ export function DataTable<T extends object = Record<string, unknown>>({
   rowKey = "id",
   onTableChange,
   className = "",
+  pageSizeOptions = [5, 10, 20, 50, 100],
 }: DataTableProps<T>) {
   return (
     <Table<T>
@@ -36,7 +38,7 @@ export function DataTable<T extends object = Record<string, unknown>>({
               pageSize: paginatedMeta.limit,
               total: paginatedMeta.total,
               showSizeChanger: true,
-              pageSizeOptions: ["5", "10", "20", "50", "100"],
+              pageSizeOptions,
               showTotal: (total, range) =>
                 `${range[0]}-${range[1]} trên tổng số ${total} bản ghi`,
             }
