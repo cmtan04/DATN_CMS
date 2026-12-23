@@ -266,12 +266,7 @@ export function LoginPage() {
               Đăng nhập hệ thống
             </Button>
 
-            <div className="login-page__register-row">
-              <span>Chưa có tài khoản Chủ cơ sở?</span>{" "}
-              <Link to="/register-owner" className="login-page__register-link">
-                Đăng ký trở thành Chủ cơ sở
-              </Link>
-            </div>
+            <div/>
 
             
           </Form>
