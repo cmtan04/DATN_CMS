@@ -1,15 +1,23 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { App } from "antd";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { NotificationBell } from "./NotificationBell";
 
 let item: Record<string, unknown>;
+let unreadCount = 0;
+const markAll = vi.fn();
 vi.mock("../hooks/useNotifications", () => ({
-  useNotifications: () => ({ data: { items: [item], unreadCount: 0 } }),
+  useNotifications: () => ({ data: { items: [item], unreadCount } }),
   useMarkNotificationRead: () => ({ mutate: vi.fn() }),
+  useMarkAllNotificationsRead: () => ({ mutate: markAll, isPending: false }),
 }));
+
+beforeEach(() => {
+  unreadCount = 0;
+  markAll.mockReset();
+});
 
 const Where = () => {
   const { pathname, search } = useLocation();
@@ -94,4 +102,64 @@ it("leaves an account notice without a page as plain text", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Thông báo" }));
   const text = await screen.findByText("Tài khoản của bạn đã được mở khóa.");
   expect(text.closest("button")).toBeNull();
+});
+
+const MARK_ALL = "Đánh dấu tất cả là đã đọc";
+const bell = () => (
+  <QueryClientProvider client={new QueryClient()}>
+    <App>
+      <MemoryRouter>
+        <NotificationBell userId={1} isAdmin />
+      </MemoryRouter>
+    </App>
+  </QueryClientProvider>
+);
+const lastCall = () => markAll.mock.lastCall![1] as {
+  onSuccess: (confirmed: boolean) => void;
+  onError: () => void;
+  onSettled: () => void;
+};
+
+it("offers to mark all by the server's count, once per click, and keeps the keyboard in the panel", async () => {
+  // Everything loaded is read, so what is unread is further down.
+  item = { id: 1, type: "GENERAL", title: "Cũ", message: "x", isRead: true, createdAt: "2026-12-20T03:00:00.000Z" };
+  unreadCount = 3;
+  const { rerender } = render(bell());
+  fireEvent.click(screen.getByRole("button", { name: "Thông báo" }));
+  const button = await screen.findByRole("button", { name: MARK_ALL });
+  button.focus();
+  fireEvent.click(button);
+  fireEvent.click(button);
+  expect(markAll).toHaveBeenCalledTimes(1);
+
+  unreadCount = 0;
+  act(() => {
+    lastCall().onSuccess(true);
+    lastCall().onSettled();
+  });
+  rerender(bell());
+  expect(screen.queryByRole("button", { name: MARK_ALL })).toBeNull();
+  expect(screen.getByRole("status").textContent).toBe("Đã đánh dấu tất cả là đã đọc");
+  expect(document.activeElement?.className).toContain("cms-notification-panel");
+
+  unreadCount = 1;
+  rerender(bell());
+  expect(screen.getByRole("button", { name: MARK_ALL })).toBeTruthy();
+});
+
+it("says when marking all failed and lets the reader try again", async () => {
+  item = { id: 1, type: "GENERAL", title: "Mới", message: "x", isRead: false, createdAt: "2026-12-20T03:00:00.000Z" };
+  unreadCount = 1;
+  render(bell());
+  fireEvent.click(screen.getByRole("button", { name: "Thông báo" }));
+  const button = await screen.findByRole("button", { name: MARK_ALL });
+  fireEvent.click(button);
+  act(() => {
+    lastCall().onError();
+    lastCall().onSettled();
+  });
+  expect(await screen.findByText("Không thể đánh dấu tất cả là đã đọc. Vui lòng thử lại.")).toBeTruthy();
+  expect(screen.getByRole("status").textContent).toBe("");
+  fireEvent.click(button);
+  expect(markAll).toHaveBeenCalledTimes(2);
 });

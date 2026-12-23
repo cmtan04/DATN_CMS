@@ -94,15 +94,23 @@ test("opens real CMS notifications, persists reads, and recovers missed events t
   });
   expect(decision.status()).toBe(200);
 
+  await page.getByRole("button", { name: "Đánh dấu tất cả là đã đọc" }).click();
+  await expect(bell.locator(".ant-badge-count")).toHaveCount(0);
+  const saved = await request.get(baseUrl + "/notifications/me?includeUnreadCount=true", {
+    headers: { Authorization: "Bearer " + adminToken },
+  });
+  expect((await saved.json() as { unreadCount: number }).unreadCount).toBe(0);
+
   await bell.click();
   await page.getByRole("button", { name: "Đăng xuất" }).click();
   await page.locator(".ant-modal-confirm").getByRole("button", { name: "Đăng xuất" }).click();
   await expect(page).toHaveURL(/\/login$/);
   await login(page, first.email, "owner");
   await bell.click();
-  await expect(page.getByRole("button", { name: /Hồ sơ Chủ cơ sở đã được duyệt/ })).toBeVisible();
+  // The decision is for the web and the app only (be-datn spec 019).
+  await expect(page.getByText("Chưa có thông báo.")).toBeVisible();
   await expect(application).toHaveCount(0);
-  await expect(bell.locator(".ant-badge-count")).toHaveText("1");
+  await expect(bell.locator(".ant-badge-count")).toHaveCount(0);
 
   const logoutResponse = page.waitForResponse((response) => new URL(response.url()).pathname === "/auth/logout");
   await bell.click();

@@ -1,9 +1,14 @@
+import { useRef, useState } from "react";
 import { BellOutlined } from "@ant-design/icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, App, Badge, Button, Empty, Popover, Space, Tooltip, Typography } from "antd";
 import { useNavigate } from "react-router-dom";
 import type { NotificationItem } from "@shared/types";
-import { useMarkNotificationRead, useNotifications } from "../hooks/useNotifications";
+import {
+  useMarkAllNotificationsRead,
+  useMarkNotificationRead,
+  useNotifications,
+} from "../hooks/useNotifications";
 import "./styles.scss";
 
 const OWNER_APPLICATION_SUBMITTED = "OWNER_APPLICATION_SUBMITTED";
@@ -67,6 +72,10 @@ interface NotificationBellProps {
 export function NotificationBell({ userId, isAdmin, className, sidebar }: NotificationBellProps) {
   const notifications = useNotifications(userId);
   const markRead = useMarkNotificationRead(userId);
+  const markAllRead = useMarkAllNotificationsRead(userId);
+  const isMarkingAll = useRef(false);
+  const panel = useRef<HTMLDivElement>(null);
+  const [status, setStatus] = useState("");
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { message } = App.useApp();
@@ -127,12 +136,45 @@ export function NotificationBell({ userId, isAdmin, className, sidebar }: Notifi
     });
   };
 
+  const markAll = () => {
+    // isPending arrives a moment later, so it lets a fast second click through.
+    if (isMarkingAll.current) return;
+    isMarkingAll.current = true;
+    setStatus("");
+    markAllRead.mutate(undefined, {
+      onSuccess: (confirmed) => {
+        if (!confirmed) return;
+        setStatus("Đã đánh dấu tất cả là đã đọc");
+        // The button goes away; keep the keyboard where it was.
+        if (panel.current?.contains(document.activeElement)) panel.current.focus();
+      },
+      onError: () => {
+        void message.error("Không thể đánh dấu tất cả là đã đọc. Vui lòng thử lại.");
+      },
+      onSettled: () => {
+        isMarkingAll.current = false;
+      },
+    });
+  };
+
   const content = (
-    <div className={sidebar ? "cms-sidebar__notifications cms-notification-panel" : "cms-notification-panel"}>
+    <div
+      ref={panel}
+      tabIndex={-1}
+      className={sidebar ? "cms-sidebar__notifications cms-notification-panel" : "cms-notification-panel"}
+    >
       {sidebar && (
         <div className="cms-sidebar__notifications-header">
           <Typography.Text strong>Thông báo</Typography.Text>
           <Badge count={unreadCount} overflowCount={unreadCount} size="small" />
+        </div>
+      )}
+      <span role="status" className="cms-notification-list__sr-only">{status}</span>
+      {unreadCount > 0 && (
+        <div className="cms-notification-panel__actions">
+          <Button type="link" size="small" loading={markAllRead.isPending} onClick={markAll}>
+            Đánh dấu tất cả là đã đọc
+          </Button>
         </div>
       )}
       <div className="cms-notification-panel__body">

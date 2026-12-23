@@ -132,6 +132,48 @@ test("keeps the page on a read error, then updates once and opens the Admin shor
   expect(attempts).toBe(2);
 });
 
+test("marks all as read with one click, after an error too, and stays on the page", async ({ page }) => {
+  await mockSession(page);
+  let items = [
+    ...Array.from({ length: 12 }, (_, i) => notice(20 - i, `Mục ${20 - i}`)),
+    notice(1, "Đã đọc từ trước", { isRead: true }),
+  ];
+  let attempts = 0;
+  await mockList(page, () => items);
+  await page.route("**/notifications/read-all", async (route) => {
+    if (route.request().method() !== "PATCH") return route.fallback();
+    attempts++;
+    if (attempts === 1) return route.fulfill({ status: 404, json: { message: "Cannot PATCH" } });
+    items = items.map((item) => ({ ...item, isRead: true }));
+    await route.fulfill({ json: { updated: 12 } });
+  });
+  await signIn(page);
+  await bell(page).click();
+  const markAll = page.getByRole("button", { name: "Đánh dấu tất cả là đã đọc" });
+  // Outside the part that scrolls.
+  await page.getByText("Đã đọc từ trước").scrollIntoViewIfNeeded();
+  await expect(markAll).toBeInViewport();
+
+  await markAll.click();
+  await expect(page.getByText("Không thể đánh dấu tất cả là đã đọc. Vui lòng thử lại.")).toBeVisible();
+  await expect(bell(page).locator(".ant-badge-count")).toHaveText("12");
+
+  await markAll.press("Enter");
+  await expect(markAll).toHaveCount(0);
+  await expect(bell(page).locator(".ant-badge-count")).toHaveCount(0);
+  await expect(page.locator(".cms-notification-list__unread")).toHaveCount(0);
+  await expect(page.locator(".cms-notification-panel")).toBeFocused();
+  await expect(page).toHaveURL(/\/admin\/dashboard$/);
+  expect(attempts).toBe(2);
+
+  items = [notice(30, "Mục mới"), ...items];
+  await page.evaluate((item) => {
+    (window as unknown as { uc02Emit: (value: unknown) => void }).uc02Emit(item);
+  }, items[0]);
+  await expect(markAll).toBeVisible();
+  await expect(bell(page).locator(".ant-badge-count")).toHaveText("1");
+});
+
 test("recovers the missed notification, deduplicates delivery and clears data on account change", async ({ page }) => {
   await mockSession(page);
   const live = notice(4, "Thông báo trực tiếp");

@@ -22,6 +22,21 @@ describe("cmsMockAdapter", () => {
     resetCmsMockState();
   });
 
+  it("marks all of the current account's notifications as read, and no other's", async () => {
+    const list = async () =>
+      (await callMock("get", "/notifications/me")).data as { unreadCount: number };
+    const { unreadCount } = await list();
+    expect(unreadCount).toBeGreaterThan(0);
+    switchCmsMockRole("owner");
+    const others = (await list()).unreadCount;
+    switchCmsMockRole("admin");
+    expect((await callMock("patch", "/notifications/read-all")).data).toEqual({ updated: unreadCount });
+    expect((await list()).unreadCount).toBe(0);
+    switchCmsMockRole("owner");
+    expect((await list()).unreadCount).toBe(others);
+    expect(others).toBeGreaterThan(0);
+  });
+
   it("runs the whole unlock cycle and keeps switched-off services off", async () => {
     const detail = async (role = "owner/location") =>
       (await callMock("get", `/${role}/1`)).data;

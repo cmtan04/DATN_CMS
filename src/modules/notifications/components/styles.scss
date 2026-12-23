@@ -1,6 +1,16 @@
 .cms-notification-panel {
   width: min(340px, calc(100vw - 32px));
 
+  &:focus {
+    outline: none;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0 6px;
+  }
+
   &__body {
     max-height: 340px;
     overflow-y: auto;
