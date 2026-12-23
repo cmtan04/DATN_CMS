@@ -76,7 +76,6 @@ async function mockApisForUser(page: Page, user: typeof adminUser | typeof owner
 const publicRoutes = [
   "/login",
   "/forgot-password",
-  "/register-owner",
   "/unauthorized",
 ];
 

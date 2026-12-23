@@ -369,7 +369,7 @@ test.describe("StayHub CMS UC-01 Account Management", () => {
     });
   });
 
-  test("UC-01.5 & UC-01.7: completes forgot password and owner registration flows and blocks authenticated access to public routes", async ({
+  test("UC-01.5: completes the forgot password flow and blocks authenticated access to public routes", async ({
     page,
   }) => {
     await page.route("**/otp/send", async (route) => {
@@ -384,13 +384,11 @@ test.describe("StayHub CMS UC-01 Account Management", () => {
         await route.fallback();
         return;
       }
-      const body = route.request().postDataJSON() as { purpose?: string };
       await route.fulfill({
         json: {
           success: true,
           message: "OTP verified",
-          resetToken:
-            body.purpose === "OWN" ? "own-verify-tok" : "reset-verify-tok",
+          resetToken: "reset-verify-tok",
         },
       });
     });
@@ -400,20 +398,6 @@ test.describe("StayHub CMS UC-01 Account Management", () => {
         return;
       }
       await route.fulfill({ json: { message: "Password reset successfully" } });
-    });
-    await page.route("**/auth/owner-register", async (route) => {
-      if (!isApiRequest(route)) {
-        await route.fallback();
-        return;
-      }
-      await route.fulfill({
-        status: 201,
-        json: {
-          message: "Submitted",
-          applicationId: 88,
-          ownerRequestStatus: 1,
-        },
-      });
     });
 
     // 1. Forgot Password flow from LoginPage
@@ -437,34 +421,14 @@ test.describe("StayHub CMS UC-01 Account Management", () => {
     await page.getByRole("button", { name: "Quay lại đăng nhập" }).click();
     await expect(page).toHaveURL(/\/login$/);
 
-    // 2. Owner Registration flow from LoginPage
-    await page
-      .getByRole("link", { name: "Đăng ký trở thành Chủ cơ sở" })
-      .click();
-    await expect(page).toHaveURL(/\/register-owner$/);
-
-    await page.getByLabel("Họ và tên").fill("Đối Tác Mới");
-    await page.getByLabel("Số điện thoại").fill("0912345678");
-    await page.getByLabel("Email").fill("new-owner@stayhub.vn");
-    await page.getByLabel("Mật khẩu", { exact: true }).fill("PartnerPass1");
-    await page.getByLabel("Xác nhận mật khẩu").fill("PartnerPass1");
-    await page.getByLabel("Tên cơ sở kinh doanh").fill("StayHub Villa");
-    await page
-      .getByLabel("Địa chỉ cơ sở kinh doanh")
-      .fill("100 Trần Hưng Đạo, Hà Nội");
-    await page
-      .getByRole("button", { name: "Tiếp tục xác thực Email OTP" })
-      .click();
-
-    await page.getByLabel("Mã OTP 6 chữ số").fill("654321");
-    await page.getByRole("button", { name: "Hoàn tất đăng ký" }).click();
-
+    // 2. Owners register on the web and mobile apps, not here
     await expect(
-      page.getByText("Hồ sơ đăng ký Chủ cơ sở đã được gửi"),
-    ).toBeVisible();
-    await expect(page.getByText(/#88/)).toBeVisible();
+      page.getByRole("link", { name: /Đăng ký/ }),
+    ).toHaveCount(0);
+    await page.goto("/register-owner");
+    await expect(page).toHaveURL(/\/login$/);
 
-    // 3. Authenticated user visiting /forgot-password or /register-owner redirects to dashboard
+    // 3. Authenticated user visiting /forgot-password redirects to dashboard
     await mockCommonAuthenticatedApis(page);
     await page.route("**/users/me", async (route) => {
       if (!isApiRequest(route)) {
@@ -479,9 +443,6 @@ test.describe("StayHub CMS UC-01 Account Management", () => {
     });
 
     await page.goto("/forgot-password");
-    await expect(page).toHaveURL(/\/owner\/dashboard$/);
-
-    await page.goto("/register-owner");
     await expect(page).toHaveURL(/\/owner\/dashboard$/);
   });
 });

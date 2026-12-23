@@ -10,7 +10,6 @@ import { RouterFallback } from "./RouterFallback";
 import {
   ForgotPasswordPage,
   LoginPage,
-  OwnerRegisterPage,
   UnauthorizedPage,
   useAuth,
   getUserRoleDashboardPath,
@@ -97,14 +96,6 @@ export function AppRouter() {
             element={
               <PublicOnlyRoute>
                 <ForgotPasswordPage />
-              </PublicOnlyRoute>
-            }
-          />
-          <Route
-            path="/register-owner"
-            element={
-              <PublicOnlyRoute>
-                <OwnerRegisterPage />
               </PublicOnlyRoute>
             }
           />

@@ -1613,7 +1613,7 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
   if (method === "post" && path.startsWith("/otp/")) {
     return makeResponse(config, { message: "OTP demo: 123456", verified: true, resetToken: "mock-reset" });
   }
-  if (method === "post" && (path === "/auth/owner-register" || path === "/auth/reset-password")) {
+  if (method === "post" && path === "/auth/reset-password") {
     return makeResponse(config, { message: "Thành công (Mock)." }, 201);
   }
 

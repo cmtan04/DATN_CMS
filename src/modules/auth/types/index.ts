@@ -45,7 +45,7 @@ export interface ChangePasswordRequest {
   confirmPassword?: string;
 }
 
-export type OtpPurpose = "RESET" | "OWN";
+export type OtpPurpose = "RESET";
 
 export interface SendOtpRequest {
   email: string;
@@ -67,23 +67,4 @@ export interface VerifyOtpResponse {
 export interface ResetPasswordRequest {
   resetToken: string;
   password: string;
-}
-
-export interface OwnerRegisterRequest {
-  fullName: string;
-  email: string;
-  phoneNumber: string;
-  password: string;
-  businessName: string;
-  businessAddress: string;
-  identityDocUrl?: string;
-  description?: string;
-  verificationToken?: string;
-  otp?: string;
-}
-
-export interface OwnerRegisterResponse {
-  message: string;
-  applicationId: number;
-  ownerRequestStatus: number;
 }

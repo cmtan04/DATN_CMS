@@ -65,7 +65,6 @@ const isSkippedAuthEndpoint = (url: string): boolean =>
   url.includes("/auth/refresh-token") ||
   url.includes("/auth/logout") ||
   url.includes("/auth/reset-password") ||
-  url.includes("/auth/owner-register") ||
   url.includes("/otp/");
 
 axiosClient.interceptors.response.use(

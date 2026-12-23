@@ -5,8 +5,6 @@ import type {
   AuthResponse,
   ChangePasswordRequest,
   LoginRequest,
-  OwnerRegisterRequest,
-  OwnerRegisterResponse,
   ResetPasswordRequest,
   SendOtpRequest,
   UpdateProfileRequest,
@@ -110,16 +108,6 @@ export const authApi = {
   ): Promise<{ message: string }> {
     const { data } = await axiosClient.post<{ message: string }>(
       AUTH_ENDPOINT.resetPassword,
-      payload,
-    );
-    return data;
-  },
-
-  async ownerRegister(
-    payload: OwnerRegisterRequest,
-  ): Promise<OwnerRegisterResponse> {
-    const { data } = await axiosClient.post<OwnerRegisterResponse>(
-      AUTH_ENDPOINT.ownerRegister,
       payload,
     );
     return data;
