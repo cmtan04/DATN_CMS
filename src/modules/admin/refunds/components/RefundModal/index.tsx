@@ -346,7 +346,7 @@ export function RefundModal({
         </Space>
       }
     >
-      <Space orientation="vertical" size={14} style={{ width: "100%" }}>
+      <Space orientation="vertical" size={14} style={{ width: "100%", marginTop: 12 }}>
         {stale && (
           <Alert
             type="warning"

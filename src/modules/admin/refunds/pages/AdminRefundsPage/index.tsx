@@ -73,7 +73,7 @@ const getColumns = (onOpen: (refund: RefundRow) => void): ColumnsType<RefundRow>
       refund.accountNumber ? (
         <Space orientation="vertical" size={0}>
           {refund.bankName}
-          <Text type="secondary" className="tabular-nums" style={{ fontSize: 12 }}>
+          <Text className="tabular-nums" style={{ fontSize: 12 }}>
             {refund.accountNumber}
           </Text>
         </Space>
@@ -92,6 +92,7 @@ const getColumns = (onOpen: (refund: RefundRow) => void): ColumnsType<RefundRow>
   {
     title: "Thao tác",
     key: "actions",
+    fixed: "right",
     width: 100,
     render: (_, refund) => (
       <Button size="small" icon={<EyeOutlined />} onClick={() => onOpen(refund)}>
