@@ -43,7 +43,7 @@
   gap: 8px;
 }
 
-.reports-chart-card__legend-item span {
+.reports-chart-card__legend-item > span:first-child {
   width: 10px;
   height: 10px;
   border-radius: 50%;
