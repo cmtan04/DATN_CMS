@@ -121,10 +121,12 @@ test("lists real admin bookings and owner customers instead of sample data", asy
               totalAmount: 250000, createdAt: "2026-12-01T03:00:00.000Z",
               location: { id: 1, name: "Real Villa" },
               guest: { id: 4, fullName: "Real Guest", email: null },
-              owner: { id: 2, fullName: "Real Owner" },
+              owner: { id: 2, fullName: "Real Owner", reportedNoShowCount: 0, finishedCount: 0 },
+              noShowState: "CLOSED", noShowAt: null, noShowReportedByOwner: false, arrivalNote: null,
+              cancelReason: null, cancelledByAdmin: false, depositAmount: 0,
             },
           ],
-          meta,
+          meta: { ...meta, disputedCount: 0 },
         },
       });
     }
@@ -141,7 +143,7 @@ test("lists real admin bookings and owner customers instead of sample data", asy
   });
 
   await page.goto("/admin/bookings?status=no_show&sortBy=amount&sortOrder=ASC");
-  await expect(page.getByText("REALCODE - Real Guest")).toBeVisible();
+  await expect(page.getByRole("row", { name: /REALCODE.*Real Guest/ })).toBeVisible();
   await expect(page.getByText(/SHB-2026/)).toHaveCount(0);
   expect(queries[0]).toContain("status=6");
   expect(queries[0]).toContain("sortBy=amount&sortOrder=ASC");

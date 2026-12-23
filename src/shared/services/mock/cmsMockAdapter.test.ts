@@ -160,4 +160,31 @@ describe("cmsMockAdapter", () => {
     ).data;
     expect(saved).toMatchObject({ accountNumberMasked: "****6789", accountHolder: "TRAN BAO", processingPayouts: 0 });
   });
+
+  it("cancels, decides and locks as the API does", async () => {
+    const list = async (params = {}) =>
+      (await callMock("get", "/admin/bookings", undefined, params)).data;
+    const [dispute] = (await list({ noShowState: "DISPUTED" })).data;
+    expect((await list()).meta.disputedCount).toBe(1);
+    await callMock("post", `/admin/bookings/${dispute.id}/no-show-decision`, {
+      guestStayed: false, note: "x",
+    });
+    expect((await list()).meta.disputedCount).toBe(0);
+
+    const upcoming = "/admin/locations/1/upcoming-bookings";
+    expect((await callMock("get", upcoming)).data).toEqual({
+      count: 2, paidCount: 2, depositTotal: 667500,
+    });
+    const locked = await callMock("patch", "/admin/locations/1/status", {
+      isLocked: true, lockReason: "x", cancelBookings: true,
+    });
+    expect(locked.data).toMatchObject({ isLocked: true, bookings: { cancelled: 2, remaining: 0 } });
+    expect((await callMock("get", upcoming)).data.count).toBe(0);
+    expect((await list({ search: "SHB-20261221-01" })).data[0]).toMatchObject({
+      status: 3, cancelledByAdmin: true, cancelReason: "x",
+    });
+    // What the guest wrote is not for the owner.
+    const mine = await callMock("get", "/owner/bookings");
+    expect(JSON.stringify(mine.data)).not.toContain("arrivalNote");
+  });
 });

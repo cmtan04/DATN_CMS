@@ -74,6 +74,9 @@ test("Admin UC-10 covers location lock, location-type CRUD, review reports queue
     }
     return route.fallback();
   });
+  await page.route("**/admin/locations/1/upcoming-bookings", (route) =>
+    route.fulfill({ json: { count: 0, paidCount: 0, depositTotal: 0 } }),
+  );
   let lockPayload: unknown = null;
   await page.route("**/admin/locations/1/status", async (route) => {
     if (route.request().resourceType() !== "xhr") return route.fallback();
