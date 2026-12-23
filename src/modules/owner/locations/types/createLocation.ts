@@ -19,6 +19,7 @@ export interface CreateLocationFormValues {
   minHours?: number;
   bufferMinutes?: number;
   area: number;
+  maxGuestCount: number;
   quantity: number;
   locationTypeId: number;
   fullAddress: string;
@@ -170,7 +171,7 @@ export interface CreateLocationServicePayload {
 }
 
 export interface CreateLocationMediaPayload {
-  type: "image";
+  type: "image" | "video";
   url: string;
   displayOrder: number;
 }
@@ -185,9 +186,10 @@ export interface CreateLocationPayload {
   minHours?: number;
   bufferMinutes?: number;
   area: number;
+  maxGuestCount: number;
   quantity: number;
   locationTypeId: number;
-  media?: CreateLocationMediaPayload[];
+  media: CreateLocationMediaPayload[];
   address: {
     fullAddress: string;
     province: string;
@@ -200,8 +202,8 @@ export interface CreateLocationPayload {
 }
 
 export interface CreateLocationRequest {
-  payload: CreateLocationPayload;
-  mediaFiles: (File | UploadFile)[];
+  payload: Omit<CreateLocationPayload, "media">;
+  images: UploadFile[];
 }
 
 export interface UpdateLocationPayload {
@@ -214,9 +216,12 @@ export interface UpdateLocationPayload {
   minHours?: number;
   bufferMinutes?: number;
   area?: number;
+  maxGuestCount?: number;
   quantity?: number;
   locationTypeId?: number;
   address?: CreateLocationPayload["address"];
+  media?: CreateLocationMediaPayload[];
+  services?: CreateLocationServicePayload[];
 }
 
 export interface CreateUploadSignatureResponse {

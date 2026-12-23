@@ -70,6 +70,7 @@ export interface LocationRecord {
   priceUnit?: string;
   area?: number;
   quantity?: number;
+  maxGuestCount?: number;
   hourlyPrice?: number | null;
   nightlyPrice?: number | null;
   minHours?: number;

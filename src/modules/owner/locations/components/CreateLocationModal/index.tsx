@@ -1,4 +1,4 @@
-import { Button, Form, Modal, Spin, Steps } from "antd";
+import { Alert, Button, Form, Modal, Spin, Steps } from "antd";
 import type { LocationRecord } from "@shared/types";
 import {
   CREATE_LOCATION_INITIAL_VALUES,
@@ -33,6 +33,7 @@ export function CreateLocationModal({
       key="basic"
       locationTypes={workflow.locationTypes}
       selectedLocationType={workflow.selectedLocationType}
+      isSingleRoom={workflow.isSingleRoom}
     />,
     <CreateLocationLocationStep
       key="location"
@@ -40,11 +41,15 @@ export function CreateLocationModal({
       disabled={workflow.isSubmitting}
       locationPicker={workflow.locationPicker}
     />,
-    <CreateLocationMediaServicesStep
-      key="media-services"
-      form={workflow.form}
-      services={workflow.services}
-    />,
+    workflow.extrasProblem ? (
+      <Alert key="extras" type="info" showIcon title={workflow.extrasProblem} />
+    ) : (
+      <CreateLocationMediaServicesStep
+        key="media-services"
+        form={workflow.form}
+        services={workflow.services}
+      />
+    ),
   ];
 
   return (
@@ -56,7 +61,11 @@ export function CreateLocationModal({
       onCancel={workflow.close}
       destroyOnHidden
       footer={[
-        <Button key="cancel" onClick={workflow.close}>
+        <Button
+          key="cancel"
+          disabled={workflow.isSubmitting}
+          onClick={workflow.close}
+        >
           Hủy
         </Button>,
         workflow.currentStep > 0 ? (
@@ -102,7 +111,7 @@ export function CreateLocationModal({
       <Steps
         current={workflow.currentStep}
         items={STEP_ITEMS}
-        onChange={workflow.isEditMode ? workflow.setCurrentStep : undefined}
+        onChange={workflow.isEditMode ? workflow.goToStep : undefined}
         className="create-location-modal__steps"
       />
       <Spin spinning={workflow.isLoadingOptions}>

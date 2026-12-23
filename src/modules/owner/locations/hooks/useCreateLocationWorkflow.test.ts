@@ -5,7 +5,7 @@ const type = (id: number, isActive?: boolean) => ({
   id,
   name: `Loại ${id}`,
   code: `T${id}`,
-  canHaveMultiLocation: 1 as const,
+  canHaveMultiRoom: true,
   isActive,
 });
 

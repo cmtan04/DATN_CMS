@@ -176,6 +176,93 @@ test("a question goes from the guest to the owner to the admin", async ({ page, 
   await expect(page.getByRole("button", { name: "Sửa" })).toHaveCount(0);
 });
 
+test("an owner creates a location, then edits its images and services", async ({ page }) => {
+  let uploads = 0;
+  // Images go to Cloudinary and addresses to a map service: neither is real here.
+  await page.route("**/upload/signature", (route) =>
+    route.fulfill({
+      json: {
+        uploadUrl: "https://upload.example.com/image",
+        allowedMimeTypes: ["image/png"],
+        maxFileSize: 1_000_000,
+      },
+    }),
+  );
+  await page.route("https://upload.example.com/**", (route) =>
+    route.fulfill({ json: { secure_url: `https://img.example.com/${++uploads}.png` } }),
+  );
+  await page.route(/^https:.*(goong|locationiq|openstreetmap)/, (route) => route.abort());
+  const image = { name: "a.png", mimeType: "image/png", buffer: Buffer.from("png") };
+  const saved = async () =>
+    (await sql("SELECT * FROM tb_location WHERE name = ?", ["E2E Nhà Mới"]))[0];
+  const urls = async (id: unknown) =>
+    (
+      await sql("SELECT url FROM tb_location_media WHERE locationId = ? ORDER BY displayOrder", [id])
+    ).map(({ url }) => url);
+  const services = (id: unknown) =>
+    sql("SELECT serviceId FROM tb_location_service WHERE locationId = ?", [id]);
+
+  await signIn(page, fixture.owner, "/owner");
+  await page.goto("/owner/locations");
+  await page.getByRole("button", { name: /Thêm địa điểm|Tạo địa điểm/ }).click();
+  await page.getByLabel("Tên địa điểm").fill("E2E Nhà Mới");
+  await page.getByLabel("Loại địa điểm").click();
+  await page.locator(".ant-select-item-option").filter({ hasText: "Villa" }).click();
+  await page.getByLabel("Đơn giá theo đêm (VND)").fill("900000");
+  await page.getByLabel("Diện tích (m²)").fill("50");
+  await page.getByRole("button", { name: "Tiếp tục" }).click();
+  await expect(page.getByText("Vui lòng nhập số khách tối đa")).toBeVisible();
+  await page.getByLabel("Số khách tối đa").fill("5");
+  await page.getByRole("button", { name: "Tiếp tục" }).click();
+  await page.locator(".leaflet-container").click();
+  await page.getByLabel("Địa chỉ đầy đủ").fill("1 Phố E2E");
+  await page.getByLabel("Tỉnh/Thành").fill("Hà Nội");
+  await page.getByLabel("Phường/Xã").fill("Tây Hồ");
+  await page.getByLabel("Quốc gia").fill("Việt Nam");
+  await page.getByRole("button", { name: "Tiếp tục" }).click();
+  await page.locator('input[type="file"]').setInputFiles(image);
+  await page.getByLabel("Chọn dịch vụ").click();
+  await page.locator(".ant-select-item-option").filter({ hasText: "Wi-Fi" }).click();
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog").getByRole("button", { name: "Tạo địa điểm" }).click();
+  await expect(page.getByText("Đã tạo địa điểm.")).toBeVisible();
+  const { id, maxGuestCount } = (await saved())!;
+  expect(maxGuestCount).toBe(5);
+  expect(await urls(id)).toEqual(["https://img.example.com/1.png"]);
+  expect(await services(id)).toHaveLength(1);
+
+  const edit = async () => {
+    await page.getByRole("row", { name: /E2E Nhà Mới/ }).locator("button:has(.anticon-edit)").click();
+    await page.locator(".ant-steps-item").filter({ hasText: "Ảnh và dịch vụ" }).click();
+    await expect(page.locator(".create-location-modal__service-name")).toHaveText("Wi-Fi");
+  };
+  const save = async () => {
+    const answer = page.waitForResponse(
+      (r) => r.url().endsWith(`/owner/location/${id}`) && r.request().method() === "PATCH",
+    );
+    await page.getByRole("button", { name: "Lưu thay đổi" }).click();
+    expect((await answer).status()).toBe(200);
+    await expect(page.getByRole("dialog")).toBeHidden();
+  };
+
+  // Saved untouched, nothing is lost.
+  await page.reload();
+  await edit();
+  await save();
+  expect(await urls(id)).toEqual(["https://img.example.com/1.png"]);
+  expect(await services(id)).toHaveLength(1);
+
+  await edit();
+  await page.locator('input[type="file"]').setInputFiles({ ...image, name: "b.png" });
+  await page.locator(".ant-select-clear").last().click({ force: true });
+  await save();
+  expect(await urls(id)).toEqual([
+    "https://img.example.com/1.png",
+    "https://img.example.com/2.png",
+  ]);
+  expect(await services(id)).toHaveLength(0);
+});
+
 test("location, booking and user screens match the API", async ({ page }) => {
   await signIn(page, fixture.owner, "/owner");
   await page.goto("/owner/locations");

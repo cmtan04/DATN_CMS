@@ -17,9 +17,9 @@ export interface LocationType {
   code: string;
 }
 
-export interface LocationTypeResponse
-  extends Omit<LocationType, "canHaveMultiLocation"> {
-  canHaveMultiLocation: 0 | 1;
+export interface LocationTypeResponse extends LocationType {
+  /** False: a location of this type is a single room. */
+  canHaveMultiRoom?: boolean;
   /** False: an admin no longer offers this type. */
   isActive?: boolean;
 }
@@ -31,8 +31,8 @@ export interface LocationMedia {
   displayOrder: number;
 }
 
+/** The API gives no id here, only the name. */
 export interface LocationService {
-  id: number;
   name: string;
   isFree: boolean;
   price?: number;
@@ -51,11 +51,18 @@ export interface LocationListItem {
   minHours?: number;
   bufferMinutes?: number;
   area: number;
+  maxGuestCount?: number;
   averageRating: number;
   createdAt: string;
   address: LocationAddress | null;
   type: LocationType | null;
   thumbnailMedia: LocationMedia | null;
+}
+
+/** What the list leaves out. */
+export interface LocationDetail {
+  media: LocationMedia[];
+  services: LocationService[];
 }
 
 export interface LocationsResponse {
