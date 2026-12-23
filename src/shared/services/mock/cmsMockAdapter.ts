@@ -30,6 +30,7 @@ export interface CmsMockRefund {
   cancellationFee: number;
   refundPercentage: number;
   bankName: string;
+  bankBin: string | null;
   accountNumber: string;
   accountHolder: string;
   reason: string;
@@ -51,6 +52,73 @@ export interface CmsMockRefund {
   processedAt: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+interface CmsMockBankAccount {
+  bankBin: string;
+  accountNumber: string;
+  accountHolder: string;
+  changedAt: string;
+}
+
+interface CmsMockPayout {
+  id: number;
+  bookingCode: string;
+  locationName: string;
+  ownerId: number;
+  ownerName: string;
+  ownerEmail: string;
+  source: "CANCELLATION" | "NO_SHOW";
+  guestReplied?: boolean;
+  ownerReportedNoShowCount: number;
+  ownerFinishedCount: number;
+  amount: number;
+  status: "PENDING" | "PROCESSING" | "FAILED" | "PAID";
+  transferError: string | null;
+  claimVersion: number;
+  claimedBy: number | null;
+  claimedAt: string | null;
+  /** The account copied when the transfer started. */
+  account: CmsMockBankAccount | null;
+  transferReference: string | null;
+  paidAt: string | null;
+  createdAt: string;
+  history: Array<{
+    action: "CLAIM" | "RELEASE" | "CONFIRM";
+    claimVersion: number;
+    adminId: number;
+    adminName: string;
+    at: string;
+    bankName: string | null;
+    accountNumberMasked: string | null;
+    accountHolder: string | null;
+    reason: string | null;
+  }>;
+}
+
+type MockTransferSource = "refunds" | "payouts";
+
+interface CmsMockTransfer {
+  source: MockTransferSource;
+  sourceId: number;
+  id: number;
+  attempt: number;
+  referenceId: string;
+  status: "QUEUED" | "SENDING" | "SENT" | "SUCCEEDED" | "FAILED";
+  amount: number;
+  bankName: string;
+  accountNumberMasked: string;
+  accountHolder: string;
+  gatewayId: string | null;
+  bankReference: string | null;
+  recipientName: string | null;
+  needsResolution: boolean;
+  errorMessage: string | null;
+  approvedBy: number;
+  resolvedBy: number | null;
+  resolveNote: string | null;
+  createdAt: string;
+  completedAt: string | null;
 }
 
 export interface CmsMockQuestion {
@@ -91,7 +159,7 @@ export interface CmsMockNotification {
   updatedAt: string;
 }
 
-const STORAGE_KEY = "stayhub-cms-mock-state-v3";
+const STORAGE_KEY = "stayhub-cms-mock-state-v4";
 
 const ADMIN_USER: CmsMockUser = {
   id: 1,
@@ -188,7 +256,26 @@ interface CmsMockState {
   users: Array<Record<string, unknown>>;
   reviews: CmsMockReview[];
   questions: CmsMockQuestion[];
+  payouts: CmsMockPayout[];
+  transfers: CmsMockTransfer[];
+  /** Bank account of each owner. */
+  bankAccounts: Record<number, CmsMockBankAccount>;
 }
+
+const MOCK_BANKS = [
+  { bin: "970436", name: "Vietcombank" },
+  { bin: "970407", name: "Techcombank" },
+  { bin: "970422", name: "MB Bank" },
+  { bin: "970416", name: "ACB" },
+  { bin: "970418", name: "BIDV" },
+  { bin: "970432", name: "VPBank" },
+];
+const bankNameOf = (bin?: string | null) =>
+  MOCK_BANKS.find((bank) => bank.bin === bin)?.name ?? null;
+const maskAccount = (value: string) => `****${value.slice(-4)}`;
+/** How long a demo transfer takes to succeed. */
+const MOCK_TRANSFER_MS = 5_000;
+const MOCK_CHANNEL = { balance: 20_000_000, accountNumberMasked: "****8888" };
 
 const nowIso = () => new Date().toISOString();
 
@@ -215,6 +302,7 @@ const makeRefund = (
   const refundAmount = (seed.totalAmount * seed.refundPercentage) / 100;
   return {
     userEmail: null,
+    bankBin: MOCK_BANKS.find(({ name }) => name === seed.bankName)?.bin ?? null,
     refundAmount,
     cancellationFee: seed.totalAmount - refundAmount,
     adminNote: null,
@@ -227,6 +315,29 @@ const makeRefund = (
     ...seed,
   };
 };
+
+const makePayout = (
+  seed: Pick<CmsMockPayout, "id" | "bookingCode" | "amount" | "createdAt"> &
+    Partial<CmsMockPayout>,
+): CmsMockPayout => ({
+  locationName: "Sơn Trà Breeze Studio — Mỹ Khê",
+  ownerId: 102,
+  ownerName: "Trần Quốc Bảo",
+  ownerEmail: "owner@stayhub.vn",
+  source: "CANCELLATION",
+  ownerReportedNoShowCount: 1,
+  ownerFinishedCount: 24,
+  status: "PENDING",
+  transferError: null,
+  claimVersion: 0,
+  claimedBy: null,
+  claimedAt: null,
+  account: null,
+  transferReference: null,
+  paidAt: null,
+  history: [],
+  ...seed,
+});
 
 const createInitialState = (): CmsMockState => ({
   currentUser: ADMIN_USER,
@@ -832,6 +943,55 @@ const createInitialState = (): CmsMockState => ({
       asker: { fullName: "Hoàng Tuấn Kiệt", avatarUrl: null },
     },
   ],
+  bankAccounts: {
+    102: {
+      bankBin: "970436",
+      accountNumber: "0021009876543",
+      accountHolder: "TRAN QUOC BAO",
+      changedAt: "2026-12-01T03:00:00.000Z",
+    },
+  },
+  payouts: [
+    makePayout({ id: 501, bookingCode: "SHB-20261217-04", amount: 90_000, createdAt: "2026-12-17T09:05:00.000Z" }),
+    makePayout({ id: 502, bookingCode: "SHB-20261215-02", amount: 320_000, createdAt: "2026-12-15T09:05:00.000Z" }),
+    makePayout({
+      id: 503,
+      bookingCode: "SHB-20261214-07",
+      amount: 450_000,
+      source: "NO_SHOW",
+      guestReplied: true,
+      createdAt: "2026-12-16T09:05:00.000Z",
+    }),
+    makePayout({
+      id: 504,
+      bookingCode: "SHB-20261213-03",
+      locationName: "Saigon Horizon Loft — Quận 1",
+      ownerId: 202,
+      ownerName: "Nguyễn Đức Minh",
+      ownerEmail: "minh.nguyen@stayhub.vn",
+      amount: 150_000,
+      createdAt: "2026-12-13T09:05:00.000Z",
+    }),
+    makePayout({
+      id: 505,
+      bookingCode: "SHB-20261201-01",
+      amount: 210_000,
+      status: "PAID",
+      claimVersion: 1,
+      claimedBy: 1,
+      claimedAt: "2026-12-02T03:00:00.000Z",
+      account: {
+        bankBin: "970436",
+        accountNumber: "0021009876543",
+        accountHolder: "TRAN QUOC BAO",
+        changedAt: "2026-12-01T03:00:00.000Z",
+      },
+      transferReference: "FT26336000505",
+      paidAt: "2026-12-02T03:10:00.000Z",
+      createdAt: "2026-12-01T09:05:00.000Z",
+    }),
+  ],
+  transfers: [],
 });
 
 const readState = (): CmsMockState => {
@@ -943,6 +1103,395 @@ const makeError = (
     headers: {},
     config,
   });
+
+interface MockTarget {
+  id: number;
+  amount: number;
+  bankBin: string | null;
+  accountNumber: string;
+  accountHolder: string;
+}
+const mockFingerprint = (targets: MockTarget[]) => JSON.stringify(targets);
+const refundTarget = (refund: CmsMockRefund): MockTarget => ({
+  id: refund.id,
+  amount: refund.refundAmount,
+  bankBin: refund.bankBin,
+  accountNumber: refund.accountNumber,
+  accountHolder: refund.accountHolder,
+});
+const isWaiting = ({ status }: { status: string }) =>
+  status === "PENDING" || status === "FAILED";
+const isLive = ({ status }: CmsMockTransfer) =>
+  ["QUEUED", "SENDING", "SENT"].includes(status);
+
+/** Demo transfers succeed on the first request made after a few seconds. */
+const settleMockTransfers = (state: CmsMockState): boolean => {
+  const due = state.transfers.filter(
+    (row) =>
+      isLive(row) && Date.now() - Date.parse(row.createdAt) >= MOCK_TRANSFER_MS,
+  );
+  for (const row of due) {
+    Object.assign(row, {
+      status: "SUCCEEDED",
+      bankReference: `FT${row.id}`,
+      recipientName: row.accountHolder,
+      completedAt: nowIso(),
+    });
+    const refund =
+      row.source === "refunds" && state.refunds.find((r) => r.id === row.sourceId);
+    if (refund) {
+      Object.assign(refund, {
+        status: "COMPLETED",
+        transferReference: row.bankReference,
+        processedAt: nowIso(),
+        updatedAt: nowIso(),
+      });
+    }
+    const payout =
+      row.source === "payouts" && state.payouts.find((p) => p.id === row.sourceId);
+    if (payout) {
+      Object.assign(payout, {
+        status: "PAID",
+        transferReference: row.bankReference,
+        paidAt: nowIso(),
+      });
+    }
+  }
+  return due.length > 0;
+};
+
+type MockAnswer =
+  | { data: unknown }
+  | { rows: unknown[]; extra?: Record<string, unknown> }
+  | { status: number; error: string };
+
+/** Automatic transfers, owner payouts and the owner's bank account. */
+const handleMockMoney = (
+  state: CmsMockState,
+  method: string,
+  path: string,
+  params: Record<string, unknown>,
+  body: Record<string, unknown>,
+): MockAnswer | null => {
+  const me = state.currentUser;
+  const refuse = (status: number, error: string) => ({ status, error });
+  const route = `${method} ${path}`;
+
+  const accountOf = (payout: CmsMockPayout) =>
+    payout.account ?? state.bankAccounts[payout.ownerId] ?? null;
+  const payoutTarget = (payout: CmsMockPayout): MockTarget => ({
+    id: payout.id,
+    amount: payout.amount,
+    bankBin: accountOf(payout)?.bankBin ?? null,
+    accountNumber: accountOf(payout)?.accountNumber ?? "",
+    accountHolder: accountOf(payout)?.accountHolder ?? "",
+  });
+  const adminRow = (payout: CmsMockPayout) => {
+    const held = payout.account;
+    const account = accountOf(payout);
+    const current = state.bankAccounts[payout.ownerId];
+    return {
+      // The real API sends neither the history nor the location in a list, but
+      // no screen depends on their absence.
+      ...payout,
+      account: undefined,
+      hasBankAccount: Boolean(account),
+      bankAccountChangedAt: current?.changedAt ?? null,
+      bankName: bankNameOf(account?.bankBin),
+      accountNumberMasked: account && maskAccount(account.accountNumber),
+      accountHolder: account?.accountHolder ?? null,
+      automatic: state.transfers.some(
+        (t) => t.source === "payouts" && t.sourceId === payout.id && t.status !== "FAILED",
+      ),
+      fingerprint: account ? mockFingerprint([payoutTarget(payout)]) : null,
+      bankAccountChangedSinceClaim: Boolean(
+        payout.status === "PROCESSING" &&
+          held &&
+          current &&
+          held.changedAt !== current.changedAt,
+      ),
+    };
+  };
+  const payoutDetail = (payout: CmsMockPayout) => ({
+    ...adminRow(payout),
+    bank:
+      payout.account &&
+      (payout.status === "PAID" ||
+        (payout.status === "PROCESSING" && payout.claimedBy === me.id))
+        ? {
+            bankBin: payout.account.bankBin,
+            bankName: bankNameOf(payout.account.bankBin),
+            accountNumber: payout.account.accountNumber,
+            accountHolder: payout.account.accountHolder,
+          }
+        : null,
+    history: payout.history,
+  });
+  const log = (
+    payout: CmsMockPayout,
+    action: CmsMockPayout["history"][number]["action"],
+    reason: string | null = null,
+  ) =>
+    payout.history.push({
+      action,
+      claimVersion: payout.claimVersion,
+      adminId: me.id,
+      adminName: me.fullName,
+      at: nowIso(),
+      bankName: bankNameOf(payout.account?.bankBin),
+      accountNumberMasked:
+        payout.account && maskAccount(payout.account.accountNumber),
+      accountHolder: payout.account?.accountHolder ?? null,
+      reason,
+    });
+  const startPayout = (payout: CmsMockPayout) => {
+    Object.assign(payout, {
+      account: { ...state.bankAccounts[payout.ownerId] },
+      status: "PROCESSING",
+      claimVersion: payout.claimVersion + 1,
+      claimedBy: me.id,
+      claimedAt: nowIso(),
+      transferError: null,
+    });
+    log(payout, "CLAIM");
+  };
+  const send = (source: MockTransferSource, target: MockTarget) => {
+    const refund = state.refunds.find((r) => r.id === target.id);
+    const payout = state.payouts.find((p) => p.id === target.id);
+    if (source === "refunds" && refund) {
+      Object.assign(refund, {
+        status: "PROCESSING",
+        bankBin: target.bankBin,
+        transferError: null,
+        updatedAt: nowIso(),
+      });
+    }
+    if (source === "payouts" && payout) startPayout(payout);
+    const attempt =
+      1 +
+      state.transfers.filter((t) => t.source === source && t.sourceId === target.id)
+        .length;
+    state.transfers.push({
+      source,
+      sourceId: target.id,
+      id: state.transfers.length + 9001,
+      attempt,
+      referenceId: `${source === "refunds" ? "RF" : "PO"}-${target.id}-${attempt}`,
+      status: "SENT",
+      amount: target.amount,
+      bankName: bankNameOf(target.bankBin) ?? "",
+      accountNumberMasked: maskAccount(target.accountNumber),
+      accountHolder: target.accountHolder,
+      gatewayId: null,
+      bankReference: null,
+      recipientName: null,
+      needsResolution: false,
+      errorMessage: null,
+      approvedBy: me.id,
+      resolvedBy: null,
+      resolveNote: null,
+      createdAt: nowIso(),
+      completedAt: null,
+    });
+  };
+
+  if (route === "get /banks") return { data: MOCK_BANKS };
+  if (route === "get /admin/transfers/balance") {
+    return { data: { configured: true, ...MOCK_CHANNEL } };
+  }
+
+  const bulk = path.match(/^\/admin\/(refunds|payouts)\/(approval-preview|approve-all)$/);
+  if (bulk) {
+    const source = bulk[1] as MockTransferSource;
+    const candidates =
+      source === "refunds"
+        ? state.refunds
+            .filter(({ status }) => status === "PENDING")
+            .map((r) => ({
+              target: refundTarget(r),
+              reason: r.bankBin ? null : "BANK_UNKNOWN",
+            }))
+        : state.payouts
+            .filter(({ status }) => status === "PENDING")
+            .map((p) => ({
+              target: payoutTarget(p),
+              reason:
+                p.source === "NO_SHOW"
+                  ? "NO_SHOW_REVIEW"
+                  : accountOf(p)
+                    ? null
+                    : "NO_BANK_ACCOUNT",
+            }));
+    const targets = candidates.filter(({ reason }) => !reason).map(({ target }) => target);
+    const totalAmount = targets.reduce((sum, { amount }) => sum + amount, 0);
+    if (method === "get") {
+      return {
+        data: {
+          ids: targets.map(({ id }) => id),
+          fingerprint: mockFingerprint(targets),
+          count: targets.length,
+          totalAmount,
+          balance: MOCK_CHANNEL.balance,
+          configured: true,
+          remaining: 0,
+          items: targets.map((target) => ({
+            id: target.id,
+            amount: target.amount,
+            bankName: bankNameOf(target.bankBin),
+            accountNumberMasked: maskAccount(target.accountNumber),
+            accountHolder: target.accountHolder,
+          })),
+          skipped: candidates
+            .filter(({ reason }) => reason)
+            .map(({ target, reason }) => ({ id: target.id, reason })),
+        },
+      };
+    }
+    if (body.fingerprint !== mockFingerprint(targets)) {
+      return refuse(409, "Danh sách đã thay đổi. Vui lòng xem lại trước khi duyệt.");
+    }
+    targets.forEach((target) => send(source, target));
+    return { data: { approved: targets.length, totalAmount } };
+  }
+
+  const single = path.match(/^\/admin\/(refunds|payouts)\/(\d+)\/(approve|transfers)$/);
+  if (single) {
+    const source = single[1] as MockTransferSource;
+    const id = Number(single[2]);
+    if (single[3] === "transfers") {
+      return {
+        data: state.transfers
+          .filter((t) => t.source === source && t.sourceId === id)
+          .reverse(),
+      };
+    }
+    const refund = state.refunds.find((r) => r.id === id);
+    const payout = state.payouts.find((p) => p.id === id);
+    const row = source === "refunds" ? refund : payout;
+    if (!row) return refuse(404, "Không tìm thấy khoản này");
+    if (!isWaiting(row)) {
+      return refuse(409, "Khoản này không ở trạng thái chờ duyệt hoặc chuyển tiền lỗi");
+    }
+    const target =
+      source === "refunds" && refund ? refundTarget(refund) : payoutTarget(payout!);
+    if (source === "payouts" && !accountOf(payout!)) {
+      return refuse(409, "Chủ cơ sở chưa khai báo tài khoản");
+    }
+    if (body.fingerprint !== mockFingerprint([target])) {
+      return refuse(
+        409,
+        "Số tiền hoặc tài khoản nhận đã thay đổi. Vui lòng xem lại trước khi duyệt.",
+      );
+    }
+    const bankBin = target.bankBin ?? (body.bankBin ? String(body.bankBin) : null);
+    if (!bankBin) return refuse(400, "Vui lòng chọn ngân hàng nhận tiền");
+    send(source, { ...target, bankBin });
+    return { data: { id, status: "PROCESSING" } };
+  }
+
+  if (route === "get /admin/payouts") {
+    return {
+      rows: state.payouts
+        .filter((p) => !params.status || p.status === params.status)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .map(adminRow),
+    };
+  }
+  const one = path.match(/^\/admin\/payouts\/(\d+)(?:\/(claim|confirm|release))?$/);
+  if (one) {
+    const payout = state.payouts.find((p) => p.id === Number(one[1]));
+    if (!payout) return refuse(404, "Không tìm thấy khoản chi trả");
+    const action = one[2];
+    if (action === "claim") {
+      if (!isWaiting(payout)) return refuse(409, "Khoản này đang được xử lý");
+      if (!accountOf(payout)) return refuse(409, "Chủ cơ sở chưa khai báo tài khoản");
+      startPayout(payout);
+    } else if (action) {
+      if (payout.status !== "PROCESSING" || adminRow(payout).automatic) {
+        return refuse(409, "Khoản này không ở trạng thái đang chuyển tay");
+      }
+      if (action === "confirm") {
+        Object.assign(payout, {
+          status: "PAID",
+          transferReference: String(body.transferReference),
+          paidAt: nowIso(),
+        });
+        log(payout, "CONFIRM");
+      } else {
+        log(payout, "RELEASE", String(body.reason));
+        Object.assign(payout, {
+          status: "PENDING",
+          claimedBy: null,
+          claimedAt: null,
+          account: null,
+        });
+      }
+    }
+    return { data: payoutDetail(payout) };
+  }
+
+  const ownerId = me.ownerId ?? me.id;
+  if (path === "/owner/bank-account") {
+    if (method === "put") {
+      const changedAt = nowIso();
+      state.bankAccounts[ownerId] = {
+        bankBin: String(body.bankBin),
+        accountNumber: String(body.accountNumber),
+        accountHolder: String(body.accountHolder).toUpperCase(),
+        changedAt,
+      };
+    }
+    const account = state.bankAccounts[ownerId];
+    if (!account) return { data: null };
+    return {
+      data: {
+        bankBin: account.bankBin,
+        bankName: bankNameOf(account.bankBin),
+        accountNumberMasked: maskAccount(account.accountNumber),
+        accountHolder: account.accountHolder,
+        changedAt: account.changedAt,
+        ...(method === "put"
+          ? {
+              processingPayouts: state.payouts.filter(
+                (p) =>
+                  p.ownerId === ownerId &&
+                  p.status === "PROCESSING" &&
+                  p.account?.accountNumber !== account.accountNumber,
+              ).length,
+            }
+          : {}),
+      },
+    };
+  }
+  if (route === "get /owner/payouts") {
+    const own = state.payouts
+      .filter((p) => p.ownerId === ownerId)
+      .map((p) => ({
+        id: p.id,
+        bookingCode: p.bookingCode,
+        locationName: p.locationName,
+        amount: p.amount,
+        status: p.status === "FAILED" ? "PENDING" : p.status,
+        accountNumberMasked: p.account && maskAccount(p.account.accountNumber),
+        transferReference: p.transferReference,
+        paidAt: p.paidAt,
+        createdAt: p.createdAt,
+      }));
+    const sum = (status: string) =>
+      own.filter((p) => p.status === status).reduce((total, p) => total + p.amount, 0);
+    return {
+      rows: own.filter((p) => !params.status || p.status === params.status),
+      extra: {
+        summary: {
+          pendingAmount: sum("PENDING"),
+          processingAmount: sum("PROCESSING"),
+          paidAmount: sum("PAID"),
+        },
+      },
+    };
+  }
+  return null;
+};
 
 export const cmsMockAdapter: AxiosAdapter = async (config) => {
   await new Promise((r) => setTimeout(r, 80));
@@ -1091,6 +1640,18 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
       .toLowerCase()
       .includes(String(params.search ?? "").trim().toLowerCase());
 
+  // --- AUTOMATIC TRANSFERS AND PAYOUTS ---
+  if (settleMockTransfers(state)) writeState(state);
+  const money = handleMockMoney(state, method, path, params, body);
+  if (money) {
+    if ("error" in money) throw makeError(config, money.status, money.error);
+    if (method !== "get") writeState(state);
+    return makeResponse(
+      config,
+      "rows" in money ? { ...paginate(money.rows), ...money.extra } : money.data,
+    );
+  }
+
   // --- REFUNDS (UC-10.4) ---
   if (method === "get" && path === "/admin/refunds") {
     const direction = params.sortOrder === "ASC" ? 1 : -1;
@@ -1113,7 +1674,12 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
             ? a.refundAmount - b.refundAmount
             : a.createdAt.localeCompare(b.createdAt)),
       );
-    return makeResponse(config, paginate(rows));
+    return makeResponse(
+      config,
+      paginate(
+        rows.map((r) => ({ ...r, fingerprint: mockFingerprint([refundTarget(r)]) })),
+      ),
+    );
   }
   const refundMatch = path.match(/^\/admin\/refunds\/(\d+)(?:\/([\w-]+))?$/);
   if (refundMatch && (method === "post" || method === "patch")) {

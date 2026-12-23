@@ -36,10 +36,15 @@ export function useListParams(config: SectionToolbarConfig, maxLimit = 100) {
   const filterValues = useMemo(
     () =>
       Object.fromEntries(
-        (config.filters ?? []).map(({ key }) => [
-          key,
-          searchParams.get(key) || undefined,
-        ]),
+        (config.filters ?? []).map(({ key, options }) => {
+          const value = searchParams.get(key) || undefined;
+          // The API may refuse a value it does not know. Without options here
+          // (they are loaded elsewhere) there is nothing to check against.
+          const known =
+            options.length === 0 ||
+            options.some((option) => String(option.value) === value);
+          return [key, known ? value : undefined];
+        }),
       ) as Record<string, string | undefined>,
     [config, searchParams],
   );

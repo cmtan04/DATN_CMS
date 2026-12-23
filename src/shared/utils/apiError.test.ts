@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractApiError } from "./apiError";
+import { extractApiError, extractMoneyError, isOutcomeUnknown } from "./apiError";
 
 const apiError = (message: unknown) => ({ response: { data: { message } } });
 
@@ -13,5 +13,26 @@ describe("extractApiError", () => {
     expect(extractApiError(apiError("  "), "Lỗi")).toBe("Lỗi");
     expect(extractApiError(apiError([]), "Lỗi")).toBe("Lỗi");
     expect(extractApiError(new Error("Network Error"), "Lỗi")).toBe("Lỗi");
+  });
+});
+
+describe("isOutcomeUnknown", () => {
+  const answered = (status: number, data?: unknown) => ({ response: { status, data } });
+
+  it.each([
+    ["no answer", new Error("timeout of 60000ms exceeded")],
+    ["a proxy page", answered(502, "<html>Bad gateway</html>")],
+    ["a proxy timeout", answered(504)],
+    ["a crash", answered(500, { message: "Internal server error" })],
+    ["a proxy 503", answered(503, "<html></html>")],
+  ])("does not take %s for a failure", (_, error) => {
+    expect(isOutcomeUnknown(error)).toBe(true);
+    expect(extractMoneyError(error, "Lỗi")).toMatch(/^Chưa rõ kết quả/);
+  });
+
+  it.each([400, 403, 409, 429, 503])("trusts a %i that gives a reason", (status) => {
+    const error = answered(status, { message: "Lý do" });
+    expect(isOutcomeUnknown(error)).toBe(false);
+    expect(extractMoneyError(error, "Lỗi")).toBe("Lý do");
   });
 });

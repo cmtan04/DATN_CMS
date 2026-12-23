@@ -27,6 +27,7 @@ export const refundActions = ({
   const hasAccount = Boolean(accountNumber);
 
   return {
+    approve: waiting && hasAccount,
     // The API also lets a refund waiting for the guest be claimed, but the
     // account it still holds is the one in doubt: withdraw the request first.
     claim: waiting && hasAccount,

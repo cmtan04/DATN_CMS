@@ -3,6 +3,9 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { App } from "antd";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useUnconfirmed } from "@shared/hooks";
+import { transfersApi } from "../../../transfers/api";
+import { refusal, stubChannel, transferOf } from "../../../transfers/testUtils";
 import { refundsApi, type RefundRow, type RefundStatus } from "../../api";
 import { RefundModal } from ".";
 
@@ -20,6 +23,8 @@ const refund = (over: Partial<RefundRow> = {}): RefundRow => ({
   cancellationFee: 500_000,
   refundPercentage: 50,
   bankName: "Vietcombank",
+  bankBin: "970436",
+  fingerprint: "fp-1",
   accountNumber: "0011223344",
   accountHolder: "LE KHACH",
   reason: "Đổi lịch",
@@ -36,13 +41,11 @@ const refund = (over: Partial<RefundRow> = {}): RefundRow => ({
   ...over,
 });
 
-const apiError = (message: string) =>
-  Object.assign(new Error("409"), { response: { data: { message } } });
-
 const onClose = vi.fn();
 
 function Harness({ initial, stale }: { initial: RefundRow; stale?: boolean }) {
   const [current, setCurrent] = useState(initial);
+  const unconfirmed = useUnconfirmed();
   return (
     <RefundModal
       refund={current}
@@ -50,14 +53,16 @@ function Harness({ initial, stale }: { initial: RefundRow; stale?: boolean }) {
       stale={stale}
       onChange={setCurrent}
       onClose={onClose}
-      onError={() => undefined}
+      unconfirmed={unconfirmed}
     />
   );
 }
 
 const open = (over: Partial<RefundRow> = {}, stale = false) =>
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <App>
         <Harness initial={refund(over)} stale={stale} />
       </App>
@@ -65,6 +70,8 @@ const open = (over: Partial<RefundRow> = {}, stale = false) =>
   );
 
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const enabled = (name: string) =>
+  waitFor(() => expect(button(name)).toBeEnabled());
 const actionNames = () =>
   screen
     .getAllByRole("button")
@@ -74,12 +81,13 @@ const actionNames = () =>
 beforeEach(() => {
   vi.restoreAllMocks();
   onClose.mockReset();
+  stubChannel();
 });
 
 describe("RefundModal", () => {
   it.each<[RefundStatus, string[]]>([
-    ["PENDING", ["Từ chối", "Yêu cầu cập nhật tài khoản", "Nhận chuyển tay"]],
-    ["FAILED", ["Từ chối", "Yêu cầu cập nhật tài khoản", "Nhận chuyển tay"]],
+    ["PENDING", ["Từ chối", "Yêu cầu cập nhật tài khoản", "Nhận chuyển tay", "Duyệt chuyển tự động"]],
+    ["FAILED", ["Từ chối", "Yêu cầu cập nhật tài khoản", "Nhận chuyển tay", "Duyệt chuyển tự động"]],
     ["NEEDS_BANK_INFO", ["Từ chối", "Rút yêu cầu cập nhật"]],
     ["MANUAL", ["Trả lại", "Ghi nhận đã chuyển"]],
     ["PROCESSING", []],
@@ -106,6 +114,7 @@ describe("RefundModal", () => {
     open();
     expect(screen.queryByLabelText("Mã giao dịch ngân hàng")).toBeNull();
 
+    await enabled("Nhận chuyển tay");
     fireEvent.click(button("Nhận chuyển tay"));
 
     expect(await screen.findByLabelText("Mã giao dịch ngân hàng")).toBeInTheDocument();
@@ -144,7 +153,7 @@ describe("RefundModal", () => {
 
   it("keeps what was typed and shows the reason when recording is refused", async () => {
     vi.spyOn(refundsApi, "complete").mockRejectedValue(
-      apiError("Mã giao dịch đã được dùng"),
+      refusal("Mã giao dịch đã được dùng"),
     );
     open({ status: "MANUAL", manualBy: ME });
     fireEvent.change(screen.getByLabelText("Mã giao dịch ngân hàng"), {
@@ -213,5 +222,122 @@ describe("RefundModal", () => {
     open({ status: "REJECTED", adminNote: "Không đủ điều kiện" });
     expect(screen.getByText("Lý do từ chối")).toBeInTheDocument();
     expect(screen.getByText("Không đủ điều kiện")).toBeInTheDocument();
+  });
+
+  describe("automatic transfer", () => {
+    const approveSpy = () =>
+      vi.spyOn(transfersApi, "approve").mockResolvedValue({} as never);
+    const openConfirm = async () => {
+      await enabled("Duyệt chuyển tự động");
+      fireEvent.click(button("Duyệt chuyển tự động"));
+      return (await screen.findAllByText("Duyệt chuyển tự động?"))[0].closest<HTMLElement>(
+        '[role="dialog"]',
+      )!;
+    };
+
+    it("sends only after a confirmation naming the amount and the account", async () => {
+      const approve = approveSpy();
+      open();
+      const confirm = await openConfirm();
+      for (const text of ["500.000", "Vietcombank", "0011223344", "LE KHACH", "không thu hồi được"])
+        expect(confirm).toHaveTextContent(text);
+      expect(approve).not.toHaveBeenCalled();
+
+      const send = within(confirm).getByRole("button", { name: "Duyệt và chuyển tiền" });
+      fireEvent.click(send);
+      fireEvent.click(send);
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      expect(approve.mock.calls).toEqual([["refunds", 9, { fingerprint: "fp-1" }]]);
+    });
+
+    it("asks for the bank only when it is not known", async () => {
+      const approve = approveSpy();
+      const { unmount } = open();
+      expect(screen.queryByLabelText("Ngân hàng nhận tiền")).toBeNull();
+      unmount();
+
+      open({ bankBin: null, bankName: "ngân hàng á châu" });
+      await enabled("Nhận chuyển tay");
+      expect(button("Duyệt chuyển tự động")).toBeDisabled();
+      fireEvent.mouseDown(screen.getByLabelText("Ngân hàng nhận tiền"));
+      fireEvent.click(await screen.findByTitle("ACB"));
+      const confirm = await openConfirm();
+      expect(confirm).toHaveTextContent("ACB");
+      fireEvent.click(within(confirm).getByRole("button", { name: "Duyệt và chuyển tiền" }));
+      await waitFor(() =>
+        expect(approve).toHaveBeenCalledWith("refunds", 9, {
+          fingerprint: "fp-1",
+          bankBin: "970416",
+        }),
+      );
+    });
+
+    it("explains what to do when the chosen bank cannot receive transfers", async () => {
+      vi.spyOn(transfersApi, "approve").mockRejectedValue(
+        refusal("Ngân hàng này không nhận chuyển khoản", 400),
+      );
+      open({ bankBin: null });
+      await enabled("Nhận chuyển tay");
+      fireEvent.mouseDown(screen.getByLabelText("Ngân hàng nhận tiền"));
+      fireEvent.click(await screen.findByTitle("ACB"));
+      fireEvent.click(
+        within(await openConfirm()).getByRole("button", { name: "Duyệt và chuyển tiền" }),
+      );
+      expect(await screen.findByText(/hãy nhận chuyển tay hoặc yêu cầu khách/)).toBeInTheDocument();
+      expect(await screen.findByText("Ngân hàng này không nhận chuyển khoản")).toBeInTheDocument();
+    });
+
+    it("leaves only the manual way while the channel is not configured", async () => {
+      stubChannel({ channel: { configured: false, balance: null } });
+      open();
+      expect(await screen.findByText(/Kênh chi tự động chưa được cấu hình/)).toBeInTheDocument();
+      expect(button("Duyệt chuyển tự động")).toBeDisabled();
+      expect(button("Nhận chuyển tay")).toBeEnabled();
+    });
+
+    it("does not call a lost answer a failure", async () => {
+      const approve = vi
+        .spyOn(transfersApi, "approve")
+        .mockRejectedValue(new Error("timeout"));
+      open();
+      fireEvent.click(
+        within(await openConfirm()).getByRole("button", { name: "Duyệt và chuyển tiền" }),
+      );
+      expect(await screen.findByText(/^Chưa rõ kết quả/)).toBeInTheDocument();
+      expect(await screen.findByText(/Thao tác trước chưa rõ kết quả/)).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(approve).toHaveBeenCalledTimes(1);
+    });
+
+    it("asks to look a failed attempt up on payOS before paying by hand", async () => {
+      stubChannel({ transfers: [transferOf()] });
+      const claim = vi
+        .spyOn(refundsApi, "claim")
+        .mockResolvedValue(refund({ status: "MANUAL", manualBy: ME }));
+      open({ status: "FAILED" });
+      await enabled("Nhận chuyển tay");
+      fireEvent.click(button("Nhận chuyển tay"));
+      fireEvent.click(button("Xác nhận nhận chuyển tay"));
+      expect(await screen.findByText("Cần kiểm tra trên payOS trước.")).toBeInTheDocument();
+      expect(claim).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByLabelText(/Đã tra RF-9-1-ab12 trên payOS/));
+      fireEvent.click(button("Xác nhận nhận chuyển tay"));
+      expect(await screen.findByLabelText("Mã giao dịch ngân hàng")).toBeInTheDocument();
+      expect(screen.queryByLabelText(/Đã tra/)).toBeNull();
+    });
+
+    it("cannot be paid by hand while earlier attempts are unknown", async () => {
+      stubChannel().mockRejectedValue(refusal("Lỗi đọc", 500));
+      open();
+      expect(await screen.findByText("Lỗi đọc")).toBeInTheDocument();
+      expect(button("Nhận chuyển tay")).toBeDisabled();
+    });
+
+    it("says when a transfer has ended but the refund left the list", async () => {
+      stubChannel({ transfers: [transferOf({ status: "SUCCEEDED" })] });
+      open({ status: "PROCESSING" });
+      expect(await screen.findByText(/Lệnh chuyển đã có kết quả/)).toBeInTheDocument();
+    });
   });
 });

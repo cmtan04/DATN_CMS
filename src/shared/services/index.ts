@@ -1,3 +1,4 @@
+export { useBanks, type Bank } from "./banks.service";
 export {
   axiosClient,
   setSessionExpiredHandler,

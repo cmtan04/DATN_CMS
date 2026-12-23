@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import type { InternalAxiosRequestConfig } from "axios";
-import { cmsMockAdapter, resetCmsMockState } from "./cmsMockAdapter";
+import { cmsMockAdapter, resetCmsMockState, switchCmsMockRole } from "./cmsMockAdapter";
 
 const callMock = (
   method: string,
@@ -113,5 +113,51 @@ describe("cmsMockAdapter", () => {
       search: "có ạ",
     });
     expect(hidden.data.data).toMatchObject([{ id: 1, answer: "Có ạ" }]);
+  });
+
+  it("sends approved refunds and payouts, which succeed a little later", async () => {
+    for (const source of ["refunds", "payouts"]) {
+      const preview = (await callMock("get", `/admin/${source}/approval-preview`)).data;
+      expect(preview.count).toBeGreaterThan(0);
+      const { ids, fingerprint } = preview;
+      const { data } = await callMock("post", `/admin/${source}/approve-all`, { ids, fingerprint });
+      expect(data.approved).toBe(ids.length);
+      const [transfer] = (await callMock("get", `/admin/${source}/${ids[0]}/transfers`)).data;
+      expect(transfer.status).toBe("SENT");
+      await expect(
+        callMock("post", `/admin/${source}/${ids[0]}/approve`, { fingerprint }),
+      ).rejects.toMatchObject({ response: { status: 409 } });
+    }
+    const now = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(now + 6_000);
+    const paid = (await callMock("get", "/admin/payouts", undefined, { status: "PAID" })).data;
+    vi.restoreAllMocks();
+    expect(paid.data.length).toBeGreaterThan(1);
+  });
+
+  it("walks a payout through a manual transfer and shows it to the owner", async () => {
+    const url = "/admin/payouts/501";
+    expect((await callMock("get", url)).data.bank).toBeNull();
+    const claimed = (await callMock("post", `${url}/claim`)).data;
+    expect(claimed.bank.accountNumber).toBe("0021009876543");
+    await callMock("post", `${url}/release`, { claimVersion: 1, reason: "Nhầm" });
+    await callMock("post", `${url}/claim`);
+    const paid = (
+      await callMock("post", `${url}/confirm`, { claimVersion: 2, transferReference: "FT1" })
+    ).data;
+    expect(paid.status).toBe("PAID");
+    expect(paid.history.map((h: { action: string }) => h.action)).toEqual([
+      "CLAIM", "RELEASE", "CLAIM", "CONFIRM",
+    ]);
+
+    switchCmsMockRole("owner");
+    const mine = (await callMock("get", "/owner/payouts", undefined, { status: "PAID" })).data;
+    expect(mine.data.some((p: { transferReference: string }) => p.transferReference === "FT1")).toBe(true);
+    const saved = (
+      await callMock("put", "/owner/bank-account", {
+        bankBin: "970416", accountNumber: "123456789", accountHolder: "tran bao", currentPassword: "x",
+      })
+    ).data;
+    expect(saved).toMatchObject({ accountNumberMasked: "****6789", accountHolder: "TRAN BAO", processingPayouts: 0 });
   });
 });
