@@ -73,7 +73,7 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 
 ### `UC-02.2`: Đánh dấu thông báo đã đọc
 - **Status**: `[PASS]`
-- **Details**: `useMarkNotificationRead` validates response, guards cache scope against logout/account switch, invalidates on `403`/`404`, and `NotificationBell` shows `onError` toast with `disabled={markRead.isPending}`.
+- **Details**: `useMarkNotificationRead` validates response, guards cache scope against logout/account switch, invalidates on `403`/`404`, and `NotificationBell` shows `onError` toast with `disabled={markRead.isPending}`. "Đánh dấu tất cả là đã đọc" (`2026-12-24`, spec 010) marks everything on the CMS side in one request, shown while the server counts unread ones.
 - **Verification (`2026-12-21`)**: `useNotifications.test.tsx`, mocked `e2e/uc02-notifications.spec.ts`, live full-stack `e2e/uc02-notifications-live.spec.ts`, Independent Spec Reviewer `APPROVED`.
 
 ### `UC-02.3`: Nhận thông báo thời gian thực (SSE Web Stream)
