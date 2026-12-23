@@ -1,5 +1,9 @@
 import type { UploadFile } from "antd";
-import { uploadImageWithSignature } from "@shared/services/upload.service";
+import {
+  UPLOAD_LIMITS,
+  uploadImageWithSignature,
+  uploadVideoWithSignature,
+} from "@shared/services/upload.service";
 import type {
   CreateLocationFormValues,
   CreateLocationMediaPayload,
@@ -9,12 +13,8 @@ import type {
   LocationService,
 } from "../types";
 
-const ALLOWED_LOCATION_IMAGE_MIME_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
-const MAX_LOCATION_IMAGE_SIZE = 10 * 1024 * 1024;
+const MAX_LOCATION_FILES = 8;
+const MB = 1024 * 1024;
 
 /** Locations locked before reasons were saved have none. */
 export const NO_LOCK_REASON = "Không có lý do được lưu";
@@ -23,42 +23,40 @@ export const getUploadFileList = (
   event: { fileList?: UploadFile[] } | UploadFile[],
 ) => (Array.isArray(event) ? event : event?.fileList);
 
-export const validateLocationImages = (_: unknown, fileList?: UploadFile[]) => {
-  const files = fileList ?? [];
+/** A picked file has a full MIME type, a saved one only "video" or nothing. */
+export const isVideoFile = ({ type }: UploadFile) =>
+  Boolean(type?.startsWith("video"));
 
-  if (files.length === 0) {
-    return Promise.reject(new Error("Vui lòng tải lên ít nhất 1 ảnh."));
+export const sameFiles = (a: UploadFile[] = [], b: UploadFile[] = []) =>
+  a.length === b.length && a.every(({ uid }, index) => uid === b[index].uid);
+
+const problemOf = (files: UploadFile[]): string | undefined => {
+  const picked = files.flatMap(({ originFileObj }) => originFileObj ?? []);
+  const limitsOf = ({ type }: File) =>
+    Object.values(UPLOAD_LIMITS).find(({ types }) => types.includes(type));
+  if (!picked.every(limitsOf)) {
+    return "Chỉ hỗ trợ ảnh JPEG, PNG, WebP và video MP4, WebM, MOV.";
   }
-
-  const hasInvalidType = files.some((file: UploadFile) => {
-    const nativeFile = file.originFileObj;
-
-    if (!nativeFile) {
-      return !file.url;
-    }
-
-    return !ALLOWED_LOCATION_IMAGE_MIME_TYPES.has(nativeFile.type);
-  });
-
-  if (hasInvalidType) {
-    return Promise.reject(new Error("Chỉ hỗ trợ ảnh JPEG, PNG hoặc WebP."));
+  const large = picked.find((file) => file.size > limitsOf(file)!.maxSize);
+  if (large) {
+    const { label, maxSize } = limitsOf(large)!;
+    return `"${large.name}" quá lớn: mỗi ${label} tối đa ${maxSize / MB} MB.`;
   }
-
-  const hasOversizedFile = files.some((file: UploadFile) => {
-    const nativeFile = file.originFileObj;
-
-    if (!nativeFile) {
-      return !file.url;
-    }
-
-    return nativeFile.size > MAX_LOCATION_IMAGE_SIZE;
-  });
-
-  if (hasOversizedFile) {
-    return Promise.reject(new Error("Mỗi ảnh phải có dung lượng tối đa 10MB."));
+  if (files.length > MAX_LOCATION_FILES) {
+    return `Đang có ${files.length} tệp, tối đa ${MAX_LOCATION_FILES} tệp. Hãy bỏ bớt.`;
   }
+  const videos = files.filter(isVideoFile).length;
+  if (videos > 1) return "Chỉ được tối đa 1 video.";
+  if (files.length === videos) return "Cần ít nhất 1 ảnh.";
+};
 
-  return Promise.resolve();
+/** Files left as saved are not sent, so older limits still hold for them. */
+export const validateLocationMedia = async (
+  files: UploadFile[] = [],
+  saved?: UploadFile[],
+) => {
+  const problem = saved && sameFiles(files, saved) ? undefined : problemOf(files);
+  if (problem) throw new Error(problem);
 };
 
 /** Uploads the new files; the ones already saved keep their address. */
@@ -66,25 +64,34 @@ export const uploadLocationMedia = (
   files: UploadFile[],
 ): Promise<CreateLocationMediaPayload[]> =>
   Promise.all(
-    files.map(async (file, index) => ({
-      type: file.type === "video" ? ("video" as const) : ("image" as const),
-      url: file.originFileObj
-        ? await uploadImageWithSignature(file.originFileObj, "location")
-        : file.url!,
-      displayOrder: index + 1,
-    })),
+    files.map(async (file, index) => {
+      const isVideo = isVideoFile(file);
+      const picked = file.originFileObj;
+      return {
+        type: isVideo ? ("video" as const) : ("image" as const),
+        url: !picked
+          ? file.url!
+          : isVideo
+            ? await uploadVideoWithSignature(picked)
+            : await uploadImageWithSignature(picked, "location"),
+        displayOrder: index + 1,
+      };
+    }),
   );
 
 export const toUploadFiles = (media: LocationMedia[]): UploadFile[] =>
-  media.map(({ id, type, url }, index) => ({
-    uid: `saved-${id}`,
-    name: `Ảnh ${index + 1}`,
-    status: "done",
-    // Older rows say "IMAGE". An image has no type here: antd shows a preview
-    // only for a full MIME type, or for none.
-    type: type.toLowerCase() === "video" ? "video" : undefined,
-    url,
-  }));
+  media.map(({ id, type, url }, index) => {
+    const isVideo = type === "video";
+    return {
+      uid: `saved-${id}`,
+      name: `${isVideo ? "Video" : "Ảnh"} ${index + 1}`,
+      status: "done",
+      // An image has no type here: antd shows a preview only for a full MIME
+      // type, or for none.
+      type: isVideo ? "video" : undefined,
+      url,
+    };
+  });
 
 /** The saved services as form values. */
 export const toServiceValues = (

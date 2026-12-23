@@ -48,6 +48,7 @@ export function CreateLocationModal({
         key="media-services"
         form={workflow.form}
         services={workflow.services}
+        savedImages={workflow.savedImages}
       />
     ),
   ];

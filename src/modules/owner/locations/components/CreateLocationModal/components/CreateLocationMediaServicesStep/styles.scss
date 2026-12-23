@@ -4,3 +4,26 @@
   height: 100%;
   min-height: 0;
 }
+
+.create-location-modal__file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 8px;
+}
+
+.create-location-modal__file-row {
+  flex: 1 1 200px;
+  min-width: 0;
+
+  .ant-upload-list-item {
+    margin-top: 0 !important;
+  }
+}
+
+.create-location-modal__file-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
