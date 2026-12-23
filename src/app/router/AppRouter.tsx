@@ -36,6 +36,8 @@ import { AdminQuestionsPage, OwnerQuestionsPage } from "@modules/questions";
 import { AdminReviewsPage, OwnerReviewsPage } from "@modules/reviews";
 import { AdminCategoriesPage } from "@modules/admin/categories/pages/AdminCategoriesPage";
 import { AdminRefundsPage } from "@modules/admin/refunds/pages/AdminRefundsPage";
+import { AdminPayoutsPage } from "@modules/admin/payouts/pages/AdminPayoutsPage";
+import { OwnerPayoutsPage } from "@modules/owner/payouts/pages/OwnerPayoutsPage";
 import ProtectedRoute from "./ProtectedRoute";
 
 function PublicOnlyRoute({ children }: { children: React.JSX.Element }) {
@@ -125,6 +127,7 @@ export function AppRouter() {
               <Route path="questions" element={<AdminQuestionsPage />} />
               <Route path="categories" element={<AdminCategoriesPage />} />
               <Route path="refunds" element={<AdminRefundsPage />} />
+              <Route path="payouts" element={<AdminPayoutsPage />} />
               <Route path="reports" element={<AdminReportsPage />} />
             </Route>
           </Route>
@@ -144,6 +147,7 @@ export function AppRouter() {
               <Route path="bookings" element={<OwnerBookingsPage />} />
               <Route path="reviews" element={<OwnerReviewsPage />} />
               <Route path="questions" element={<OwnerQuestionsPage />} />
+              <Route path="payouts" element={<OwnerPayoutsPage />} />
               <Route path="reports" element={<OwnerReportsPage />} />
             </Route>
           </Route>
