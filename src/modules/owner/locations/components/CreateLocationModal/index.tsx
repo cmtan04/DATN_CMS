@@ -120,8 +120,15 @@ export function CreateLocationModal({
           type="warning"
           showIcon
           className="create-location-modal__lock"
-          title={`Địa điểm đang bị khóa. Lý do: ${workflow.lockReason}`}
-          description="Sửa xong, bấm Yêu cầu mở khóa trong danh sách địa điểm."
+          title="Địa điểm đang bị khóa"
+          description={
+            <>
+              <div className="create-location-modal__lock-reason">
+                Lý do: {workflow.lockReason}
+              </div>
+              Sửa xong, bấm Yêu cầu mở khóa trong danh sách địa điểm.
+            </>
+          }
         />
       )}
       <Spin spinning={workflow.isLoadingOptions}>

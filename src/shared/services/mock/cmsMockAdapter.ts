@@ -153,6 +153,7 @@ export interface CmsMockService {
 export interface CmsMockNotification {
   id: number;
   userId: number;
+  type?: string;
   title: string;
   message: string;
   isRead: boolean;
@@ -1077,6 +1078,16 @@ export const switchCmsMockRole = (role: "admin" | "owner") => {
   return target;
 };
 
+const addMockNotification = (
+  state: CmsMockState,
+  item: Pick<CmsMockNotification, "userId" | "type" | "title" | "message">,
+) => {
+  state.notifications = [
+    { id: Date.now(), isRead: false, createdAt: nowIso(), updatedAt: nowIso(), ...item },
+    ...state.notifications,
+  ];
+};
+
 export const pushCmsMockNotification = () => {
   const state = readState();
   const item: CmsMockNotification = {
@@ -1922,6 +1933,12 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
       decidedAt: null,
     };
     unlockRequests.unshift(created);
+    addMockNotification(state, {
+      userId: ADMIN_USER.id,
+      type: "LOCATION_UNLOCK_REQUESTED",
+      title: "Yêu cầu mở khóa địa điểm",
+      message: created.message,
+    });
     writeState(state);
     return makeResponse(config, created, 201);
   }
@@ -1962,6 +1979,12 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
       rejectReason: String(body.reason),
       decidedAt: nowIso(),
     });
+    addMockNotification(state, {
+      userId: state.locations.find(({ id }) => id === item.locationId)?.ownerId ?? 0,
+      type: "LOCATION_UNLOCK_REJECTED",
+      title: "Yêu cầu mở khóa bị từ chối",
+      message: String(body.reason),
+    });
     writeState(state);
     return makeResponse(config, item);
   }
@@ -1984,11 +2007,15 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
     }
     if (status) {
       filtered = filtered.filter((loc) => loc.status === status);
-    } else {
+    } else if (path === "/locations") {
       filtered = filtered.filter((loc) => loc.status !== "locked");
     }
     return makeResponse(config, {
-      data: filtered.map((loc) => ({ maxGuestCount: 2, ...loc })),
+      data: filtered.map((loc) => ({
+        maxGuestCount: 2,
+        ...loc,
+        thumbnailMedia: loc.media?.find(({ type }) => type !== "video") ?? null,
+      })),
       meta: { page: 1, limit: 20, total: filtered.length, totalPages: 1 },
     });
   }

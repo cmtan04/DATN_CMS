@@ -61,7 +61,7 @@ test("a locked location is fixed, asked for, refused, asked for again and unlock
   });
   await owner.goto("/owner/locations?limit=50&status=locked");
   await row(owner).locator("button:has(.anticon-edit)").click();
-  await expect(owner.getByText(/Lý do: Ảnh không đúng thực tế/)).toBeVisible();
+  await expect(owner.getByText("Lý do: Ảnh không đúng thực tế")).toBeVisible();
   await owner.locator(".ant-steps-item").filter({ hasText: "Ảnh và dịch vụ" }).click();
   await expect(owner.getByText("Hồ bơi (đang tắt)")).toBeVisible();
   const file = (name: string, mimeType: string) => ({ name, mimeType, buffer: Buffer.from("x") });
