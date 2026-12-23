@@ -137,9 +137,8 @@ export function AdminRefundsPage() {
   // the two is shown.
   const row = opened && refunds.data?.data.find(({ id }) => id === opened.id);
   const current = row && row.updatedAt >= opened.updatedAt ? row : opened;
-  // Money may already have been sent for a refund this admin holds: its
-  // reference must stay correctable.
-  const mine = current?.status === "MANUAL" && current.manualBy === user?.id;
+  // After a failed action only a freshly loaded row tells what the API holds.
+  const stale = refused && (!row || refunds.isFetching || refunds.isError);
 
   return (
     <Space orientation="vertical" size={16} style={{ width: "100%" }}>
@@ -184,7 +183,7 @@ export function AdminRefundsPage() {
           key={current.id}
           refund={current}
           adminId={user?.id}
-          stale={refused && !row && !mine}
+          stale={stale}
           onChange={open}
           onClose={() => setOpened(null)}
           onError={() => setRefused(true)}
