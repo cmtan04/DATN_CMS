@@ -150,14 +150,17 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 ### `UC-07.3`: Cập nhật thông tin & tiện ích
 - **Status**: `[PASS]`
 - **Update (`2026-12-23`, spec `003-cms-api-integration`)**: a retired type already in use is kept and marked "(đã ngừng)"; API errors are shown. Verified by mocked and live `e2e/cms-api-integration*.spec.ts`.
+- **Update (`2026-12-24`, spec `009-location-unlock-request`)**: images and services can be edited while a location is hidden or locked; a service that is off stays off; the lock reason is shown in the form. Verified by mocked and live `e2e/cms-location-unlock*.spec.ts`.
 
 ### `UC-07.4`: Tải lên và quản lý hình ảnh
 - **Status**: `[PASS]`
 - **Update (`2026-12-23`, branch `fix/location-form-contract`)**: images are uploaded on create and edit (they were dropped before); saved images and services are loaded for editing, for active locations only because the API shows no others. No video upload.
+- **Update (`2026-12-24`, spec `009-location-unlock-request`)**: one video (MP4, WebM, MOV up to 50 MB) next to the images; files can be ordered and the cover chosen; works in every status. Verified by mocked and live `e2e/cms-location-unlock*.spec.ts`. The upload to the real Cloudinary was not tried.
 
 ### `UC-07.5`: Bật / tắt trạng thái hoạt động
 - **Status**: `[PASS]`
 - **Details**: `mapLocationToRecord` maps real `isActive`/`isLocked` (`statusReadonly: Boolean(isLocked)`); `useUpdateLocationStatus` calls `PATCH /owner/location/:id` (`{ isActive }`) and surfaces `403`/`409` BE errors cleanly (silent catch removed).
+- **Update (`2026-12-24`, spec `009-location-unlock-request`)**: a locked location has no switch; its owner reads the reason, asks to unlock it, and reads why a request was refused. Verified by mocked and live `e2e/cms-location-unlock*.spec.ts`.
 
 ### `UC-07.6`: Theo dõi lịch biểu phòng (Calendar / Timeline)
 - **Status**: `[PASS]`
@@ -226,6 +229,7 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 - **Verification (`2026-12-21`)**: `npm run lint` (`0`), `npm run build` (`0`), `npm test` (`17/17`, `52/52`), mocked Playwright `e2e/uc10-admin-moderation.spec.ts` (`1/1`, `6.0s`).
 - **Update (`2026-12-23`, spec `003-cms-api-integration`)**: status filter uses `active/inactive/locked`. Verified by mocked and live `e2e/cms-api-integration*.spec.ts`.
 - **Update (`2026-12-23`, spec `005-cms-booking-closure`)**: locking shows the upcoming bookings first; the admin cancels them all or keeps them, and can cancel them later. Verified by mocked and live `e2e/cms-booking-closure*.spec.ts`.
+- **Update (`2026-12-24`, spec `009-location-unlock-request`)**: `/admin/unlock-requests` lists the requests of owners; the admin looks at the location, then unlocks it or refuses with a reason. Verified by mocked and live `e2e/cms-location-unlock*.spec.ts`.
 
 ### `UC-10.2`: Quản lý danh mục loại hình & tiện ích dịch vụ
 - **Status**: `[PASS]`
