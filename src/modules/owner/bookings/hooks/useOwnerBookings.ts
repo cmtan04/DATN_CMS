@@ -66,7 +66,7 @@ const mapApiBookingToRecord = (item: OwnerBookingApiItem): LocationRecord => ({
   status: toRecordStatus(item.status),
   amount: item.totalAmount,
   bookingType: item.bookingType,
-  date: item.startDate ?? item.createdAt,
+  date: item.createdAt,
   startTime: item.startTime ?? item.startDate ?? undefined,
   endTime: item.endTime ?? item.endDate ?? undefined,
   description: item.note ?? undefined,
@@ -209,6 +209,8 @@ export const useOwnerBookings = (
           params: {
             page,
             limit,
+            sortBy,
+            sortOrder,
             ...(apiStatus !== undefined ? { status: apiStatus } : {}),
             ...(bookingType ? { bookingType } : {}),
             ...(keyword ? { search: keyword } : {}),
