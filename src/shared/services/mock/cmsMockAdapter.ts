@@ -1643,7 +1643,11 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
 
   // --- NOTIFICATIONS ---
   if (method === "get" && path === "/notifications/me") {
-    return makeResponse(config, state.notifications);
+    const items = state.notifications.filter(({ userId }) => userId === state.currentUser.id);
+    return makeResponse(config, {
+      items,
+      unreadCount: items.filter(({ isRead }) => !isRead).length,
+    });
   }
   const readMatch = path.match(/^\/notifications\/(\d+)\/read$/);
   if (method === "patch" && readMatch) {
