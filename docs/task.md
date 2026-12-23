@@ -1,7 +1,7 @@
 # Session Handoff Task Checklist — `cms-datn`
 
-- **Updated**: `2026-12-23`
-- **Branch**: `refactor/remove-owner-register` (off `develop`)
+- **Updated**: `2026-12-24`
+- **Branch**: `009-location-unlock-request` (off `develop`)
 - **Mock Mode**: Disabled (`VITE_USE_MOCK=false`).
 - **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/cms-datn/docs/usecase-audit.md) (`31 PASS / 0 PARTIAL / 0 MISMATCH / 0 MISSING / 15 N/A`; 31 CMS-applicable — 100% Complete)
 - **Gap Doc**: [gap-analysis.md](file:///d:/DATN/CODE/cms-datn/docs/gap-analysis.md)
@@ -75,4 +75,8 @@
   - The admin dashboard, report and CSV file share a filter by location type and province, kept in the link. The dashboard shows new customers and new owners; a note says which numbers ignore the filter.
   - Sample data keeps its four cards and the same numbers for every filter.
   - Verified: lint/build `0`, unit `276/276`, mocked E2E `43/43` (`uc08`, `uc09`, `uc10`, the CMS batches, smoke, routes audit), live `uc08-reports-live` `5/5` (throwaway MySQL schema). Independent review: 0 blockers, 3 suggestions, all fixed; the fixes were not reviewed again.
-- [ ] **NEXT ->** by hand: upload an image to the real Cloudinary from the location form
+- [x] **Unlock requests, editing while closed, video** (`2026-12-24`, spec [009-location-unlock-request](../specs/009-location-unlock-request/spec.md); needs `be-datn` spec 018 and its migration `1798761600000-location-unlock-request`)
+  - Owners read why a location is locked, fix it (images and services too) and ask to unlock it; admins decide on `/admin/unlock-requests`. Both sides get there from the bell.
+  - One video per location, file order and cover image.
+  - Verified: lint/build `0`, unit `319/319`, mocked E2E `60/60` (whole suite), live `11/11` (`cms-location-unlock-live`, `cms-api-integration-live`, `cms-booking-closure-live`) on temporary schemas with the call to Cloudinary faked. Independent review: 2 blockers and 5 suggestions in three rounds, all fixed and checked again; 0 blockers left. The sample data mode was tried in a browser too.
+- [ ] **NEXT ->** by hand: upload an image and a video to the real Cloudinary from the location form, then play the video on the web and mobile apps

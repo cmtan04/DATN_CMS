@@ -44,7 +44,7 @@
 - [X] T015 `e2e/cms-location-unlock.spec.ts` với API giả lập: US1–US6, kể cả sai vai trò (FR-014)
 - [X] T016 `e2e/cms-location-unlock-live.spec.ts` theo vòng ở SC-003 trên backend thật với schema tạm và dữ liệu `e2e-*`; xin chữ ký video và ảnh trên backend thật với cấu hình Cloudinary giả, còn lời gọi tới Cloudinary được chặn và trả địa chỉ giả
 - [X] T017 Xem ảnh chụp trang, ngăn chi tiết và form ở 375px, 768px, 1440px, sáng và tối
-- [ ] T018 Chạy đủ `quickstart.md`; cập nhật `docs/usecase-audit.md` (UC-07.3, UC-07.4, UC-07.5, UC-10.1) và `docs/task.md`
+- [X] T018 Chạy đủ `quickstart.md`; cập nhật `docs/usecase-audit.md` (UC-07.3, UC-07.4, UC-07.5, UC-10.1) và `docs/task.md`
 
 ## Dependencies
 
