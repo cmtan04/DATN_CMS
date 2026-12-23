@@ -16,6 +16,20 @@ const NO_SHOW_DISPUTED = "NO_SHOW_DISPUTED";
 const NO_SHOW_DECIDED = "NO_SHOW_DECIDED";
 const LOCATION_UNLOCK_REQUESTED = "LOCATION_UNLOCK_REQUESTED";
 const LOCATION_UNLOCK_REJECTED = "LOCATION_UNLOCK_REJECTED";
+const REVIEW_CREATED = "REVIEW_CREATED";
+const REVIEW_REPORTED = "REVIEW_REPORTED";
+const ownerBookingTypes = new Set([
+  "BOOKING_CREATED",
+  "PAYMENT_SUCCEEDED",
+  "HOLD_EXPIRED",
+  "BOOKING_CANCELLED",
+  NO_SHOW_DECIDED,
+]);
+/** Pages whose data does not sit under the same names as their address. */
+const pageData = new Map([
+  ["/owner/reviews", ["location-reviews"]],
+  ["/admin/reviews", ["admin", "review-reports"]],
+]);
 const typeLabels = new Map([
   ["BOOKING_CREATED", "Đặt phòng"],
   ["PAYMENT_SUCCEEDED", "Thanh toán"],
@@ -28,12 +42,20 @@ const typeLabels = new Map([
   [NO_SHOW_DISPUTED, "Tranh chấp khách không đến"],
   [NO_SHOW_DECIDED, "Kết luận khách không đến"],
   ["REVIEW_REPLIED", "Phản hồi đánh giá"],
+  [REVIEW_CREATED, "Đánh giá mới"],
+  [REVIEW_REPORTED, "Báo cáo đánh giá"],
   [OWNER_APPLICATION_SUBMITTED, "Hồ sơ Chủ cơ sở"],
   ["OWNER_APPLICATION_DECIDED", "Kết quả hồ sơ"],
   [QUESTION_CREATED, "Câu hỏi mới"],
   [LOCATION_UNLOCK_REQUESTED, "Yêu cầu mở khóa"],
   [LOCATION_UNLOCK_REJECTED, "Từ chối mở khóa"],
 ]);
+
+/** Notifications for the CMS carry no link; only their text names the booking. */
+const withBooking = (path: string, text: string) => {
+  const code = /[Đđ]ơn ([0-9A-Z-]{6,})/.exec(text)?.[1];
+  return code ? `${path}?search=${code}` : path;
+};
 
 interface NotificationBellProps {
   userId?: number;
@@ -51,7 +73,7 @@ export function NotificationBell({ userId, isAdmin, className, sidebar }: Notifi
   const { items = [], unreadCount = 0 } = notifications.data ?? {};
 
   /** The page where the notification is handled, if there is one. */
-  const targetOf = ({ type, message: text }: NotificationItem) => {
+  const targetOf = ({ type, title, message: text }: NotificationItem) => {
     if (isAdmin && type === OWNER_APPLICATION_SUBMITTED) return "/admin/owners";
     if (!isAdmin && type === QUESTION_CREATED) return "/owner/questions";
     if (isAdmin && type === LOCATION_UNLOCK_REQUESTED) return "/admin/unlock-requests";
@@ -64,7 +86,16 @@ export function NotificationBell({ userId, isAdmin, className, sidebar }: Notifi
     if (isAdmin && type === NO_SHOW_DISPUTED) {
       return "/admin/bookings?noShowState=DISPUTED";
     }
-    if (!isAdmin && type === NO_SHOW_DECIDED) return "/owner/bookings";
+    if (!isAdmin && ownerBookingTypes.has(type)) return withBooking("/owner/bookings", text);
+    if (!isAdmin && type === REVIEW_CREATED) {
+      const place = /"(.+)"/.exec(text)?.[1];
+      return place ? `/owner/reviews?location=${encodeURIComponent(place)}` : "/owner/reviews";
+    }
+    if (isAdmin && type === REVIEW_REPORTED) return "/admin/reviews";
+    // These share the type of notices without a page; only the title tells them apart.
+    if (isAdmin && title === "Thanh toán cần đối soát") return withBooking("/admin/bookings", text);
+    if (!isAdmin && title === "Địa điểm đã bị khóa") return "/owner/locations?status=locked";
+    if (!isAdmin && title === "Địa điểm đã được mở khóa") return "/owner/locations";
     if (type === OWNER_PAYOUT && !isAdmin) return "/owner/payouts";
     if (type === BANK_ACCOUNT_CHANGED) return isAdmin ? "/admin/payouts" : "/owner/payouts";
     return undefined;
@@ -76,9 +107,10 @@ export function NotificationBell({ userId, isAdmin, className, sidebar }: Notifi
       if (!target) return;
       navigate(target);
       // The page may already be open: show what the notification is about.
-      // Its data sits under the same names as its address.
       const [path] = target.split("?");
-      void queryClient.invalidateQueries({ queryKey: path.split("/").slice(1) });
+      void queryClient.invalidateQueries({
+        queryKey: pageData.get(path) ?? path.split("/").slice(1),
+      });
     };
     if (item.isRead) {
       openTarget();

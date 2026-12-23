@@ -143,6 +143,24 @@ test("bookings kept at first can be cancelled while the place stays locked", asy
   expect((await live.sql("SELECT isLocked FROM tb_location WHERE name = 'Nhà Ba'", []))[0]).toMatchObject({ isLocked: 1 });
 });
 
+test("the owner gets from the bell to the cancelled booking and the locked place", async ({ page }) => {
+  await signIn(page, "owner");
+  const { code } = fixture.bookings.paid;
+  const open = async (text: string | RegExp) => {
+    await page.getByRole("button", { name: "Thông báo" }).first().click();
+    await page.getByLabel("Danh sách thông báo").getByRole("button").filter({ hasText: text }).first().click();
+  };
+  await open(code);
+  await expect(page).toHaveURL(new RegExp(`/owner/bookings\\?search=${code}$`));
+  await expect(row(page, code)).toHaveCount(1);
+  await expect(page.locator("tbody tr.ant-table-row")).toHaveCount(1);
+
+  await page.goto("/owner/dashboard");
+  await open(/"Nhà Hai" bị khóa/);
+  await expect(page).toHaveURL(/\/owner\/locations\?status=locked$/);
+  await expect(row(page, "Nhà Hai")).toHaveCount(1);
+});
+
 test("an owner reports a guest who did not come", async ({ page }) => {
   const { code } = fixture.bookings.absent;
   await signIn(page, "owner");
