@@ -24,6 +24,20 @@ describe("useUnconfirmed", () => {
     expect(result.current.isUnknown(1)).toBe(false);
   });
 
+  it("trusts only data read after a success", () => {
+    const { result } = renderHook(() => useUnconfirmed());
+    act(() => result.current.changed());
+    expect(result.current.isStale(1_000)).toBe(true);
+    expect(result.current.isStale(1_001)).toBe(false);
+  });
+
+  it("stops doubting a row once its state is known", () => {
+    const { result } = renderHook(() => useUnconfirmed());
+    act(() => result.current.report(new Error("timeout"), [1, 2]));
+    act(() => result.current.settle([1, 5]));
+    expect([1, 2].map(result.current.isUnknown)).toEqual([false, true]);
+  });
+
   it("keeps doubting every row whose action got no answer", () => {
     const { result } = renderHook(() => useUnconfirmed());
     act(() => result.current.report(new Error("timeout"), [1, 2]));

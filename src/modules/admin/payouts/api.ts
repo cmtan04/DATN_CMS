@@ -6,7 +6,7 @@ export type PayoutStatus = "PENDING" | "PROCESSING" | "FAILED" | "PAID";
 
 export interface AdminPayoutRow {
   id: number;
-  bookingCode: string;
+  bookingCode: string | null;
   ownerId: number;
   ownerName: string | null;
   ownerEmail: string | null;

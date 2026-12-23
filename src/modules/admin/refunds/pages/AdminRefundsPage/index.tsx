@@ -127,7 +127,15 @@ export function AdminRefundsPage() {
   };
   const refunds = useQuery({
     queryKey: [...refundsQueryKey, params],
-    queryFn: () => refundsApi.list(params),
+    queryFn: async () => {
+      const page = await refundsApi.list(params);
+      unconfirmed.settle(
+        page.data
+          .filter(({ status }) => status !== "PENDING" && status !== "FAILED")
+          .map(({ id }) => id),
+      );
+      return page;
+    },
     placeholderData: (previous) => previous,
     refetchInterval: ({ state }) =>
       opened?.refund.status === "PROCESSING" ||
@@ -153,7 +161,7 @@ export function AdminRefundsPage() {
     opened && refunds.data?.data.find(({ id }) => id === opened.refund.id);
   const current =
     row && row.updatedAt >= opened.refund.updatedAt ? row : opened?.refund;
-  // After a failed action only a copy read since tells what the API holds.
+  // After an action only a copy read since tells what the API holds.
   const stale =
     opened !== null &&
     unconfirmed.isStale(Math.max(row ? readAt : 0, opened.readAt));

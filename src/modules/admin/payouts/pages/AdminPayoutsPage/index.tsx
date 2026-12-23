@@ -42,10 +42,10 @@ const getColumns = (onOpen: (id: number) => void): ColumnsType<AdminPayoutRow> =
     title: "Mã đơn",
     dataIndex: "bookingCode",
     width: 170,
-    render: (code: string, { id }) => (
+    render: (code: string | null, { id }) => (
       <Space orientation="vertical" size={0} className="tabular-nums">
         <Text strong style={{ whiteSpace: "nowrap" }}>
-          {code}
+          {code ?? "-"}
         </Text>
         <Text type="secondary" style={{ fontSize: 12 }}>
           #{id}
@@ -121,7 +121,15 @@ export function AdminPayoutsPage() {
   };
   const payouts = useQuery({
     queryKey: [...payoutsQueryKey, params],
-    queryFn: () => payoutsApi.list(params),
+    queryFn: async () => {
+      const page = await payoutsApi.list(params);
+      unconfirmed.settle(
+        page.data
+          .filter(({ status }) => status !== "PENDING" && status !== "FAILED")
+          .map(({ id }) => id),
+      );
+      return page;
+    },
     placeholderData: (previous) => previous,
     refetchInterval: ({ state }) =>
       state.data?.data.some(isAutomaticTransfer) ? TRANSFER_POLL_MS : false,

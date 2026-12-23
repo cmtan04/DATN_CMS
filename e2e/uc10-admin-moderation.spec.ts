@@ -163,6 +163,14 @@ test("Admin UC-10 covers location lock, location-type CRUD, review reports queue
     }
     return route.fallback();
   });
+  for (const url of ["**/admin/refunds/9/transfers", "**/banks"]) {
+    await page.route(url, (route) =>
+      route.request().resourceType() === "xhr"
+        ? route.fulfill({ json: [] })
+        : route.fallback(),
+    );
+  }
+
   let refundPayload: unknown = null;
   await page.route("**/admin/refunds/9", async (route) => {
     if (route.request().resourceType() !== "xhr") return route.fallback();

@@ -43,13 +43,13 @@ const columns: ColumnsType<OwnerPayout> = [
     title: "Mã đơn",
     dataIndex: "bookingCode",
     width: 170,
-    render: (code: string) => (
+    render: (code: string | null) => (
       <Text strong className="tabular-nums" style={{ whiteSpace: "nowrap" }}>
-        {code}
+        {code ?? "-"}
       </Text>
     ),
   },
-  { title: "Địa điểm", dataIndex: "locationName" },
+  { title: "Địa điểm", dataIndex: "locationName", render: (name: string | null) => name ?? "-" },
   {
     title: "Số tiền",
     dataIndex: "amount",

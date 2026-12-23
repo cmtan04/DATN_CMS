@@ -235,6 +235,7 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 - **Details**: Decoupled `AdminRefundsPage` from `CmsMockRefund`, normalized real BE `tb_refund_request` fields (`totalAmount`, `refundAmount`, `cancellationFee`, `refundPercentage`, `accountNumber`, `accountHolder`), displayed `cancellationFee`, skipped non-existent `GET /admin/refunds/:id` when `!isMockModeEnabled()`, sent `adminNote` on PATCH, and added `onError`.
 - **Verification (`2026-12-21`)**: mocked Playwright `e2e/uc10-admin-moderation.spec.ts` (`1/1`, `6.0s`).
 - **Update (`2026-12-23`, spec `003-cms-api-integration`)**: replaces the flow above: hold, transfer by hand, record the bank reference; return, reject, ask for another account. Payment details are never offered while the hold is unconfirmed. Verified by mocked and live `e2e/cms-api-integration*.spec.ts`.
+- **Update (`2026-12-23`, spec `004-cms-owner-payouts`)**: a refund can also be approved for automatic transfer, alone or with all others (`POST /admin/refunds/:id/approve`, `/approve-all`); an unclear transfer is settled by an admin. Verified by mocked and live `e2e/cms-payouts*.spec.ts`.
 
 ---
 
@@ -243,3 +244,9 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 - **Status**: `[PASS]` (not counted in the 46 use cases)
 - **Details**: `/owner/questions` answers and edits answers (`GET /owner/questions`, `PATCH /owner/questions/:id/answer`); `/admin/questions` hides and shows questions (`GET /admin/location-questions`, `PATCH .../:id/visibility`).
 - **Verification (`2026-12-23`)**: unit, mocked and live `e2e/cms-api-integration*.spec.ts`.
+
+## Outside the SRS: chi trả Chủ cơ sở
+
+- **Status**: `[PASS]` (not counted in the 46 use cases)
+- **Details**: `/admin/payouts` pays owners automatically or by hand (`GET /admin/payouts`, `POST .../approve|claim|confirm|release`, `/admin/transfers/:id/resolve|cancel`); `/owner/payouts` shows what is owed and sets the bank account (`GET /owner/payouts`, `GET|PUT /owner/bank-account`).
+- **Verification (`2026-12-23`)**: unit, mocked and live `e2e/cms-payouts*.spec.ts` (temporary schema, stand-in payout channel: no real transfer was made).

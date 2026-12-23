@@ -10,14 +10,16 @@ const onDone = vi.fn();
 const onFailed = vi.fn();
 
 function Harness() {
-  const transfers = useTransfers("refunds", 9, false);
+  const transfers = useTransfers("refunds", 9, "PROCESSING", false);
   return <TransferHistory transfers={transfers} onDone={onDone} onFailed={onFailed} />;
 }
 
+let client: QueryClient;
 const open = async (...transfers: Transfer[]) => {
   stubChannel({ transfers });
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <App>
         <Harness />
       </App>
@@ -50,6 +52,10 @@ describe("TransferHistory", () => {
     await open(transferOf({ status: "SENT", needsResolution: true }));
     type("Căn cứ kết luận", " Đã thấy trên payOS ");
     click("Gửi kết luận");
+    expect(await screen.findByText("Vui lòng chọn kết quả.")).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Tiền đã chuyển"));
+    await screen.findByLabelText("Mã giao dịch của ngân hàng");
+    click("Gửi kết luận");
     expect(await screen.findByText("Vui lòng nhập mã giao dịch.")).toBeInTheDocument();
 
     type("Mã giao dịch của ngân hàng", " FT1 ");
@@ -79,6 +85,15 @@ describe("TransferHistory", () => {
     expect(screen.getByLabelText("Căn cứ kết luận")).toHaveValue("Không thấy lệnh");
     expect(onFailed).toHaveBeenCalledTimes(1);
     expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it("keeps a conclusion being typed when the history cannot be read again", async () => {
+    await open(transferOf({ status: "SENT", needsResolution: true }));
+    type("Căn cứ kết luận", "Sao kê");
+    vi.spyOn(transfersApi, "history").mockRejectedValue(refusal("Mất kết nối", 503));
+    void client.refetchQueries();
+    expect(await screen.findByText("Mất kết nối")).toBeInTheDocument();
+    expect(screen.getByLabelText("Căn cứ kết luận")).toHaveValue("Sao kê");
   });
 
   it("cancels a queued transfer after a confirmation", async () => {

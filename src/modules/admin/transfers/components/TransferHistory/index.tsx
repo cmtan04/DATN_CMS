@@ -27,7 +27,7 @@ function ResolveForm({
 }: { transfer: Transfer } & Omit<TransferHistoryProps, "transfers">) {
   const { message, modal } = App.useApp();
   const [form] = Form.useForm<ResolutionValues>();
-  const sent = Form.useWatch("outcome", form) !== "NOT_SENT";
+  const sent = Form.useWatch("outcome", form) === "SENT";
 
   const resolve = useMoneyMutation({
     mutationFn: (resolution: Resolution) =>
@@ -74,7 +74,6 @@ function ResolveForm({
       form={form}
       layout="vertical"
       disabled={resolve.isPending}
-      initialValues={{ outcome: "SENT" }}
       style={{ marginTop: 8 }}
     >
       <Alert
@@ -88,7 +87,11 @@ function ResolveForm({
           </>
         }
       />
-      <Form.Item name="outcome" label="Kết quả trên payOS">
+      <Form.Item
+        name="outcome"
+        label="Kết quả trên payOS"
+        rules={[{ required: true, message: "Vui lòng chọn kết quả." }]}
+      >
         <Radio.Group
           options={[
             { value: "SENT", label: "Tiền đã chuyển" },
@@ -165,8 +168,7 @@ const dateTime = (value: string) => dayjs(value).format("DD/MM/YYYY HH:mm");
 
 /** Every automatic attempt for one refund or payout, newest first. */
 export function TransferHistory({ transfers, ...handlers }: TransferHistoryProps) {
-  if (transfers.isError) {
-    return (
+  const failure = transfers.isError && (
       <Alert
         type="error"
         showIcon
@@ -177,12 +179,16 @@ export function TransferHistory({ transfers, ...handlers }: TransferHistoryProps
           </Button>
         }
       />
-    );
+  );
+  if (transfers.isLoading) {
+    return <Text type="secondary">Đang tải lịch sử chuyển tự động…</Text>;
   }
-  if (!transfers.data?.length) return null;
+  if (!transfers.data?.length) return failure || null;
 
   return (
     <section aria-label="Lịch sử chuyển tự động">
+      {/* Above the list, which may hold a conclusion being typed. */}
+      {failure}
       <Text strong>Lịch sử chuyển tự động</Text>
       <Flex vertical gap={12} style={{ marginTop: 8 }}>
         {transfers.data.map((transfer) => (

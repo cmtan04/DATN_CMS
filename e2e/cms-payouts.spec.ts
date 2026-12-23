@@ -228,6 +228,7 @@ test("an alert leads to the transfer that needs a decision", async ({ page }) =>
   await page.locator(".cms-notification-list__item").click();
   await expect(page).toHaveURL(/\/admin\/payouts$/);
   await press(page, "Xem");
+  await page.getByLabel("Tiền đã chuyển").check();
   await press(page, "Gửi kết luận");
   await expect(page.getByText("Vui lòng nhập mã giao dịch.")).toBeVisible();
   await page.getByLabel("Mã giao dịch của ngân hàng").fill("FT9");
