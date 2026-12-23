@@ -69,7 +69,7 @@ export function DashboardSummary({
         statusBreakdown={data.statusBreakdown}
       />
 
-      <Card className="dashboard-activity" title="Hoạt động hệ thống gần đây">
+      <Card className="dashboard-activity" title="Đơn đặt gần đây (mọi kỳ)">
         {data.recentRecords.length === 0 ? (
           <Empty description="Chưa có hoạt động phù hợp." />
         ) : (

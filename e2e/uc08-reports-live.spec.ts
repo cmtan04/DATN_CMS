@@ -108,3 +108,13 @@ test("an admin reads and exports last month of the whole platform", async ({ pag
     revenue: 900_000,
   });
 });
+
+test("the admin dashboard shows the same revenue as the report", async ({ page }) => {
+  await signInAs(page, fixture.admin.email, fixture.password, "/admin");
+  await page.goto("/admin/dashboard");
+  await total(page, "100.000");
+  await pick(page, "Tháng trước");
+  // The report shows the same amount for last month, see above.
+  await total(page, "900.000");
+  await expect(page.getByText(/ hồ sơ · \d+ hoàn tiền · \d+ chi trả$/)).toBeVisible();
+});

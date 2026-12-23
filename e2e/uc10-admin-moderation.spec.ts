@@ -28,7 +28,7 @@ test("Admin UC-10 covers location lock, location-type CRUD, review reports queue
       body: "",
     });
   });
-  await page.route("**/admin/dashboard", async (route) => {
+  await page.route("**/admin/dashboard**", async (route) => {
     if (route.request().resourceType() !== "xhr") return route.fallback();
     await route.fulfill({
       json: {
@@ -37,7 +37,7 @@ test("Admin UC-10 covers location lock, location-type CRUD, review reports queue
         totalLocations: 2,
         totalBookings: 5,
         totalRevenue: 1000000,
-        pendingQueues: { ownerApplications: 0, refundRequests: 1 },
+        pendingQueues: { ownerApplications: 0, refundRequests: 1, ownerPayouts: 0 },
       },
     });
   });
