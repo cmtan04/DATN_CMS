@@ -40,6 +40,8 @@ interface LocationReviewsPanelProps {
   locations: LocationListItem[];
   isLoadingLocations: boolean;
   isErrorLocations: boolean;
+  /** Shown first instead of the newest location. */
+  initialLocationName?: string | null;
 }
 
 const getInitials = (name: string): string => {
@@ -54,6 +56,7 @@ export function LocationReviewsPanel({
   locations,
   isLoadingLocations,
   isErrorLocations,
+  initialLocationName,
 }: LocationReviewsPanelProps) {
   const [selectedLocationId, setSelectedLocationId] = useState<
     number | undefined
@@ -73,7 +76,10 @@ export function LocationReviewsPanel({
   const [replyForm] = Form.useForm<{ ownerReply: string }>();
   const [reportForm] = Form.useForm<{ reason: string }>();
 
-  const activeLocationId = selectedLocationId ?? locations[0]?.id;
+  const activeLocationId = 
+    selectedLocationId ??
+    (locations.find(({ name }) => name === initialLocationName) ?? locations[0])
+      ?.id;
   const query = {
     page,
     limit,

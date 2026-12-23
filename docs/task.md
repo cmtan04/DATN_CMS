@@ -79,4 +79,8 @@
   - Owners read why a location is locked, fix it (images and services too) and ask to unlock it; admins decide on `/admin/unlock-requests`. Both sides get there from the bell.
   - One video per location, file order and cover image.
   - Verified: lint/build `0`, unit `319/319`, mocked E2E `60/60` (whole suite), live `11/11` (`cms-location-unlock-live`, `cms-api-integration-live`, `cms-booking-closure-live`) on temporary schemas with the call to Cloudinary faked. Independent review: 2 blockers and 5 suggestions in three rounds, all fixed and checked again; 0 blockers left. The sample data mode was tried in a browser too.
+- [x] **Every CMS notification opens its page** (`2026-12-24`, branch `fix/notification-links`; goes with `be-datn` spec 019)
+  - Owners: bookings (found by their code when the text has one), a new review (at its location), a locked or unlocked place. Admins: a reported review, a payment to reconcile. Account notices have no page.
+  - The API sends no link to the CMS, so the booking, the location and the `GENERAL` notices are read from the text; changing those texts in `be-datn` needs a change here.
+  - Verified: lint/build `0`, unit `331/331`, mocked E2E `19/19` (bell, reviews, smoke, routes audit, unlock, closure), live `cms-booking-closure-live` `7/7` on a temporary schema. The review and reconcile notices were not tried against the real API. No independent review.
 - [ ] **NEXT ->** by hand: upload an image and a video to the real Cloudinary from the location form, then play the video on the web and mobile apps
