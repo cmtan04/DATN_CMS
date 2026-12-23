@@ -218,7 +218,7 @@ export function OwnerQuestionsPage() {
         />
       </Flex>
 
-      {questions.isError ? (
+      {questions.isError && (
         <Alert
           type="error"
           showIcon
@@ -229,7 +229,9 @@ export function OwnerQuestionsPage() {
             </Button>
           }
         />
-      ) : (
+      )}
+      {/* Stays mounted when a reload fails, so that drafts are kept. */}
+      {(questions.data || !questions.isError) && (
         <Spin spinning={questions.isLoading || questions.isPlaceholderData}>
           <Flex vertical gap={12}>
             {rows.map((question) => (
