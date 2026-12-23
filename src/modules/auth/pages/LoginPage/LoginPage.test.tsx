@@ -32,10 +32,6 @@ const renderLoginPage = () => {
                 path="/forgot-password"
                 element={<div>Forgot Password Page</div>}
               />
-              <Route
-                path="/register-owner"
-                element={<div>Owner Register Page</div>}
-              />
             </Routes>
           </MemoryRouter>
         </AuthProvider>
