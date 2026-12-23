@@ -6,6 +6,8 @@ const backendRequire = createRequire(resolve(process.cwd(), "package.json"));
 const tag = randomUUID().replaceAll("-", "");
 const schema = "cms_api_e2e_" + tag;
 const password = "E2e-" + randomUUID();
+// Another suite may add its own rows and stand-ins: { seed, boot, onMessage }.
+const extension = process.argv[2] ? require(process.argv[2]) : undefined;
 
 let connection;
 let migrations;
@@ -206,6 +208,16 @@ async function start() {
   // More than one page, so that searching only the loaded rows would fail.
   for (let i = 0; i < 12; i += 1) await refund(500000 + i);
 
+  const extra = await extension?.seed({
+    connection,
+    insert,
+    booking: (status, hours = 48) => booking(customer, status, hours),
+    seedUser,
+    admin,
+    owner,
+    customer,
+  });
+
   phase = "boot nest";
   const { initializeTransactionalContext } = backendRequire("typeorm-transactional");
   initializeTransactionalContext();
@@ -218,9 +230,10 @@ async function start() {
   app = await NestFactory.create(AppModule, { logger: false });
   app.enableCors({ origin: true, credentials: true });
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
+  await extension?.boot(app, backendRequire);
   await app.listen(Number(url.port), "127.0.0.1");
 
-  tell({ type: "ready", admin, owner, customer, password, locationId, refunds });
+  tell({ type: "ready", admin, owner, customer, password, locationId, refunds, ...extra });
 }
 
 process.on("message", (msg) => {
@@ -230,6 +243,10 @@ process.on("message", (msg) => {
       ([rows]) => tell({ type: "rows", rows }),
       (err) => tell({ type: "failed", phase: "sql", code: err?.code }),
     );
+  }
+  if (msg?.fake) {
+    extension.onMessage(msg.fake);
+    tell({ type: "rows", rows: [] });
   }
   if (msg === "stop") {
     void cleanup().then(
