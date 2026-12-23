@@ -1,5 +1,6 @@
 import axios from "axios";
 import { axiosClient } from "./axiosClient";
+import { isMockModeEnabled } from "./mock/mockConfig";
 
 export interface UploadSignatureResponse {
   cloudName: string;
@@ -27,6 +28,9 @@ export const uploadImageWithSignature = async (
   if (file.size > FALLBACK_MAX_IMAGE_SIZE) {
     throw new Error("Dung lượng ảnh vượt quá giới hạn cho phép (10 MB).");
   }
+
+  // Demo without a backend: the preview lasts until the page is reloaded.
+  if (isMockModeEnabled()) return URL.createObjectURL(file);
 
   const { data: signature } = await axiosClient.post<UploadSignatureResponse>(
     "/upload/signature",

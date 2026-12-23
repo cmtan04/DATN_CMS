@@ -44,6 +44,21 @@ describe("cmsMockAdapter", () => {
     expect(checkOut.data.booking.status).toBe("COMPLETED");
   });
 
+  it("shows a location's guests, images and services after they are saved", async () => {
+    const media = [{ type: "image", url: "https://img.test/a.jpg", displayOrder: 1 }];
+    await callMock("patch", "/owner/location/1", {
+      maxGuestCount: 6,
+      media,
+      services: [{ serviceId: 1, isFree: true }],
+    });
+    const { data } = await callMock("get", "/locations/1");
+    expect(data).toMatchObject({
+      maxGuestCount: 6,
+      media,
+      services: [{ name: "Wi-Fi tốc độ cao", isFree: true }],
+    });
+  });
+
   it("returns AdminOwner schema and updates owner status", async () => {
     const list = await callMock("get", "/admin/owners", undefined, {
       status: "pending",

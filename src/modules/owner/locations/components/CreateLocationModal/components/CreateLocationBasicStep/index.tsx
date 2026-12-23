@@ -6,6 +6,7 @@ import "./styles.scss";
 interface CreateLocationBasicStepProps {
   locationTypes: LocationTypeResponse[];
   selectedLocationType?: LocationTypeResponse;
+  isSingleRoom: boolean;
 }
 
 const RENTAL_MODE_OPTIONS: { label: string; value: RentalMode }[] = [
@@ -17,6 +18,7 @@ const RENTAL_MODE_OPTIONS: { label: string; value: RentalMode }[] = [
 export function CreateLocationBasicStep({
   locationTypes,
   selectedLocationType,
+  isSingleRoom,
 }: CreateLocationBasicStepProps) {
   const form = Form.useFormInstance();
   const rentalMode =
@@ -24,9 +26,8 @@ export function CreateLocationBasicStep({
   const showNightly = rentalMode === "NIGHTLY" || rentalMode === "BOTH";
   const showHourly = rentalMode === "HOURLY" || rentalMode === "BOTH";
 
-  const isSingleLocationType = selectedLocationType?.canHaveMultiLocation == 0;
-  const quantityTooltip = isSingleLocationType
-    ? `${selectedLocationType.name} chỉ được có số lượng tối đa là 1.`
+  const quantityTooltip = isSingleRoom
+    ? `${selectedLocationType?.name} chỉ được có số lượng tối đa là 1.`
     : undefined;
 
   return (
@@ -133,6 +134,18 @@ export function CreateLocationBasicStep({
           />
         </Form.Item>
 
+        <Form.Item
+          name="maxGuestCount"
+          label="Số khách tối đa"
+          rules={[{ required: true, message: "Vui lòng nhập số khách tối đa" }]}
+        >
+          <FormattedNumberInput
+            min={1}
+            placeholder="Ví dụ: 4"
+            className="create-location-modal__full-control"
+          />
+        </Form.Item>
+
         <Form.Item label="Số lượng" required>
           <Tooltip title={quantityTooltip} trigger={["hover", "click"]}>
             <span className="create-location-modal__quantity-control">
@@ -144,7 +157,8 @@ export function CreateLocationBasicStep({
                 <FormattedNumberInput
                   key={selectedLocationType?.id ?? "no-location-type"}
                   min={1}
-                  disabled={isSingleLocationType}
+                  disabled={isSingleRoom}
+                  aria-label="Số lượng phòng"
                   className="create-location-modal__full-control"
                 />
               </Form.Item>

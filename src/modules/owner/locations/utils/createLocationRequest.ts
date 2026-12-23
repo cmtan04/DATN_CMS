@@ -1,5 +1,14 @@
 import type { UploadFile } from "antd";
-import type { CreateLocationFormValues, CreateLocationRequest } from "../types";
+import { uploadImageWithSignature } from "@shared/services/upload.service";
+import type {
+  CreateLocationFormValues,
+  CreateLocationMediaPayload,
+  CreateLocationRequest,
+  CreateLocationServicePayload,
+  LocationMedia,
+  LocationService,
+  ServiceCatalogItem,
+} from "../types";
 
 const ALLOWED_LOCATION_IMAGE_MIME_TYPES = new Set([
   "image/jpeg",
@@ -50,16 +59,79 @@ export const validateLocationImages = (_: unknown, fileList?: UploadFile[]) => {
   return Promise.resolve();
 };
 
+/** Uploads the new files; the ones already saved keep their address. */
+export const uploadLocationMedia = (
+  files: UploadFile[],
+): Promise<CreateLocationMediaPayload[]> =>
+  Promise.all(
+    files.map(async (file, index) => ({
+      type: file.type === "video" ? ("video" as const) : ("image" as const),
+      url: file.originFileObj
+        ? await uploadImageWithSignature(file.originFileObj, "location")
+        : file.url!,
+      displayOrder: index + 1,
+    })),
+  );
+
+export const toUploadFiles = (media: LocationMedia[]): UploadFile[] =>
+  media.map(({ id, type, url }, index) => ({
+    uid: `saved-${id}`,
+    name: `Ảnh ${index + 1}`,
+    status: "done",
+    // Older rows say "IMAGE". An image has no type here: antd shows a preview
+    // only for a full MIME type, or for none.
+    type: type.toLowerCase() === "video" ? "video" : undefined,
+    url,
+  }));
+
+/**
+ * The saved services as form values. They are matched by name; undefined when
+ * one is not in the catalog, since saving the rest would remove it.
+ */
+export const toServiceValues = (
+  saved: LocationService[],
+  catalog: ServiceCatalogItem[],
+):
+  | Required<Pick<CreateLocationFormValues, "serviceIds" | "serviceConfig">>
+  | undefined => {
+  const found = saved.flatMap(({ name, isFree, price, priceUnit }) => {
+    const id = catalog.find((service) => service.name === name)?.id;
+    return id === undefined ? [] : [{ id, config: { isFree, price, priceUnit } }];
+  });
+  if (found.length !== saved.length) return undefined;
+  return {
+    serviceIds: found.map(({ id }) => id),
+    serviceConfig: Object.fromEntries(
+      found.map(({ id, config }) => [String(id), config]),
+    ),
+  };
+};
+
+export const toServicePayload = ({
+  serviceIds = [],
+  serviceConfig,
+}: Pick<
+  CreateLocationFormValues,
+  "serviceIds" | "serviceConfig"
+>): CreateLocationServicePayload[] =>
+  serviceIds.map((serviceId) => {
+    const config = serviceConfig?.[String(serviceId)];
+    const isFree = config?.isFree ?? true;
+
+    return {
+      serviceId,
+      isFree,
+      price: isFree ? undefined : config?.price,
+      priceUnit: isFree ? undefined : config?.priceUnit || undefined,
+      isActive: true,
+    };
+  });
+
 export const mapCreateLocationFormToRequest = (
   values: CreateLocationFormValues,
-  selectedServiceIds: number[],
 ): CreateLocationRequest => {
-  const mediaFiles = (values.images ?? [])
-    .map((file: UploadFile) => file.originFileObj)
-    .filter((file): file is NonNullable<typeof file> => Boolean(file));
-
   return {
-    mediaFiles,
+    images: values.images ?? [],
     payload: {
       name: values.name,
       description: values.description,
@@ -78,6 +150,7 @@ export const mapCreateLocationFormToRequest = (
         ? { bufferMinutes: values.bufferMinutes }
         : {}),
       area: values.area,
+      maxGuestCount: values.maxGuestCount,
       quantity: values.quantity,
       locationTypeId: values.locationTypeId,
       address: {
@@ -88,18 +161,7 @@ export const mapCreateLocationFormToRequest = (
         lat: values.lat,
         lng: values.lng,
       },
-      services: selectedServiceIds.map((serviceId) => {
-        const config = values.serviceConfig?.[String(serviceId)];
-        const isFree = config?.isFree ?? true;
-
-        return {
-          serviceId,
-          isFree,
-          price: isFree ? undefined : config?.price,
-          priceUnit: config?.priceUnit,
-          isActive: true,
-        };
-      }),
+      services: toServicePayload(values),
     },
   };
 };

@@ -1,5 +1,5 @@
 import { Form } from "antd";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LocationRecord, LocationTypeResponse } from "@shared/types";
 import { nightlyPriceOf } from "@shared/utils";
 import type {
@@ -8,9 +8,15 @@ import type {
   SelectedPosition,
   UpdateLocationPayload,
 } from "../types/createLocation";
-import { mapCreateLocationFormToRequest } from "../utils/createLocationRequest";
+import {
+  mapCreateLocationFormToRequest,
+  toServicePayload,
+  toServiceValues,
+  toUploadFiles,
+} from "../utils/createLocationRequest";
 import {
   useCreateLocation,
+  useLocationDetail,
   useLocationServices,
   useLocationTypes,
   useUpdateLocation,
@@ -33,6 +39,7 @@ const getStepFields = (
       "locationTypeId",
       "rentalMode",
       "area",
+      "maxGuestCount",
       "quantity",
     ];
     if (rentalMode === "NIGHTLY" || rentalMode === "BOTH") {
@@ -93,6 +100,7 @@ export const useCreateLocationWorkflow = ({
 
   const locationTypesQuery = useLocationTypes(open);
   const locationServicesQuery = useLocationServices(open);
+  const detailQuery = useLocationDetail(record?.id, open);
   const createLocation = useCreateLocation();
   const updateLocation = useUpdateLocation();
 
@@ -104,6 +112,24 @@ export const useCreateLocationWorkflow = ({
       ),
     [locationTypesQuery.data, selectedTypeId],
   );
+
+  // Nothing else enforces the limit, so a location may already have more rooms.
+  // Its number is the owner's to change, not something to correct on the way.
+  const isSingleRoom =
+    selectedLocationType?.canHaveMultiRoom === false &&
+    !(record?.locationTypeId === selectedTypeId && (record?.quantity ?? 1) > 1);
+
+  /** What is saved now; undefined until both answers are in. */
+  const savedExtras = useMemo(() => {
+    if (!record || !detailQuery.data || !locationServicesQuery.data) return;
+    const services = toServiceValues(
+      detailQuery.data.services,
+      locationServicesQuery.data,
+    );
+    return (
+      services && { images: toUploadFiles(detailQuery.data.media), ...services }
+    );
+  }, [detailQuery.data, locationServicesQuery.data, record]);
 
   const initialPosition = useMemo<SelectedPosition | null>(() => {
     if (record?.address?.lat != null && record?.address?.lng != null) {
@@ -140,6 +166,7 @@ export const useCreateLocationWorkflow = ({
         minHours: record.minHours ?? 1,
         bufferMinutes: record.bufferMinutes ?? 0,
         area: record.area ?? undefined,
+        maxGuestCount: record.maxGuestCount,
         quantity: record.quantity ?? 1,
         fullAddress: record.address?.fullAddress ?? "",
         province: record.address?.province ?? "",
@@ -147,18 +174,6 @@ export const useCreateLocationWorkflow = ({
         country: record.address?.country ?? "Việt Nam",
         lat: record.address?.lat,
         lng: record.address?.lng,
-        images: record.thumbnailUrl
-          ? [
-              {
-                uid: "existing-0",
-                name: record.title,
-                status: "done",
-                url: record.thumbnailUrl,
-              },
-            ]
-          : [],
-        serviceIds: [],
-        serviceConfig: {},
       });
     } else {
       form.resetFields();
@@ -167,11 +182,20 @@ export const useCreateLocationWorkflow = ({
     }
   }, [form, open, record, resetLocationState]);
 
+  // Once per opening: a later refetch must not undo what was changed.
+  const extrasFilled = useRef(false);
   useEffect(() => {
-    if (selectedLocationType?.canHaveMultiLocation == 0) {
-      form.setFieldValue("quantity", 1);
+    if (!open) {
+      extrasFilled.current = false;
+    } else if (savedExtras && !extrasFilled.current) {
+      extrasFilled.current = true;
+      form.setFieldsValue(savedExtras);
     }
-  }, [form, selectedLocationType]);
+  }, [form, open, savedExtras]);
+
+  useEffect(() => {
+    if (isSingleRoom) form.setFieldValue("quantity", 1);
+  }, [form, isSingleRoom]);
 
   const reset = useCallback(() => {
     form.resetFields();
@@ -179,10 +203,13 @@ export const useCreateLocationWorkflow = ({
     setCurrentStep(0);
   }, [form, resetLocationState]);
 
+  const isSubmitting = createLocation.isPending || updateLocation.isPending;
   const close = useCallback(() => {
+    // The save goes on anyway, and would clear the form opened next.
+    if (isSubmitting) return;
     reset();
     onClose();
-  }, [onClose, reset]);
+  }, [isSubmitting, onClose, reset]);
 
   const next = useCallback(async () => {
     try {
@@ -194,9 +221,37 @@ export const useCreateLocationWorkflow = ({
     }
   }, [currentStep, form]);
 
-  const back = useCallback(() => {
-    setCurrentStep((step) => Math.max(step - 1, 0));
-  }, []);
+  /** Only the step on screen can be checked, so check it before leaving. */
+  const goToStep = useCallback(
+    async (step: number) => {
+      try {
+        const values = form.getFieldsValue(true) as CreateLocationFormValues;
+        if (record && currentStep === 0) {
+          await form.validateFields(getStepFields(0, values.rentalMode));
+        }
+        if (record && currentStep === 2) {
+          await form.validateFields([
+            // A location saved without images may stay without.
+            ...(values.images?.length || savedExtras?.images.length
+              ? ["images" as const]
+              : []),
+            ...(values.serviceIds ?? []).map(
+              (id) => ["serviceConfig", String(id), "price"] as const,
+            ),
+          ] as Parameters<typeof form.validateFields>[0]);
+        }
+        setCurrentStep(step);
+      } catch {
+        // AntD Form displays field-level validation messages.
+      }
+    },
+    [currentStep, form, record, savedExtras],
+  );
+
+  const back = useCallback(
+    () => goToStep(Math.max(currentStep - 1, 0)),
+    [currentStep, goToStep],
+  );
 
   const submit = useCallback(
     async (values: CreateLocationFormValues) => {
@@ -228,13 +283,19 @@ export const useCreateLocationWorkflow = ({
           priceUnit: derivedPriceUnit,
           nightlyPrice,
           hourlyPrice,
-          quantity:
-            selectedLocationType?.canHaveMultiLocation == 0
-              ? 1
-              : allValues.quantity,
+          quantity: isSingleRoom ? 1 : allValues.quantity,
         };
 
         if (record) {
+          const services = toServicePayload(allValues);
+          const servicesChanged =
+            savedExtras &&
+            JSON.stringify(services) !==
+              JSON.stringify(toServicePayload(savedExtras));
+          const uids = (files: { uid: string }[] = []) =>
+            files.map(({ uid }) => uid).join();
+          const imagesChanged =
+            savedExtras && uids(allValues.images) !== uids(savedExtras.images);
           const payload: UpdateLocationPayload = {
             name: (normalizedValues.name ?? record.title).trim(),
             description: normalizedValues.description?.trim()
@@ -256,6 +317,7 @@ export const useCreateLocationWorkflow = ({
                 : 1,
             bufferMinutes: normalizedValues.bufferMinutes ?? 0,
             area: normalizedValues.area,
+            maxGuestCount: normalizedValues.maxGuestCount,
             quantity: normalizedValues.quantity,
             locationTypeId: normalizedValues.locationTypeId,
             ...(normalizedValues.fullAddress &&
@@ -272,15 +334,17 @@ export const useCreateLocationWorkflow = ({
                   },
                 }
               : {}),
+            ...(servicesChanged ? { services } : {}),
           };
 
-          await updateLocation.mutateAsync({ id: record.id, payload });
+          await updateLocation.mutateAsync({
+            id: record.id,
+            payload,
+            ...(imagesChanged ? { images: allValues.images } : {}),
+          });
         } else {
           await createLocation.mutateAsync(
-            mapCreateLocationFormToRequest(
-              normalizedValues,
-              allValues.serviceIds ?? [],
-            ),
+            mapCreateLocationFormToRequest(normalizedValues),
           );
         }
 
@@ -293,10 +357,11 @@ export const useCreateLocationWorkflow = ({
     [
       createLocation,
       form,
+      isSingleRoom,
       onClose,
       record,
       reset,
-      selectedLocationType,
+      savedExtras,
       updateLocation,
     ],
   );
@@ -315,7 +380,7 @@ export const useCreateLocationWorkflow = ({
     form,
     isEditMode,
     currentStep,
-    setCurrentStep,
+    goToStep,
     locationTypes: offeredTypes(
       locationTypesQuery.data ?? [],
       record?.locationTypeId,
@@ -324,9 +389,21 @@ export const useCreateLocationWorkflow = ({
       ({ isActive }) => isActive !== false,
     ),
     selectedLocationType,
+    isSingleRoom,
+    /** Why images and services cannot be edited, or undefined when they can. */
+    extrasProblem:
+      !record || savedExtras
+        ? undefined
+        : record.status !== "active"
+          ? "Bật hoạt động địa điểm để sửa ảnh và dịch vụ. Các thông tin khác vẫn sửa được."
+          : detailQuery.isError ||
+              locationServicesQuery.isError ||
+              (detailQuery.data && locationServicesQuery.data)
+            ? "Không tải được ảnh và dịch vụ đang lưu. Đóng và mở lại để thử lại."
+            : "Đang tải ảnh và dịch vụ đang lưu...",
     isLoadingOptions:
       locationTypesQuery.isLoading || locationServicesQuery.isLoading,
-    isSubmitting: createLocation.isPending || updateLocation.isPending,
+    isSubmitting,
     locationPicker,
     next,
     back,

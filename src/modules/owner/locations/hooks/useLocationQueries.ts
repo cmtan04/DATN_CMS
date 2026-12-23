@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { App } from "antd";
+import type { UploadFile } from "antd";
 import { axiosClient } from "@shared/services";
 import { extractApiError } from "@shared/utils";
 import type {
@@ -14,6 +15,7 @@ import type {
   UpdateLocationPayload,
 } from "../types";
 import { locationsApi } from "../api";
+import { uploadLocationMedia } from "../utils/createLocationRequest";
 import { locationQueryKeys } from "./queryKeys";
 
 const resolveMediaUrl = (url?: string | null) => {
@@ -61,6 +63,7 @@ export const mapLocationToRecord = (
     description: location.description,
     priceUnit: location.priceUnit,
     area: location.area,
+    maxGuestCount: location.maxGuestCount,
     quantity: extended.quantity ?? 1,
     locationTypeId: location.type?.id,
     address: location.address,
@@ -104,13 +107,27 @@ export const useLocationServices = (enabled = true) =>
     enabled,
   });
 
+/** Read once each time the form opens: a refetch would undo what was typed. */
+export const useLocationDetail = (id: string | undefined, enabled: boolean) =>
+  useQuery({
+    queryKey: locationQueryKeys.detail(id),
+    queryFn: () => locationsApi.getLocationDetail(id!),
+    enabled: enabled && Boolean(id),
+    retry: false,
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+
 export const useCreateLocation = () => {
   const queryClient = useQueryClient();
   const { message } = App.useApp();
 
   return useMutation({
-    mutationFn: (request: CreateLocationRequest) =>
-      locationsApi.createLocation(request.payload),
+    mutationFn: async ({ payload, images }: CreateLocationRequest) =>
+      locationsApi.createLocation({
+        ...payload,
+        media: await uploadLocationMedia(images),
+      }),
     onSuccess: async () => {
       message.success("Đã tạo địa điểm.");
       await queryClient.invalidateQueries({
@@ -133,13 +150,22 @@ export const useUpdateLocation = () => {
   const { message } = App.useApp();
 
   return useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       id,
       payload,
+      images,
     }: {
       id: string | number;
       payload: UpdateLocationPayload;
-    }) => locationsApi.updateLocation(id, payload),
+      /** Only when they changed. */
+      images?: UploadFile[];
+    }) =>
+      locationsApi.updateLocation(
+        id,
+        images
+          ? { ...payload, media: await uploadLocationMedia(images) }
+          : payload,
+      ),
     onSuccess: async () => {
       message.success("Đã cập nhật thông tin địa điểm.");
       await queryClient.invalidateQueries({

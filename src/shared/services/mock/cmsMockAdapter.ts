@@ -207,6 +207,10 @@ interface CmsMockLocation {
   minHours: number;
   bufferMinutes: number;
   area: number;
+  quantity?: number;
+  maxGuestCount?: number;
+  media?: { type: string; url: string; displayOrder: number }[];
+  services?: { serviceId: number; isFree: boolean; price?: number; priceUnit?: string }[];
   averageRating: number;
   status: string;
   isActive: boolean;
@@ -1907,8 +1911,23 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
       filtered = filtered.filter((loc) => loc.status !== "locked");
     }
     return makeResponse(config, {
-      data: filtered,
+      data: filtered.map((loc) => ({ maxGuestCount: 2, ...loc })),
       meta: { page: 1, limit: 20, total: filtered.length, totalPages: 1 },
+    });
+  }
+  const locationDetailMatch = path.match(/^\/locations\/(\d+)$/);
+  if (method === "get" && locationDetailMatch) {
+    const found = state.locations.find(
+      (loc) => loc.id === Number(locationDetailMatch[1]),
+    );
+    return makeResponse(config, {
+      ...found,
+      media: (found?.media ?? []).map((item, index) => ({ id: index + 1, ...item })),
+      services: (found?.services ?? []).map(({ serviceId, ...service }) => ({
+        ...service,
+        name: state.services.find(({ id }) => id === serviceId)?.name ?? "",
+        isActive: true,
+      })),
     });
   }
   if (method === "post" && path === "/owner/location") {
@@ -1924,6 +1943,10 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
       minHours: Number(body.minHours ?? 2),
       bufferMinutes: Number(body.bufferMinutes ?? 30),
       area: Number(body.area ?? 40),
+      quantity: Number(body.quantity ?? 1),
+      maxGuestCount: Number(body.maxGuestCount ?? 2),
+      media: body.media as CmsMockLocation["media"],
+      services: body.services as CmsMockLocation["services"],
       averageRating: 5,
       status: "pending",
       isActive: false,

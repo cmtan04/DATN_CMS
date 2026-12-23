@@ -3,6 +3,7 @@ import type {
   CreateLocationPayload,
   CreateUploadSignatureResponse,
   GetLocations,
+  LocationDetail,
   LocationTypeResponse,
   LocationsResponse,
   ServiceCatalogItem,
@@ -20,6 +21,11 @@ export const locationsApi = {
     return data;
   },
 
+  /** Public: refused for a location that is hidden or locked. */
+  async getLocationDetail(id: string): Promise<LocationDetail> {
+    const { data } = await axiosClient.get<LocationDetail>(`/locations/${id}`);
+    return data;
+  },
   async getLocationTypes(): Promise<LocationTypeResponse[]> {
     const { data } = await axiosClient.get<LocationTypeResponse[]>(
       LOCATION_ENDPOINTS.LOCATION_TYPES,

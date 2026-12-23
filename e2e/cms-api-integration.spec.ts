@@ -253,6 +253,7 @@ const location = {
   minHours: 1,
   bufferMinutes: 0,
   area: 30,
+  maxGuestCount: 4,
   averageRating: 0,
   quantity: 1,
   isActive: true,
@@ -296,6 +297,7 @@ test("the location form offers active types and services only", async ({ page })
       { id: 2, name: "Bồn tắm", isActive: false },
     ],
     "GET /owner/location": () => pageOf([location]),
+    "GET /locations/3": () => ({ media: [], services: [] }),
   });
   const typeOptions = async () => {
     await page.getByLabel("Loại địa điểm").click();
@@ -315,6 +317,49 @@ test("the location form offers active types and services only", async ({ page })
   await expect(page.getByText(/Tạo mới/)).toHaveCount(0);
   await page.getByLabel("Chọn dịch vụ").fill("wi");
   await expect(page.locator(".ant-select-item-option").filter({ hasText: "Wi-Fi" })).toBeVisible();
+});
+
+test("editing a location adds an image and keeps what is saved", async ({ page }) => {
+  let sent: Record<string, unknown> | undefined;
+  await open(page, owner, "/owner/locations", {
+    "GET /locations/location-types": () => types,
+    "GET /services": () => [{ id: 1, name: "Wi-Fi", isActive: true }],
+    "GET /owner/location": () => pageOf([location]),
+    "GET /locations/3": () => ({
+      media: [{ id: 9, type: "IMAGE", url: "https://img.test/old.jpg", displayOrder: 1 }],
+      services: [{ name: "Wi-Fi", isFree: true, isActive: true }],
+    }),
+    "POST /upload/signature": () => ({
+      uploadUrl: "https://upload.test/image",
+      allowedMimeTypes: ["image/png"],
+      maxFileSize: 1_000_000,
+    }),
+    "POST /image": () => ({ secure_url: "https://img.test/new.png" }),
+    "PATCH /owner/location/3": (request) => {
+      sent = request.postDataJSON();
+      return {};
+    },
+  });
+  await page.getByRole("row", { name: /Nhà A/ }).locator("button:has(.anticon-edit)").click();
+  await expect(page.getByLabel("Số khách tối đa")).toHaveValue("4");
+  await page.getByLabel("Số khách tối đa").fill("6");
+  await page.locator(".ant-steps-item").filter({ hasText: "Ảnh và dịch vụ" }).click();
+  await expect(page.locator(".create-location-modal__service-name")).toHaveText("Wi-Fi");
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "new.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("png"),
+  });
+  await page.getByRole("button", { name: "Lưu thay đổi" }).click();
+  await expect(page.getByText("Đã cập nhật thông tin địa điểm.")).toBeVisible();
+  expect(sent).toMatchObject({
+    maxGuestCount: 6,
+    media: [
+      { type: "image", url: "https://img.test/old.jpg", displayOrder: 1 },
+      { type: "image", url: "https://img.test/new.png", displayOrder: 2 },
+    ],
+  });
+  expect(sent).not.toHaveProperty("services");
 });
 
 test("users show their real role and sort by join date", async ({ page }) => {

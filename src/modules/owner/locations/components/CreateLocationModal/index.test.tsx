@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { App as AntdApp } from "antd";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocationRecord } from "@shared/types";
+import * as uploads from "@shared/services/upload.service";
 import { locationsApi } from "../../api";
 import { CreateLocationModal } from "./index";
 
@@ -18,6 +19,7 @@ const record: LocationRecord = {
   minHours: 1,
   area: 20,
   quantity: 1,
+  maxGuestCount: 8,
   locationTypeId: 1,
   date: "2026-12-01T00:00:00.000Z",
 };
@@ -45,6 +47,10 @@ describe("CreateLocationModal, editing prices", () => {
       { id: 1, name: "Phòng họp" },
     ] as never);
     vi.spyOn(locationsApi, "getServices").mockResolvedValue([]);
+    vi.spyOn(locationsApi, "getLocationDetail").mockResolvedValue({
+      media: [],
+      services: [],
+    });
   });
 
   it("keeps an hourly-only place hourly-only when saved untouched", async () => {
@@ -70,5 +76,141 @@ describe("CreateLocationModal, editing prices", () => {
     renderModal({ amount: 800000, hourlyPrice: null });
     expect(await nightly()).toBeEnabled();
     expect((await nightly()).value.replace(/\D/g, "")).toBe("800000");
+  });
+});
+
+describe("CreateLocationModal, what the API needs", () => {
+  const media = [
+    { id: 1, type: "IMAGE", url: "https://img.test/1.jpg", displayOrder: 1 },
+    { id: 2, type: "video", url: "https://img.test/2.mp4", displayOrder: 2 },
+  ];
+  let update: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.spyOn(locationsApi, "getLocationTypes").mockResolvedValue([
+      { id: 1, name: "Phòng họp", code: "ROOM", canHaveMultiRoom: true },
+      { id: 2, name: "Villa", code: "VILLA", canHaveMultiRoom: false },
+    ]);
+    vi.spyOn(locationsApi, "getServices").mockResolvedValue([
+      { id: 7, name: "Wi-Fi" },
+      { id: 8, name: "Bữa sáng" },
+    ]);
+    vi.spyOn(locationsApi, "getLocationDetail").mockResolvedValue({
+      media,
+      services: [
+        { name: "Bữa sáng", isFree: false, price: 50000, priceUnit: "suất", isActive: true },
+      ],
+    });
+    update = vi.spyOn(locationsApi, "updateLocation").mockResolvedValue({});
+  });
+
+  const openExtras = () => fireEvent.click(screen.getByText("Ảnh và dịch vụ"));
+  const images = () => document.querySelectorAll(".ant-upload-list-item");
+  const save = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+    await waitFor(() => expect(update).toHaveBeenCalled());
+    return update.mock.calls[0][1] as Record<string, unknown>;
+  };
+
+  it("sends the number of guests, and only the media and services that changed", async () => {
+    renderModal();
+    const guests = await screen.findByLabelText("Số khách tối đa");
+    expect(guests).toHaveValue("8");
+    fireEvent.change(guests, { target: { value: "6" } });
+    openExtras();
+    expect(await screen.findByText("Bữa sáng", { selector: "strong" })).toBeInTheDocument();
+
+    const payload = await save();
+    expect(payload).toMatchObject({ maxGuestCount: 6 });
+    expect(payload).not.toHaveProperty("media");
+    expect(payload).not.toHaveProperty("services");
+  });
+
+  it("uploads a new image after the ones it keeps, and saves removed services", async () => {
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:preview"); // jsdom has none
+    const upload = vi
+      .spyOn(uploads, "uploadImageWithSignature")
+      .mockResolvedValue("https://img.test/new.png");
+    renderModal();
+    await screen.findByLabelText("Số khách tối đa");
+    openExtras();
+    await screen.findByText("Bữa sáng", { selector: "strong" });
+    const file = new File(["x"], "new.png", { type: "image/png" });
+    fireEvent.change(document.querySelector('input[type="file"]')!, {
+      target: { files: [file] },
+    });
+    await screen.findByText("new.png");
+    fireEvent.mouseDown(document.querySelector(".ant-select-clear")!);
+
+    const payload = await save();
+    expect(upload).toHaveBeenCalledWith(expect.objectContaining({ name: "new.png" }), "location");
+    expect(payload.media).toEqual([
+      { type: "image", url: "https://img.test/1.jpg", displayOrder: 1 },
+      { type: "video", url: "https://img.test/2.mp4", displayOrder: 2 },
+      { type: "image", url: "https://img.test/new.png", displayOrder: 3 },
+    ]);
+    expect(payload.services).toEqual([]);
+  });
+
+  it("previews saved images and stays on the step until one is left", async () => {
+    vi.spyOn(locationsApi, "getLocationDetail").mockResolvedValue({
+      media: media.slice(0, 1),
+      services: [],
+    });
+    renderModal();
+    await screen.findByLabelText("Số khách tối đa");
+    openExtras();
+    await waitFor(() => expect(images()).toHaveLength(1));
+    expect(images()[0].querySelector("img")).toHaveAttribute("src", media[0].url);
+
+    fireEvent.click(images()[0].querySelector(".anticon-delete")!);
+    await screen.findByText("Vui lòng tải lên ít nhất 1 ảnh.");
+    fireEvent.click(screen.getByText("Thông tin"));
+    await act(async () => {}); // the check before leaving
+    expect(screen.queryByLabelText("Số khách tối đa")).toBeNull();
+  });
+
+  it("does not offer services when a saved one cannot be recognised", async () => {
+    vi.spyOn(locationsApi, "getServices").mockResolvedValue([{ id: 7, name: "Wi-Fi" }]);
+    renderModal();
+    await screen.findByLabelText("Số khách tối đa");
+    openExtras();
+    expect(await screen.findByText(/Không tải được ảnh và dịch vụ/)).toBeInTheDocument();
+    expect(await save()).not.toHaveProperty("services");
+  });
+
+  it("stays open while saving", async () => {
+    update.mockReturnValue(new Promise(() => {}));
+    renderModal();
+    await screen.findByLabelText("Số khách tối đa");
+    await save();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Hủy" })).toBeDisabled());
+  });
+
+  it("does not offer images and services that the API would not show", async () => {
+    vi.spyOn(locationsApi, "getLocationDetail").mockRejectedValue(new Error("404"));
+    renderModal({ status: "hidden" });
+    await screen.findByLabelText("Số khách tối đa");
+    openExtras();
+    expect(await screen.findByText(/Bật hoạt động địa điểm/)).toBeInTheDocument();
+    expect(screen.queryByLabelText("Chọn dịch vụ")).toBeNull();
+
+    const payload = await save();
+    expect(payload).not.toHaveProperty("media");
+    expect(payload).not.toHaveProperty("services");
+  });
+
+  it("limits a type with a single room to one, but keeps what was saved before", async () => {
+    const first = renderModal({ locationTypeId: 2, quantity: 1 });
+    await waitFor(() =>
+      expect(screen.getByLabelText("Số lượng phòng")).toBeDisabled(),
+    );
+    first.unmount();
+
+    renderModal({ locationTypeId: 2, quantity: 80 });
+    await waitFor(() => expect(locationsApi.getLocationTypes).toHaveBeenCalledTimes(2));
+    expect(await screen.findByLabelText("Số lượng phòng")).toBeEnabled();
+    expect(await save()).toMatchObject({ quantity: 80 });
   });
 });
