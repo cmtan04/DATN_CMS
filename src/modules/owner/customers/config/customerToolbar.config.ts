@@ -21,13 +21,13 @@ export const customerToolbarConfig: SectionToolbarConfig = {
       sortOrder: "DESC",
     },
     {
-      label: "Chi tiêu: Giảm dần",
+      label: "Giá trị đơn: Giảm dần",
       value: "amount_DESC",
       sortBy: "amount",
       sortOrder: "DESC",
     },
     {
-      label: "Chi tiêu: Tăng dần",
+      label: "Giá trị đơn: Tăng dần",
       value: "amount_ASC",
       sortBy: "amount",
       sortOrder: "ASC",

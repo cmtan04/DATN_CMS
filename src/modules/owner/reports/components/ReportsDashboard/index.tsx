@@ -39,7 +39,7 @@ import type {
   ReportData,
   TopLocationReport,
 } from "@shared/types";
-import { formatCurrency } from "@shared/utils";
+import { formatAxisMoney, formatCurrency } from "@shared/utils";
 import "./styles.scss";
 
 interface ReportsDashboardProps {
@@ -73,7 +73,7 @@ const customerColumns: ColumnsType<ReportCustomerPoint> = [
     render: (value: number) => <span className="tabular-nums">{value}</span>,
   },
   {
-    title: "Doanh thu",
+    title: "Giá trị đơn",
     dataIndex: "revenue",
     key: "revenue",
     width: 150,
@@ -226,7 +226,7 @@ export function ReportsDashboard({
                       stroke={axisColor}
                       tickLine={false}
                       axisLine={false}
-                      tickFormatter={(value) => `${Number(value) / 1000000}tr`}
+                      tickFormatter={formatAxisMoney}
                     />
                     <YAxis
                       yAxisId="rate"

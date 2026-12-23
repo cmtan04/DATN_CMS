@@ -19,8 +19,13 @@ import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@shared/components";
 import { axiosClient, cmsMockService } from "@shared/services";
 import { isMockModeEnabled } from "@shared/services/mock/mockConfig";
-import type { BookingType, LocationRecord, RecordStatus } from "@shared/types";
-import { formatCurrency, statusColor, statusLabel } from "@shared/utils";
+import type { BookingType, LocationRecord } from "@shared/types";
+import {
+  formatCurrency,
+  statusColor,
+  statusLabel,
+  toRecordStatus,
+} from "@shared/utils";
 import { useAuth } from "@modules/auth/hooks";
 import { getUserOwnerId } from "@modules/auth/utils/role";
 import "./styles.scss";
@@ -91,21 +96,13 @@ export function OwnerCalendarPage() {
         }>;
       }>("/owner/calendar");
       const locMap = new Map(data.locations.map((l) => [l.id, l.name]));
-      const statusMap: Record<number, RecordStatus> = {
-        0: "pending",
-        1: "pending",
-        2: "confirmed",
-        3: "cancelled",
-        4: "completed",
-        5: "checked_in",
-      };
       return data.bookings.map((b) => ({
         id: String(b.id),
         title: `${b.bookingCode} - ${locMap.get(b.locationId) ?? `#${b.locationId}`}`,
         subtitle: `${b.roomNumber} phòng`,
         owner: "",
         locationName: locMap.get(b.locationId),
-        status: statusMap[b.status] ?? "pending",
+        status: toRecordStatus(b.status),
         bookingType: b.bookingType,
         date: b.startDate,
         startTime: b.startTime ?? b.startDate,

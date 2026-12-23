@@ -9,7 +9,9 @@ import type {
   RecordStatus,
   SortOrder,
 } from "@shared/types";
-import { cmsMockService } from "@shared/services";
+import { axiosClient, cmsMockService } from "@shared/services";
+import { isMockModeEnabled } from "@shared/services/mock/mockConfig";
+import { toCustomerRecord, type ApiCustomer } from "@shared/utils";
 import { customerToolbarConfig, getCustomerColumns } from "../config";
 
 export const useOwnerCustomers = (ownerId?: string) => {
@@ -123,6 +125,24 @@ export const useOwnerCustomers = (ownerId?: string) => {
   const customersQuery = useQuery<PaginatedResponse<LocationRecord>>({
     queryKey: ["owner-customers", queryParams],
     queryFn: async () => {
+      if (!isMockModeEnabled()) {
+        const { data } = await axiosClient.get<PaginatedResponse<ApiCustomer>>(
+          "/owner/customers",
+          {
+            params: {
+              page,
+              limit,
+              sortBy,
+              sortOrder,
+              search: keyword || undefined,
+              status:
+                status === "locked" ? 2 : status === "active" ? 0 : undefined,
+            },
+          },
+        );
+        return { data: data.data.map(toCustomerRecord), meta: data.meta };
+      }
+
       const records = await cmsMockService.listRecords(queryParams);
       const total = records.length;
       const start = (page - 1) * limit;

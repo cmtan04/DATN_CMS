@@ -1,6 +1,15 @@
 import { axiosClient, cmsMockService } from "@shared/services";
 import { isMockModeEnabled } from "@shared/services/mock/mockConfig";
-import { formatCurrency } from "@shared/utils";
+import {
+  formatCurrency,
+  toBookingMetrics,
+  toReportCustomers,
+  toStatusBreakdown,
+  toTrendSeries,
+  type ApiBookingStatusCounts,
+  type ApiCustomer,
+  type ApiReportPoint,
+} from "@shared/utils";
 import type { ReportData } from "@shared/types";
 
 interface RevenueReportResponse {
@@ -12,6 +21,9 @@ interface RevenueReportResponse {
   }>;
   totalBookings: number;
   totalRevenue: number;
+  statusCounts: ApiBookingStatusCounts;
+  series: ApiReportPoint[];
+  recentCustomers: ApiCustomer[];
 }
 
 export const reportsApi = {
@@ -36,16 +48,17 @@ export const reportsApi = {
           trend: `${data.items.length} cơ sở`,
           tone: "blue",
         },
+        ...toBookingMetrics(data.statusCounts),
       ],
-      trendSeries: [],
-      statusBreakdown: [],
+      trendSeries: toTrendSeries(data.series),
+      statusBreakdown: toStatusBreakdown(data.statusCounts),
       topLocations: data.items.map((item) => ({
         locationId: String(item.locationId),
         locationName: item.locationName,
         bookings: item.bookingCount,
         revenue: item.totalRevenue,
       })),
-      recentCustomers: [],
+      recentCustomers: toReportCustomers(data.recentCustomers),
     };
   },
 

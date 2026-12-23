@@ -24,18 +24,12 @@
 
 ## Mock Data Audit (`VITE_USE_MOCK=false`)
 
-Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock SSE listeners. However, **13 files still contain unconditional mock calls, silent fallbacks, or hardcoded mock leaks**:
+Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock SSE listeners. At the time of the audit, **13 files still contained unconditional mock calls, silent fallbacks, or hardcoded mock leaks**:
 
-### A. Unconditional `cmsMockService` Calls (9 files / 11 call sites)
-1. `src/modules/admin/dashboard/api/dashboardApi.ts:6` — `cmsMockService.getDashboard("admin")`
-2. `src/modules/admin/reports/api/reportsApi.ts:6` — `cmsMockService.getReports("admin")`
-3. `src/modules/admin/bookings/hooks/useAdminBookings.ts:129` — `cmsMockService.listRecords(queryParams)`
-4. `src/modules/admin/users/hooks/useAdminUsers.ts:133, 160` — `cmsMockService.listRecords(queryParams)` & `cmsMockService.updateRecordStatus("users", ...)`
-5. `src/modules/owner/dashboard/api/dashboardApi.ts:6` — `cmsMockService.getDashboard("owner", ownerId)`
-6. `src/modules/owner/reports/api/reportsApi.ts:6` — `cmsMockService.getReports("owner", ownerId)`
-7. `src/modules/owner/bookings/hooks/useOwnerBookings.ts:121, 163` — `cmsMockService.listRecords(...)` (counts + paged list)
-8. `src/modules/owner/calendar/pages/OwnerCalendarPage/index.tsx:63` — `cmsMockService.listRecords({ section: "bookings", ... })`
-9. `src/modules/owner/customers/hooks/useOwnerCustomers.ts:126` — `cmsMockService.listRecords(queryParams)`
+### A. Unconditional `cmsMockService` Calls
+**Resolved (`2026-12-23`)**: every call site is now behind `isMockModeEnabled()`. With mock mode off:
+- `/admin/bookings` reads `GET /admin/bookings`; `/owner/customers` reads `GET /owner/customers`.
+- Dashboards and reports draw `series`, `statusCounts`, `recentBookings` and `recentCustomers` from the API (`src/shared/utils/liveBooking.ts`). This needs the `be-datn` branch `fix/cms-dashboard-data`.
 
 ### B. Silent Error-Swallowing Mock Fallbacks (2 files)
 1. `src/modules/admin/locations/api/location.api.ts:38-47` — `PATCH admin/locations/${id}/status` catches errors and returns fake `{ id, status }`.

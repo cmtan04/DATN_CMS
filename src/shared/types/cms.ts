@@ -11,6 +11,7 @@ export type RecordStatus =
   | "checked_in"
   | "cancelled"
   | "completed"
+  | "no_show"
   | "processing"
   | "failed"
   | "open"

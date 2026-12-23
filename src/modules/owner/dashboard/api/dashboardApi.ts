@@ -1,6 +1,14 @@
 import { axiosClient, cmsMockService } from "@shared/services";
 import { isMockModeEnabled } from "@shared/services/mock/mockConfig";
-import { formatCurrency } from "@shared/utils";
+import {
+  formatCurrency,
+  toRecentRecords,
+  toStatusBreakdown,
+  toTrendSeries,
+  type ApiBookingStatusCounts,
+  type ApiRecentBooking,
+  type ApiReportPoint,
+} from "@shared/utils";
 import type { DashboardData } from "@shared/types";
 
 interface OwnerDashboardResponse {
@@ -11,6 +19,9 @@ interface OwnerDashboardResponse {
   completedBookings: number;
   cancelledBookings: number;
   totalRevenue: number;
+  statusCounts: ApiBookingStatusCounts;
+  series: ApiReportPoint[];
+  recentBookings: ApiRecentBooking[];
   occupancyRate: number;
 }
 
@@ -49,17 +60,9 @@ export const dashboardApi = {
           tone: "blue",
         },
       ],
-      trendSeries: [],
-      statusBreakdown: [
-        { status: "completed", label: "Hoàn thành", value: data.completedBookings },
-        { status: "cancelled", label: "Đã hủy", value: data.cancelledBookings },
-        {
-          status: "confirmed",
-          label: "Khác",
-          value: Math.max(0, data.totalBookings - data.completedBookings - data.cancelledBookings),
-        },
-      ],
-      recentRecords: [],
+      trendSeries: toTrendSeries(data.series),
+      statusBreakdown: toStatusBreakdown(data.statusCounts),
+      recentRecords: toRecentRecords(data.recentBookings),
     };
   },
 };
