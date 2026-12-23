@@ -4,7 +4,7 @@ import {
   PlayCircleOutlined,
 } from "@ant-design/icons";
 import type { LocationRecord, RecordStatus } from "@shared/types";
-import { formatCurrency, statusColor, statusLabel } from "@shared/utils";
+import { formatCurrency, nightlyPriceOf, statusColor, statusLabel } from "@shared/utils";
 import { Button, Image, Space, Tag, Tooltip, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
@@ -72,8 +72,8 @@ export const getAdminLocationColumns = (
     width: 170,
     align: "right",
     responsive: ["lg"],
-    render: (value: number | undefined, record) => {
-      const nightly = record.nightlyPrice ?? value;
+    render: (_, record) => {
+      const nightly = nightlyPriceOf(record);
       const hourly = record.hourlyPrice;
       if (!nightly && !hourly) return "-";
       return (
