@@ -167,6 +167,7 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 - **Status**: `[PASS]`
 - **Details**: `useOwnerBookings` calls `GET /owner/bookings` (status filter, search, pagination, real `statusCounts`) when `!isMockModeEnabled()`.
 - **Update (`2026-12-23`, spec `003-cms-api-integration`)**: guest contact, or the time it opens, comes from the API. Verified by mocked and live `e2e/cms-api-integration*.spec.ts`.
+- **Update (`2026-12-23`, spec `005-cms-booking-closure`)**: an owner reports a guest who did not come and follows its steps; the reason of an admin who cancelled is shown. Verified by mocked and live `e2e/cms-booking-closure*.spec.ts`.
 
 ---
 
@@ -179,6 +180,7 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 ### `UC-08.2`: Xem bảng điều khiển thống kê toàn hệ thống (Admin Dashboard)
 - **Status**: `[PASS]`
 - **Details**: Admin `dashboardApi` and `reportsApi` call `GET /admin/dashboard` (including pending queues) and `GET /admin/reports/overview` when `!isMockModeEnabled()`.
+- **Update (`2026-12-23`, spec `005-cms-booking-closure`)**: `/admin/bookings` shows details, disputes and deposits; an admin cancels a booking with a full refund or decides a dispute. Verified by mocked and live `e2e/cms-booking-closure*.spec.ts`.
 
 ### `UC-08.3`: Xuất báo cáo doanh thu & đối soát (Excel / CSV)
 - **Status**: `[PASS]`
@@ -218,6 +220,7 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 - **Details**: Removed silent catch fallback in `locationApi.updateLocationStatus`, wired `PATCH /admin/locations/:id/status` with `{ isLocked, lockReason }`, mapped real `isLocked`/`isActive`, required `lockReason` when locking, and added `aria-label` on action button.
 - **Verification (`2026-12-21`)**: `npm run lint` (`0`), `npm run build` (`0`), `npm test` (`17/17`, `52/52`), mocked Playwright `e2e/uc10-admin-moderation.spec.ts` (`1/1`, `6.0s`).
 - **Update (`2026-12-23`, spec `003-cms-api-integration`)**: status filter uses `active/inactive/locked`. Verified by mocked and live `e2e/cms-api-integration*.spec.ts`.
+- **Update (`2026-12-23`, spec `005-cms-booking-closure`)**: locking shows the upcoming bookings first; the admin cancels them all or keeps them, and can cancel them later. Verified by mocked and live `e2e/cms-booking-closure*.spec.ts`.
 
 ### `UC-10.2`: Quản lý danh mục loại hình & tiện ích dịch vụ
 - **Status**: `[PASS]`
@@ -236,6 +239,7 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 - **Verification (`2026-12-21`)**: mocked Playwright `e2e/uc10-admin-moderation.spec.ts` (`1/1`, `6.0s`).
 - **Update (`2026-12-23`, spec `003-cms-api-integration`)**: replaces the flow above: hold, transfer by hand, record the bank reference; return, reject, ask for another account. Payment details are never offered while the hold is unconfirmed. Verified by mocked and live `e2e/cms-api-integration*.spec.ts`.
 - **Update (`2026-12-23`, spec `004-cms-owner-payouts`)**: a refund can also be approved for automatic transfer, alone or with all others (`POST /admin/refunds/:id/approve`, `/approve-all`); an unclear transfer is settled by an admin. Verified by mocked and live `e2e/cms-payouts*.spec.ts`.
+- **Update (`2026-12-23`, spec `005-cms-booking-closure`)**: a refund whose guest gave no account can be transferred by hand; bank, last 4 digits and holder are recorded. Verified by mocked and live `e2e/cms-booking-closure*.spec.ts`.
 
 ---
 

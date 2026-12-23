@@ -1,7 +1,7 @@
 # Session Handoff Task Checklist — `cms-datn`
 
 - **Updated**: `2026-12-23`
-- **Branch**: `004-cms-owner-payouts` (off `develop`)
+- **Branch**: `005-cms-booking-closure` (off `develop`)
 - **Mock Mode**: Disabled (`VITE_USE_MOCK=false`).
 - **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/cms-datn/docs/usecase-audit.md) (`32 PASS / 0 PARTIAL / 0 MISMATCH / 0 MISSING / 14 N/A`; 32 CMS-applicable — 100% Complete)
 - **Gap Doc**: [gap-analysis.md](file:///d:/DATN/CODE/cms-datn/docs/gap-analysis.md)
@@ -50,4 +50,11 @@
   - An action without a clear answer is never shown as failed; data read before the last action cannot be paid from. Before a manual transfer the attempts are read again, and every failed one must be looked up on payOS.
   - Verified: lint/build `0`, unit `179/179`, mocked E2E (`cms-payouts`, `cms-api-integration`, UC-10) `19/19`, routes audit `3/3`, live `cms-payouts-live` `4/4` and `cms-api-integration-live` `3/3` on a temporary schema with a stand-in payout channel, independent review `0` blockers left. The real payOS payout channel was not tried.
   - Known, not from this change: mocked `UC-01.5 & UC-01.7` still fails (see batch 1).
-- [ ] **NEXT -> batch 3**: admin cancels bookings, preview before locking a location, no-show (`be-datn` spec 013)
+- [x] **CMS API integration, batch 3** (`2026-12-23`, spec [005-cms-booking-closure](../specs/005-cms-booking-closure/spec.md); needs `be-datn` spec 013)
+  - `/admin/bookings`: details, cancel with a full refund, decide disputes. The booking is read again right before sending; when it changed, nothing is sent and the new amount is shown.
+  - Locking a location shows the bookings it affects first; they are cancelled or kept, and can be cancelled later while it stays locked.
+  - Owners report a guest who did not come. A refund whose guest gave no account can be paid by hand (bank, last 4 digits and holder are recorded).
+  - An action without a clear answer cannot be repeated before the data is read again.
+  - Verified: lint/build `0`, unit `236/236`, mocked E2E `40/41`, routes audit `3/3`, live `13/13` (`cms-booking-closure-live`, `cms-payouts-live`, `cms-api-integration-live`) on a temporary schema, independent review `0` blockers.
+  - Known, not from this change: mocked `UC-01.5 & UC-01.7` still fails (see batch 1).
+- [ ] **NEXT ->** the registration link for owners is missing on the login page (`UC-01.7`): the one mocked E2E still failing
