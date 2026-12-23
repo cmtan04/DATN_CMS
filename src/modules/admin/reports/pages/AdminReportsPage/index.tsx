@@ -40,7 +40,7 @@ export function AdminReportsPage() {
     <div className="admin-reports-page">
       <PageHeader
         title="Xem báo cáo"
-        description="Theo dõi doanh thu, booking, phòng và khách hàng trên toàn hệ thống."
+        description="Theo dõi doanh thu, booking, phòng và khách hàng."
         extra={
           <Button
             type="primary"

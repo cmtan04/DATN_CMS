@@ -17,7 +17,7 @@ export function AdminDashboardPage() {
     <div className="admin-dashboard-page">
       <PageHeader
         title="Dashboard Quản trị"
-        description="Tổng quan vận hành và số liệu toàn hệ thống đặt phòng."
+        description="Tổng quan vận hành và số liệu đặt phòng."
       />
       <AdminReportFilter filter={filter} onChange={update} />
       {(locationTypeId || province) && (

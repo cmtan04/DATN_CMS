@@ -35,13 +35,13 @@ export function AdminReportFilter({ filter, onChange }: AdminReportFilterProps) 
   const typesQuery = useLocationTypes();
   const provincesQuery = useReportProvinces();
 
-  const types = typesQuery.isError
+  const types = typesQuery.isLoadingError
     ? [{ value: -1, label: FAILED, disabled: true }]
     : (typesQuery.data ?? []).map(({ id, name, isActive }) => ({
         value: id,
         label: isActive === false ? `${name} (ngừng dùng)` : name,
       }));
-  const provinces = provincesQuery.isError
+  const provinces = provincesQuery.isLoadingError
     ? [{ value: FAILED, label: FAILED, disabled: true }]
     : (provincesQuery.data ?? []).map((name) => ({ value: name, label: name }));
 
