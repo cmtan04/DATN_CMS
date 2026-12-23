@@ -24,6 +24,10 @@ export interface LocationDetailDrawerProps {
   /** Replaces the button that pauses or resumes the location. */
   actions?: React.ReactNode;
   notice?: React.ReactNode;
+  /** Replaces the cover image. */
+  media?: React.ReactNode;
+  /** Added below the details. */
+  children?: React.ReactNode;
 }
 
 export const LocationDetailDrawer: React.FC<LocationDetailDrawerProps> = ({
@@ -34,6 +38,8 @@ export const LocationDetailDrawer: React.FC<LocationDetailDrawerProps> = ({
   isUpdating = false,
   actions,
   notice,
+  media,
+  children,
 }) => {
   if (!record) return null;
 
@@ -84,7 +90,7 @@ export const LocationDetailDrawer: React.FC<LocationDetailDrawerProps> = ({
       <div className="location-detail-drawer__body">
         {notice}
         {/* Media Preview */}
-        {record.thumbnailUrl ? (
+        {media || (record.thumbnailUrl ? (
           <div className="location-detail-drawer__media">
             <Image
               src={record.thumbnailUrl}
@@ -98,7 +104,7 @@ export const LocationDetailDrawer: React.FC<LocationDetailDrawerProps> = ({
             <HomeOutlined className="location-detail-drawer__placeholder-icon" />
             <Typography.Text type="secondary">Chưa có hình ảnh minh họa</Typography.Text>
           </div>
-        )}
+        ))}
 
         <div className="location-detail-drawer__headline">
           <Typography.Title level={4} className="location-detail-drawer__name">
@@ -195,6 +201,7 @@ export const LocationDetailDrawer: React.FC<LocationDetailDrawerProps> = ({
             </Space>
           </Descriptions.Item>
         </Descriptions>
+        {children}
       </div>
     </Drawer>
   );

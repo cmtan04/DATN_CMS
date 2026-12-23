@@ -5,13 +5,14 @@ export const ADMIN_USER_ROLE = 0;
 export const OWNER_USER_ROLE = 1;
 export const CUSTOMER_USER_ROLE = 2;
 
-export type RoleRouteKey = "dashboard" | "reports" | "questions" | CmsSection;
+export type RoleRouteKey = "dashboard" | "reports" | "questions" | "unlock-requests" | CmsSection;
 
 export const roleRouteKeys: Record<UserRole, RoleRouteKey[]> = {
   admin: [
     "dashboard",
     "owners",
     "locations",
+    "unlock-requests",
     "users",
     "bookings",
     "reviews",

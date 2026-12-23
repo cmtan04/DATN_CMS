@@ -83,6 +83,7 @@ const adminRoutes = [
   "/admin/dashboard",
   "/admin/owners",
   "/admin/locations",
+  "/admin/unlock-requests",
   "/admin/users",
   "/admin/bookings",
   "/admin/reviews",

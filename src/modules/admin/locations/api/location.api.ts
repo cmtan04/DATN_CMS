@@ -1,6 +1,7 @@
 import { axiosClient } from "@shared/services";
 import type {
   GetLocations,
+  LocationDetail,
   LocationTypeResponse,
   LocationsResponse,
 } from "../types";
@@ -36,6 +37,11 @@ export const locationApi = {
       { params: query },
     );
 
+    return data;
+  },
+
+  async getLocation(id: number): Promise<LocationDetail> {
+    const { data } = await axiosClient.get<LocationDetail>(`/admin/locations/${id}`);
     return data;
   },
 

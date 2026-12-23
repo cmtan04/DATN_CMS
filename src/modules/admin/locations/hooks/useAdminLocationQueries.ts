@@ -8,6 +8,7 @@ import type {
 import { useConfirmedAction } from "@shared/hooks";
 import type { GetLocations, LocationListItem } from "../types";
 import { locationApi } from "../api";
+import { unlockRequestsKey } from "../../unlock-requests/api";
 import { adminLocationQueryKeys } from "./queryKeys";
 
 const resolveMediaUrl = (url?: string | null) => {
@@ -104,7 +105,8 @@ export const useUnlockLocation = () => {
     mutationFn: (id: string) =>
       locationApi.updateLocationStatus(id, { isLocked: false }),
     fallback: "Không thể mở khóa địa điểm.",
-    refresh: [adminLocationQueryKeys.all],
+    // Unlocking accepts the request waiting for it.
+    refresh: [adminLocationQueryKeys.all, unlockRequestsKey],
     onDone: () => {
       message.success("Đã mở khóa địa điểm thành công.");
     },

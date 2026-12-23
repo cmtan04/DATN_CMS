@@ -35,6 +35,7 @@ import { AdminQuestionsPage, OwnerQuestionsPage } from "@modules/questions";
 import { AdminReviewsPage, OwnerReviewsPage } from "@modules/reviews";
 import { AdminCategoriesPage } from "@modules/admin/categories/pages/AdminCategoriesPage";
 import { AdminRefundsPage } from "@modules/admin/refunds/pages/AdminRefundsPage";
+import { AdminUnlockRequestsPage } from "@modules/admin/unlock-requests/pages/AdminUnlockRequestsPage";
 import { AdminPayoutsPage } from "@modules/admin/payouts/pages/AdminPayoutsPage";
 import { OwnerPayoutsPage } from "@modules/owner/payouts/pages/OwnerPayoutsPage";
 import ProtectedRoute from "./ProtectedRoute";
@@ -112,6 +113,7 @@ export function AppRouter() {
                 path="rooms"
                 element={<Navigate to="locations" replace />}
               />
+              <Route path="unlock-requests" element={<AdminUnlockRequestsPage />} />
               <Route path="users" element={<AdminUsersPage />} />
               <Route path="bookings" element={<AdminBookingsPage />} />
               <Route path="reviews" element={<AdminReviewsPage />} />
