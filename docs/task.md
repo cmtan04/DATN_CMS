@@ -83,4 +83,8 @@
   - Owners: bookings (found by their code when the text has one), a new review (at its location), a locked or unlocked place. Admins: a reported review, a payment to reconcile. Account notices have no page.
   - The API sends no link to the CMS, so the booking, the location and the `GENERAL` notices are read from the text; changing those texts in `be-datn` needs a change here.
   - Verified: lint/build `0`, unit `331/331`, mocked E2E `19/19` (bell, reviews, smoke, routes audit, unlock, closure), live `cms-booking-closure-live` `7/7` on a temporary schema. The review and reconcile notices were not tried against the real API. No independent review.
+- [x] **Mark all notifications as read** (`2026-12-24`, spec [010-mark-all-read](../specs/010-mark-all-read/spec.md); needs `be-datn` spec 020, release that first)
+  - One button above the list in the bell, for unread notices that are not loaded too. Only the CMS side; the web and the app keep theirs.
+  - The live bell test expected the owner application result in the CMS; since `be-datn` spec 019 it is on the web and the app only, so the test now expects an empty list.
+  - Verified: lint/build `0`, unit `341/341`, mocked E2E `9/9` (bell, smoke, routes audit), live bell test `1/1` on a temporary schema.
 - [ ] **NEXT ->** by hand: upload an image and a video to the real Cloudinary from the location form, then play the video on the web and mobile apps
