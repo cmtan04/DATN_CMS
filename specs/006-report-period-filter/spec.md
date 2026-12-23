@@ -110,5 +110,5 @@ Chủ cơ sở có nhiều địa điểm xem riêng từng nơi.
 | ID | Type | Content | Decision / Assumption | Status | Source | Impact |
 |---|---|---|---|---|---|---|
 | C-01 | CONFLICT | UC-08.2 yêu cầu chọn kỳ ở trang tổng quan Admin | Để sau; lần này chỉ trang báo cáo | CONFIRMED | Người dùng duyệt GATE 0 | Phạm vi |
-| A-01 | GAP | Backend mặc định tính cả tháng, gồm ngày chưa tới | Kết thúc ở hôm nay; tỷ lệ lấp đầy của tháng hiện tại khi xem theo tháng tính đến hôm nay | ASSUMED | `toTrendSeries` vốn đã ẩn ngày tương lai | FR-002, FR-004 |
-| A-02 | GAP | SRS không nêu "Tháng trước" | Thêm vào vì là kỳ hay xem nhất khi đối soát | ASSUMED | UC-08.1 bước 2 | FR-003 |
+| A-01 | GAP | Backend mặc định tính cả tháng, gồm ngày chưa tới | Kết thúc ở hôm nay; tỷ lệ lấp đầy của tháng hiện tại khi xem theo tháng tính đến hôm nay | CONFIRMED | `toTrendSeries` vốn đã ẩn ngày tương lai | FR-002, FR-004 |
+| A-02 | GAP | SRS không nêu "Tháng trước" | Thêm vào vì là kỳ hay xem nhất khi đối soát | CONFIRMED | UC-08.1 bước 2 | FR-003 |

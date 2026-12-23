@@ -174,15 +174,18 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 ### `UC-08.1`: Xem thống kê doanh thu & tỷ lệ lấp đầy cơ sở
 - **Status**: `[PASS]`
 - **Details**: Owner `dashboardApi` and `reportsApi` call `GET /owner/dashboard` and `GET /owner/reports/revenue` when `!isMockModeEnabled()`.
+- **Update (`2026-12-23`, spec `006-report-period-filter`)**: `/owner/reports` has a period (week, month, last month, quarter, year or own dates, 366 days at most) and a place filter. Verified by mocked and live `e2e/uc08-reports*.spec.ts`.
 
 ### `UC-08.2`: Xem bảng điều khiển thống kê toàn hệ thống (Admin Dashboard)
 - **Status**: `[PASS]`
 - **Details**: Admin `dashboardApi` and `reportsApi` call `GET /admin/dashboard` (including pending queues) and `GET /admin/reports/overview` when `!isMockModeEnabled()`.
+- **Update (`2026-12-23`, spec `006-report-period-filter`)**: `/admin/reports` has the same period filter. **Open**: `/admin/dashboard` still shows this month only (step 2).
 - **Update (`2026-12-23`, spec `005-cms-booking-closure`)**: `/admin/bookings` shows details, disputes and deposits; an admin cancels a booking with a full refund or decides a dispute. Verified by mocked and live `e2e/cms-booking-closure*.spec.ts`.
 
 ### `UC-08.3`: Xuất báo cáo doanh thu & đối soát (Excel / CSV)
 - **Status**: `[PASS]`
 - **Details**: Added `"Xuất báo cáo CSV"` button on `OwnerReportsPage` and `AdminReportsPage` calling `GET /*/reports/export?format=csv`.
+- **Update (`2026-12-23`, spec `006-report-period-filter`)**: the CSV file follows the filter on screen. **Open**: no Excel file and no list of transactions; the backend offers neither.
 
 ---
 

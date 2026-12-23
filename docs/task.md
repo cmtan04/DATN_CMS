@@ -57,6 +57,11 @@
   - An action without a clear answer cannot be repeated before the data is read again.
   - Verified: lint/build `0`, unit `236/236`, mocked E2E `40/41`, routes audit `3/3`, live `13/13` (`cms-booking-closure-live`, `cms-payouts-live`, `cms-api-integration-live`) on a temporary schema, independent review `0` blockers.
   - Known, not from this change: mocked `UC-01.5 & UC-01.7` still fails (see batch 1).
+- [x] **Report period and place filter** (`2026-12-23`, spec [006-report-period-filter](../specs/006-report-period-filter/spec.md))
+  - Owner and admin reports follow a chosen period; owners can pick one place; the CSV file follows the same filter.
+  - Verified: lint/build `0`, unit `258/258`, mocked E2E (`uc08`, smoke, routes audit) `10/10`, live `uc08-reports-live` `3/3` (throwaway MySQL schema). Independent review: 2 blockers, both fixed.
+  - Left: period on `/admin/dashboard` (UC-08.2 step 2).
+
 - [x] **Owner registration removed from the CMS** (`2026-12-23`, branch `refactor/remove-owner-register`)
   - Owners register on the web and mobile apps; `/register-owner` now leads to the login page. `UC-01.7` is `N/A` here, and earlier notes about its missing link no longer apply.
 - [ ] **NEXT ->** compare `fe-datn` and `mobile-app` with the new backend API; no known work is left in the CMS
