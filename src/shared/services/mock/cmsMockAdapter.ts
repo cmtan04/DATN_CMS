@@ -21,21 +21,48 @@ export interface CmsMockUser {
 export interface CmsMockRefund {
   id: number;
   bookingCode: string;
-  customerName: string;
+  userId: number;
+  userFullName: string;
+  userEmail: string | null;
   locationName: string;
-  amount: number;
-  depositAmount?: number;
-  refundPercent?: number;
+  totalAmount: number;
+  refundAmount: number;
+  cancellationFee: number;
+  refundPercentage: number;
   bankName: string;
-  bankAccountNumber: string;
-  bankAccountHolder: string;
-  status: "PENDING" | "APPROVED" | "COMPLETED" | "REJECTED";
+  accountNumber: string;
+  accountHolder: string;
   reason: string;
-  rejectReason?: string;
-  bookedAt?: string;
-  cancelledAt?: string;
-  checkInAt?: string;
+  status:
+    | "PENDING"
+    | "PROCESSING"
+    | "MANUAL"
+    | "FAILED"
+    | "NEEDS_BANK_INFO"
+    | "COMPLETED"
+    | "REJECTED"
+    | "CANCELLED";
+  adminNote: string | null;
+  manualBy: number | null;
+  transferReference: string | null;
+  transferError: string | null;
+  cancelledAt: string;
+  checkInAt: string;
+  processedAt: string | null;
   createdAt: string;
+  updatedAt: string;
+}
+
+export interface CmsMockQuestion {
+  id: number;
+  locationId: number;
+  locationName: string;
+  content: string;
+  answer: string | null;
+  answeredAt: string | null;
+  createdAt: string;
+  isHidden: boolean;
+  asker: { fullName: string; avatarUrl: null };
 }
 
 export interface CmsMockCategory {
@@ -64,7 +91,7 @@ export interface CmsMockNotification {
   updatedAt: string;
 }
 
-const STORAGE_KEY = "stayhub-cms-mock-state-v2";
+const STORAGE_KEY = "stayhub-cms-mock-state-v3";
 
 const ADMIN_USER: CmsMockUser = {
   id: 1,
@@ -160,9 +187,46 @@ interface CmsMockState {
   owners: CmsMockOwner[];
   users: Array<Record<string, unknown>>;
   reviews: CmsMockReview[];
+  questions: CmsMockQuestion[];
 }
 
 const nowIso = () => new Date().toISOString();
+
+const makeRefund = (
+  seed: Pick<
+    CmsMockRefund,
+    | "id"
+    | "bookingCode"
+    | "userId"
+    | "userFullName"
+    | "locationName"
+    | "totalAmount"
+    | "refundPercentage"
+    | "bankName"
+    | "accountNumber"
+    | "accountHolder"
+    | "status"
+    | "reason"
+    | "cancelledAt"
+    | "checkInAt"
+  > &
+    Partial<CmsMockRefund>,
+): CmsMockRefund => {
+  const refundAmount = (seed.totalAmount * seed.refundPercentage) / 100;
+  return {
+    userEmail: null,
+    refundAmount,
+    cancellationFee: seed.totalAmount - refundAmount,
+    adminNote: null,
+    manualBy: null,
+    transferReference: null,
+    transferError: null,
+    processedAt: null,
+    createdAt: seed.cancelledAt,
+    updatedAt: seed.cancelledAt,
+    ...seed,
+  };
+};
 
 const createInitialState = (): CmsMockState => ({
   currentUser: ADMIN_USER,
@@ -229,97 +293,91 @@ const createInitialState = (): CmsMockState => ({
     { id: 6, name: "Bữa sáng miễn phí", icon: "coffee", isActive: true },
   ],
   refunds: [
-    {
+    makeRefund({
       id: 1001,
       bookingCode: "SHB-20261219-09",
-      customerName: "Phạm Gia Huy",
+      userId: 103,
+      userFullName: "Phạm Gia Huy",
       locationName: "The Coastal Teal Suite — Hồ Tây",
-      amount: 267000,
-      depositAmount: 267000,
-      refundPercent: 100,
+      totalAmount: 267000,
+      refundPercentage: 100,
       bankName: "Vietcombank",
-      bankAccountNumber: "0011004567890",
-      bankAccountHolder: "PHAM GIA HUY",
+      accountNumber: "0011004567890",
+      accountHolder: "PHAM GIA HUY",
       status: "PENDING",
-      reason: "Khách hủy trước 78h — đủ điều kiện hoàn 100% cọc.",
-      bookedAt: "2026-12-16T09:15:00.000Z",
+      reason: "Đổi lịch công tác.",
       cancelledAt: "2026-12-18T10:00:00.000Z",
       checkInAt: "2026-12-21T16:00:00.000Z",
-      createdAt: "2026-12-18T10:00:00.000Z",
-    },
-    {
+    }),
+    makeRefund({
       id: 1002,
       bookingCode: "SHB-20261217-04",
-      customerName: "Vũ Khánh Linh",
+      userId: 104,
+      userFullName: "Vũ Khánh Linh",
       locationName: "Sơn Trà Breeze Studio — Mỹ Khê",
-      amount: 90000,
-      depositAmount: 180000,
-      refundPercent: 50,
+      totalAmount: 180000,
+      refundPercentage: 50,
       bankName: "Techcombank",
-      bankAccountNumber: "19034567890123",
-      bankAccountHolder: "VU KHANH LINH",
+      accountNumber: "19034567890123",
+      accountHolder: "VU KHANH LINH",
       status: "COMPLETED",
-      reason: "Thay đổi lịch trình công tác (hủy trước 53h, hoàn 50% cọc).",
-      bookedAt: "2026-12-14T20:10:00.000Z",
+      reason: "Thay đổi lịch trình công tác.",
       cancelledAt: "2026-12-17T09:05:00.000Z",
       checkInAt: "2026-12-19T14:00:00.000Z",
-      createdAt: "2026-12-17T09:05:00.000Z",
-    },
-    {
+      transferReference: "FT26351000123",
+      processedAt: "2026-12-17T10:00:00.000Z",
+    }),
+    makeRefund({
       id: 1003,
       bookingCode: "SHB-20261221-06",
-      customerName: "Hoàng Tuấn Kiệt",
+      userId: 105,
+      userFullName: "Hoàng Tuấn Kiệt",
       locationName: "Sơn Trà Breeze Studio — Mỹ Khê",
-      amount: 360000,
-      depositAmount: 360000,
-      refundPercent: 100,
+      totalAmount: 360000,
+      refundPercentage: 100,
       bankName: "MB Bank",
-      bankAccountNumber: "0988665544001",
-      bankAccountHolder: "HOANG TUAN KIET",
-      status: "APPROVED",
-      reason: "Cơ sở bảo trì đột xuất, hoàn tiền toàn bộ (hủy trước 76h).",
-      bookedAt: "2026-12-12T11:30:00.000Z",
+      accountNumber: "0988665544001",
+      accountHolder: "HOANG TUAN KIET",
+      status: "FAILED",
+      reason: "Cơ sở bảo trì đột xuất.",
       cancelledAt: "2026-12-15T10:15:00.000Z",
       checkInAt: "2026-12-18T14:00:00.000Z",
-      createdAt: "2026-12-15T10:15:00.000Z",
-    },
-    {
+      transferError: "Số tài khoản không tồn tại",
+    }),
+    makeRefund({
       id: 1004,
       bookingCode: "SHB-20261214-12",
-      customerName: "Trần Mai Phương",
+      userId: 106,
+      userFullName: "Trần Mai Phương",
       locationName: "Saigon Horizon Loft — Quận 1",
-      amount: 172500,
-      depositAmount: 345000,
-      refundPercent: 50,
+      totalAmount: 345000,
+      refundPercentage: 50,
       bankName: "ACB",
-      bankAccountNumber: "112233445566",
-      bankAccountHolder: "TRAN MAI PHUONG",
-      status: "PENDING",
-      reason: "Đặt nhầm ngày nhận phòng, hủy trước 46h (hoàn 50% cọc).",
-      bookedAt: "2026-12-14T13:05:00.000Z",
+      accountNumber: "112233445566",
+      accountHolder: "TRAN MAI PHUONG",
+      status: "NEEDS_BANK_INFO",
+      reason: "Đặt nhầm ngày nhận phòng.",
       cancelledAt: "2026-12-14T15:40:00.000Z",
       checkInAt: "2026-12-16T14:00:00.000Z",
-      createdAt: "2026-12-14T15:40:00.000Z",
-    },
-    {
+      adminNote: "Tên chủ tài khoản không khớp",
+    }),
+    makeRefund({
       id: 1005,
       bookingCode: "SHB-20261210-08",
-      customerName: "Đỗ Quang Vinh",
+      userId: 107,
+      userFullName: "Đỗ Quang Vinh",
       locationName: "Đà Lạt Pinewood Cabin",
-      amount: 0,
-      depositAmount: 202500,
-      refundPercent: 0,
+      totalAmount: 202500,
+      refundPercentage: 50,
       bankName: "BIDV",
-      bankAccountNumber: "3141000998877",
-      bankAccountHolder: "DO QUANG VINH",
+      accountNumber: "3141000998877",
+      accountHolder: "DO QUANG VINH",
       status: "REJECTED",
-      reason: "Hủy sát giờ nhận phòng (< 24h), không đủ điều kiện hoàn cọc.",
-      rejectReason: "Khách hủy sát giờ nhận phòng (còn 6 giờ), vi phạm chính sách hoàn cọc.",
-      bookedAt: "2026-12-08T18:45:00.000Z",
+      reason: "Có việc đột xuất.",
       cancelledAt: "2026-12-10T20:00:00.000Z",
-      checkInAt: "2026-12-11T02:00:00.000Z",
-      createdAt: "2026-12-10T20:00:00.000Z",
-    },
+      checkInAt: "2026-12-12T02:00:00.000Z",
+      adminNote: "Trùng với yêu cầu đã hoàn.",
+    }),
   ],
   locations: [
     {
@@ -739,6 +797,41 @@ const createInitialState = (): CmsMockState => ({
       createdAt: "2026-12-14T20:10:00.000Z",
     },
   ],
+  questions: [
+    {
+      id: 1,
+      locationId: 1,
+      locationName: "The Coastal Teal Suite — Hồ Tây",
+      content: "Phòng có bếp để nấu ăn không ạ?",
+      answer: null,
+      answeredAt: null,
+      createdAt: "2026-12-21T08:00:00.000Z",
+      isHidden: false,
+      asker: { fullName: "Nguyễn Minh Anh", avatarUrl: null },
+    },
+    {
+      id: 2,
+      locationId: 2,
+      locationName: "Sơn Trà Breeze Studio — Mỹ Khê",
+      content: "Có chỗ đậu ô tô gần nhà không?",
+      answer: "Có bãi giữ xe cách 100m, miễn phí cho khách ở lại đêm.",
+      answeredAt: "2026-12-20T09:00:00.000Z",
+      createdAt: "2026-12-20T08:00:00.000Z",
+      isHidden: false,
+      asker: { fullName: "Vũ Khánh Linh", avatarUrl: null },
+    },
+    {
+      id: 3,
+      locationId: 1,
+      locationName: "The Coastal Teal Suite — Hồ Tây",
+      content: "Nội dung quảng cáo đã bị ẩn.",
+      answer: null,
+      answeredAt: null,
+      createdAt: "2026-12-19T08:00:00.000Z",
+      isHidden: true,
+      asker: { fullName: "Hoàng Tuấn Kiệt", avatarUrl: null },
+    },
+  ],
 });
 
 const readState = (): CmsMockState => {
@@ -979,58 +1072,151 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
     return makeResponse(config, { deleted: true, id });
   }
 
-  // --- REFUNDS (UC-10.4) ---
-  const hydrateRefund = (
-    refund: CmsMockRefund,
-    defaults: CmsMockRefund[],
-  ): CmsMockRefund => {
-    const seed = defaults.find((item) => item.id === refund.id);
+  const paginate = <T>(rows: T[]) => {
+    const page = Number(params.page ?? 1);
+    const limit = Number(params.limit ?? 10);
     return {
-      ...refund,
-      amount: seed?.amount ?? refund.amount,
-      depositAmount: refund.depositAmount ?? seed?.depositAmount,
-      refundPercent: refund.refundPercent ?? seed?.refundPercent,
-      bookedAt: refund.bookedAt ?? seed?.bookedAt,
-      cancelledAt: refund.cancelledAt ?? seed?.cancelledAt,
-      checkInAt: refund.checkInAt ?? seed?.checkInAt,
-      rejectReason: refund.rejectReason ?? seed?.rejectReason,
+      data: rows.slice((page - 1) * limit, page * limit),
+      meta: {
+        page,
+        limit,
+        total: rows.length,
+        totalPages: Math.ceil(rows.length / limit),
+      },
     };
   };
+  const matches = (...values: string[]) =>
+    values
+      .join(" ")
+      .toLowerCase()
+      .includes(String(params.search ?? "").trim().toLowerCase());
+
+  // --- REFUNDS (UC-10.4) ---
   if (method === "get" && path === "/admin/refunds") {
-    const defaults = createInitialState().refunds;
-    const hydrated = state.refunds.map((refund) =>
-      hydrateRefund(refund, defaults),
-    );
-    return makeResponse(config, { data: hydrated, meta: { total: hydrated.length } });
+    const direction = params.sortOrder === "ASC" ? 1 : -1;
+    const rows = state.refunds
+      .filter(
+        (r) =>
+          (!params.status || r.status === params.status) &&
+          matches(
+            r.bookingCode,
+            r.userFullName,
+            r.locationName,
+            r.bankName,
+            r.accountNumber,
+          ),
+      )
+      .sort(
+        (a, b) =>
+          direction *
+          (params.sortBy === "amount"
+            ? a.refundAmount - b.refundAmount
+            : a.createdAt.localeCompare(b.createdAt)),
+      );
+    return makeResponse(config, paginate(rows));
   }
-  const refundDetailMatch = path.match(/^\/admin\/refunds\/(\d+)$/);
-  if (method === "get" && refundDetailMatch) {
-    const id = Number(refundDetailMatch[1]);
-    const target = state.refunds.find((r) => r.id === id);
-    if (!target) {
-      throw makeError(config, 404, `Không tìm thấy hồ sơ hoàn tiền #${id}`);
+  const refundMatch = path.match(/^\/admin\/refunds\/(\d+)(?:\/([\w-]+))?$/);
+  if (refundMatch && (method === "post" || method === "patch")) {
+    const refund = state.refunds.find((r) => r.id === Number(refundMatch[1]));
+    if (!refund) {
+      throw makeError(config, 404, "Không tìm thấy yêu cầu hoàn tiền");
     }
-    return makeResponse(
-      config,
-      hydrateRefund(target, createInitialState().refunds),
-    );
-  }
-  const refundMatch = path.match(/^\/admin\/refunds\/(\d+)$/);
-  if (method === "patch" && refundMatch) {
-    const id = Number(refundMatch[1]);
-    state.refunds = state.refunds.map((r) =>
-      r.id === id
-        ? {
-            ...r,
-            status: (body.status as CmsMockRefund["status"]) || "COMPLETED",
-            ...(body.rejectReason
-              ? { rejectReason: String(body.rejectReason) }
-              : {}),
-          }
-        : r,
-    );
+    const waiting: CmsMockRefund["status"][] = ["PENDING", "FAILED"];
+    const action =
+      refundMatch[2] ?? (body.status === "COMPLETED" ? "complete" : "reject");
+    const steps: Record<
+      string,
+      { from: CmsMockRefund["status"][]; change: Partial<CmsMockRefund> }
+    > = {
+      "manual-claim": {
+        from: waiting,
+        change: { status: "MANUAL", manualBy: state.currentUser.id },
+      },
+      "manual-release": {
+        from: ["MANUAL"],
+        change: { status: "PENDING", manualBy: null },
+      },
+      "request-bank-update": {
+        from: waiting,
+        change: { status: "NEEDS_BANK_INFO", adminNote: String(body.reason) },
+      },
+      "cancel-bank-update": {
+        from: ["NEEDS_BANK_INFO"],
+        change: { status: "FAILED", adminNote: null },
+      },
+      complete: {
+        from: ["MANUAL"],
+        change: {
+          status: "COMPLETED",
+          transferReference: String(body.transferReference),
+          adminNote: body.adminNote ? String(body.adminNote) : null,
+          processedAt: nowIso(),
+        },
+      },
+      reject: {
+        from: [...waiting, "NEEDS_BANK_INFO"],
+        change: {
+          status: "REJECTED",
+          adminNote: String(body.adminNote),
+          processedAt: nowIso(),
+        },
+      },
+    };
+    const step = steps[action];
+    if (!step?.from.includes(refund.status)) {
+      throw makeError(
+        config,
+        409,
+        "Trạng thái hiện tại của yêu cầu hoàn tiền không cho phép thao tác này",
+      );
+    }
+    Object.assign(refund, step.change, { updatedAt: nowIso() });
     writeState(state);
-    return makeResponse(config, state.refunds.find((r) => r.id === id));
+    return makeResponse(config, refund);
+  }
+
+  // --- PUBLIC Q&A ---
+  if (method === "get" && path === "/owner/questions") {
+    const own = state.questions.filter(
+      (q) => !params.locationId || q.locationId === Number(params.locationId),
+    );
+    const rows = own.filter(
+      (q) =>
+        params.answered === undefined ||
+        Boolean(q.answeredAt) === (String(params.answered) === "true"),
+    );
+    return makeResponse(config, {
+      ...paginate(rows),
+      unansweredCount: state.questions.filter(
+        (q) => !q.answeredAt && !q.isHidden,
+      ).length,
+    });
+  }
+  if (method === "get" && path === "/admin/location-questions") {
+    const rows = state.questions.filter(
+      (q) =>
+        (params.isHidden === undefined ||
+          q.isHidden === (String(params.isHidden) === "true")) &&
+        matches(q.content, q.answer ?? "", q.locationName),
+    );
+    return makeResponse(config, paginate(rows));
+  }
+  const questionMatch = path.match(
+    /^\/(?:owner\/questions\/(\d+)\/answer|admin\/location-questions\/(\d+)\/visibility)$/,
+  );
+  if (method === "patch" && questionMatch) {
+    const question = state.questions.find(
+      (q) => q.id === Number(questionMatch[1] ?? questionMatch[2]),
+    );
+    if (!question) throw makeError(config, 404, "Không tìm thấy câu hỏi");
+    if (questionMatch[1]) {
+      question.answer = String(body.answer);
+      question.answeredAt ??= nowIso();
+    } else {
+      question.isHidden = Boolean(body.isHidden);
+    }
+    writeState(state);
+    return makeResponse(config, question);
   }
 
   // --- QR CHECK-IN / CHECK-OUT (UC-05.2, UC-05.3) ---

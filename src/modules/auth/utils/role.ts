@@ -5,7 +5,7 @@ export const ADMIN_USER_ROLE = 0;
 export const OWNER_USER_ROLE = 1;
 export const CUSTOMER_USER_ROLE = 2;
 
-export type RoleRouteKey = "dashboard" | "reports" | CmsSection;
+export type RoleRouteKey = "dashboard" | "reports" | "questions" | CmsSection;
 
 export const roleRouteKeys: Record<UserRole, RoleRouteKey[]> = {
   admin: [
@@ -15,6 +15,7 @@ export const roleRouteKeys: Record<UserRole, RoleRouteKey[]> = {
     "users",
     "bookings",
     "reviews",
+    "questions",
     "categories",
     "refunds",
     "reports",
@@ -26,6 +27,7 @@ export const roleRouteKeys: Record<UserRole, RoleRouteKey[]> = {
     "customers",
     "bookings",
     "reviews",
+    "questions",
     "reports",
   ],
 };
