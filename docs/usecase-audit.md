@@ -13,8 +13,8 @@
 
 | Status | Count | Use Cases |
 | :--- | :---: | :--- |
-| **`PASS`** | **30** | `UC-01.1`–`UC-01.5`, `UC-02.1`–`UC-02.3`, `UC-05.2`, `UC-05.3`, `UC-06.2`–`UC-06.4`, `UC-07.1`–`UC-07.7`, `UC-08.1`, `UC-08.3`, `UC-09.1`–`UC-09.4`, `UC-10.1`–`UC-10.4` |
-| **`PARTIAL`** | **1** | `UC-08.2` |
+| **`PASS`** | **31** | `UC-01.1`–`UC-01.5`, `UC-02.1`–`UC-02.3`, `UC-05.2`, `UC-05.3`, `UC-06.2`–`UC-06.4`, `UC-07.1`–`UC-07.7`, `UC-08.1`–`UC-08.3`, `UC-09.1`–`UC-09.4`, `UC-10.1`–`UC-10.4` |
+| **`PARTIAL`** | **0** | — |
 | **`MISMATCH`** | **0** | — |
 | **`MISSING`** | **0** | — |
 | **`N/A`** | **15** | `UC-01.6`, `UC-01.7`, `UC-02.4`, `UC-03.1`–`UC-03.5`, `UC-04.1`–`UC-04.5`, `UC-05.1`, `UC-06.1` |
@@ -179,10 +179,11 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 - **Update (`2026-12-23`, spec `006-report-period-filter`)**: `/owner/reports` has a period (week, month, last month, quarter, year or own dates, 366 days at most) and a place filter. Verified by mocked and live `e2e/uc08-reports*.spec.ts`.
 
 ### `UC-08.2`: Xem bảng điều khiển thống kê toàn hệ thống (Admin Dashboard)
-- **Status**: `[PARTIAL]`
+- **Status**: `[PASS]`
 - **Details**: Admin `dashboardApi` and `reportsApi` call `GET /admin/dashboard` (including pending queues) and `GET /admin/reports/overview` when `!isMockModeEnabled()`.
 - **Update (`2026-12-23`, spec `006-report-period-filter`)**: `/admin/reports` has the same period filter.
-- **Update (`2026-12-23`, spec `007-admin-dashboard-period`)**: `/admin/dashboard` follows a chosen period, marks the numbers that do not, and counts owner payouts in the queue. Verified by mocked and live `e2e/uc08-reports*.spec.ts`. **Open**: new accounts in the period and filters by type and area; the backend offers neither.
+- **Update (`2026-12-23`, spec `007-admin-dashboard-period`)**: `/admin/dashboard` follows a chosen period, marks the numbers that do not, and counts owner payouts in the queue. Verified by mocked and live `e2e/uc08-reports*.spec.ts`. New accounts and filters by type and area followed in spec `008-admin-report-filters`.
+- **Update (`2026-12-23`, spec `008-admin-report-filters`)**: the dashboard, `/admin/reports` and its CSV file filter by location type and province; the dashboard shows new customers and new owners of the period. Verified by mocked and live `e2e/uc08-reports*.spec.ts`.
 - **Update (`2026-12-23`, spec `005-cms-booking-closure`)**: `/admin/bookings` shows details, disputes and deposits; an admin cancels a booking with a full refund or decides a dispute. Verified by mocked and live `e2e/cms-booking-closure*.spec.ts`.
 
 ### `UC-08.3`: Xuất báo cáo doanh thu & đối soát (Excel / CSV)

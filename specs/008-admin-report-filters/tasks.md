@@ -40,7 +40,7 @@
 
 - [X] T009 Thêm loại hình, tỉnh vào `e2e/helpers/uc08-live-backend.cjs` và ca thật vào `e2e/uc08-reports-live.spec.ts`: tổng quan, báo cáo, CSV bằng nhau khi lọc; hai ô tài khoản mới (SC-002). Không đổi số mong đợi của ca cũ (SC-003)
 - [X] T010 Xem ảnh chụp hai trang ở 375px, 768px và 1440px, sáng và tối
-- [ ] T011 Chạy đủ lệnh trong `quickstart.md`; đổi UC-08.2 thành `PASS` cùng bảng đếm trong `docs/usecase-audit.md`, cập nhật `docs/task.md`
+- [X] T011 Chạy đủ lệnh trong `quickstart.md`; đổi UC-08.2 thành `PASS` cùng bảng đếm trong `docs/usecase-audit.md`, cập nhật `docs/task.md`
 
 ## Dependencies
 
