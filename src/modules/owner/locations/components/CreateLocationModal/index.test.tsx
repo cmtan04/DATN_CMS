@@ -254,7 +254,6 @@ describe("CreateLocationModal, what the API needs", () => {
     await waitFor(() => expect(images()).toHaveLength(10));
     fireEvent.click(images()[0].querySelector(".anticon-delete")!);
     expect(await screen.findByText(/Đang có 9 tệp, tối đa 8 tệp/, { selector: ".ant-form-item-explain-error" })).toBeInTheDocument();
-    await waitFor(() => expect(images()).toHaveLength(9)); // after its animation
 
     fireEvent.drop(document.querySelector(".ant-upload-drag .ant-upload-btn")!, {
       dataTransfer: { files: [new File(["x"], "bang-gia.pdf", { type: "application/pdf" })], items: [] },

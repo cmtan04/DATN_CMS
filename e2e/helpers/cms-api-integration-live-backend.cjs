@@ -66,6 +66,10 @@ async function start() {
     PAYOS_PAYOUT_API_KEY: "",
     PAYOS_PAYOUT_CHECKSUM_KEY: "",
     UC02_FCM_ENABLED: "false",
+    // Good for signing only: nothing can reach a real account.
+    CLOUDINARY_CLOUD_NAME: "local-e2e",
+    CLOUDINARY_API_KEY: "local-e2e",
+    CLOUDINARY_API_SECRET: "local-e2e",
   });
 
   phase = "create schema";

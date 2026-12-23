@@ -297,7 +297,7 @@ test("the location form offers active types and services only", async ({ page })
       { id: 2, name: "Bồn tắm", isActive: false },
     ],
     "GET /owner/location": () => pageOf([location]),
-    "GET /locations/3": () => ({ media: [], services: [] }),
+    "GET /owner/location/3": () => ({ media: [], services: [] }),
   });
   const typeOptions = async () => {
     await page.getByLabel("Loại địa điểm").click();
@@ -325,9 +325,9 @@ test("editing a location adds an image and keeps what is saved", async ({ page }
     "GET /locations/location-types": () => types,
     "GET /services": () => [{ id: 1, name: "Wi-Fi", isActive: true }],
     "GET /owner/location": () => pageOf([location]),
-    "GET /locations/3": () => ({
+    "GET /owner/location/3": () => ({
       media: [{ id: 9, type: "IMAGE", url: "https://img.test/old.jpg", displayOrder: 1 }],
-      services: [{ name: "Wi-Fi", isFree: true, isActive: true }],
+      services: [{ serviceId: 1, name: "Wi-Fi", isFree: true, isActive: true }],
     }),
     "POST /upload/signature": () => ({
       uploadUrl: "https://upload.test/image",
