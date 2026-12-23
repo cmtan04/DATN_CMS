@@ -13,12 +13,12 @@
 
 | Status | Count | Use Cases |
 | :--- | :---: | :--- |
-| **`PASS`** | **32** | `UC-01.1`–`UC-01.5`, `UC-01.7`, `UC-02.1`–`UC-02.3`, `UC-05.2`, `UC-05.3`, `UC-06.2`–`UC-06.4`, `UC-07.1`–`UC-07.7`, `UC-08.1`–`UC-08.3`, `UC-09.1`–`UC-09.4`, `UC-10.1`–`UC-10.4` |
+| **`PASS`** | **31** | `UC-01.1`–`UC-01.5`, `UC-02.1`–`UC-02.3`, `UC-05.2`, `UC-05.3`, `UC-06.2`–`UC-06.4`, `UC-07.1`–`UC-07.7`, `UC-08.1`–`UC-08.3`, `UC-09.1`–`UC-09.4`, `UC-10.1`–`UC-10.4` |
 | **`PARTIAL`** | **0** | — |
 | **`MISMATCH`** | **0** | — |
 | **`MISSING`** | **0** | — |
-| **`N/A`** | **14** | `UC-01.6`, `UC-02.4`, `UC-03.1`–`UC-03.5`, `UC-04.1`–`UC-04.5`, `UC-05.1`, `UC-06.1` |
-| **Total** | **46** | `UC-01.1` – `UC-10.4` (32 CMS-applicable) |
+| **`N/A`** | **15** | `UC-01.6`, `UC-01.7`, `UC-02.4`, `UC-03.1`–`UC-03.5`, `UC-04.1`–`UC-04.5`, `UC-05.1`, `UC-06.1` |
+| **Total** | **46** | `UC-01.1` – `UC-10.4` (31 CMS-applicable) |
 
 ---
 
@@ -57,10 +57,8 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 - **Status**: `[N/A]` (Customer Desktop Web / Mobile App only)
 
 ### `UC-01.7`: Đăng ký làm Chủ cơ sở (Gửi hồ sơ chờ duyệt)
-- **Status**: `[PASS]`
-- **UI Finalized**: Restored `<Link to="/register-owner">Đăng ký trở thành Chủ cơ sở</Link>` in `src/modules/auth/pages/LoginPage/index.tsx:269-274`; `OwnerRegisterPage` contrast fixed.
-- **Verification (`2026-12-21`)**: `LoginPage.test.tsx` + `OwnerRegisterPage.test.tsx`, mocked `e2e/uc01-account.spec.ts`, live full-stack `e2e/uc01-live-fullstack.spec.ts` (`1/1` passed), Independent Spec Reviewer `APPROVED`.
-- **Gap Ref**: Resolved (`CMS-21`).
+- **Status**: `[N/A]` (Desktop Web / Mobile App only)
+- **Decision (`2026-12-23`)**: owners register on the web and mobile apps, so `/register-owner` was removed from the CMS. Admins still review the applications here (`UC-09`).
 
 ---
 

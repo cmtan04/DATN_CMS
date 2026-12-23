@@ -1,9 +1,9 @@
 # Session Handoff Task Checklist — `cms-datn`
 
 - **Updated**: `2026-12-23`
-- **Branch**: `005-cms-booking-closure` (off `develop`)
+- **Branch**: `refactor/remove-owner-register` (off `develop`)
 - **Mock Mode**: Disabled (`VITE_USE_MOCK=false`).
-- **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/cms-datn/docs/usecase-audit.md) (`32 PASS / 0 PARTIAL / 0 MISMATCH / 0 MISSING / 14 N/A`; 32 CMS-applicable — 100% Complete)
+- **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/cms-datn/docs/usecase-audit.md) (`31 PASS / 0 PARTIAL / 0 MISMATCH / 0 MISSING / 15 N/A`; 31 CMS-applicable — 100% Complete)
 - **Gap Doc**: [gap-analysis.md](file:///d:/DATN/CODE/cms-datn/docs/gap-analysis.md)
 - **Constitution**: [constitution.md](file:///d:/DATN/CODE/cms-datn/.specify/memory/constitution.md) (`v1.0.0`)
 
@@ -57,4 +57,6 @@
   - An action without a clear answer cannot be repeated before the data is read again.
   - Verified: lint/build `0`, unit `236/236`, mocked E2E `40/41`, routes audit `3/3`, live `13/13` (`cms-booking-closure-live`, `cms-payouts-live`, `cms-api-integration-live`) on a temporary schema, independent review `0` blockers.
   - Known, not from this change: mocked `UC-01.5 & UC-01.7` still fails (see batch 1).
-- [ ] **NEXT ->** the registration link for owners is missing on the login page (`UC-01.7`): the one mocked E2E still failing
+- [x] **Owner registration removed from the CMS** (`2026-12-23`, branch `refactor/remove-owner-register`)
+  - Owners register on the web and mobile apps; `/register-owner` now leads to the login page. `UC-01.7` is `N/A` here, and earlier notes about its missing link no longer apply.
+- [ ] **NEXT ->** compare `fe-datn` and `mobile-app` with the new backend API; no known work is left in the CMS
