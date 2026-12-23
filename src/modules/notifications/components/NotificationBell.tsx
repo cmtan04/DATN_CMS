@@ -14,6 +14,8 @@ const BANK_ACCOUNT_CHANGED = "BANK_ACCOUNT_CHANGED";
 const TRANSFER_ALERT = "TRANSFER_ALERT";
 const NO_SHOW_DISPUTED = "NO_SHOW_DISPUTED";
 const NO_SHOW_DECIDED = "NO_SHOW_DECIDED";
+const LOCATION_UNLOCK_REQUESTED = "LOCATION_UNLOCK_REQUESTED";
+const LOCATION_UNLOCK_REJECTED = "LOCATION_UNLOCK_REJECTED";
 const typeLabels = new Map([
   ["BOOKING_CREATED", "Đặt phòng"],
   ["PAYMENT_SUCCEEDED", "Thanh toán"],
@@ -29,6 +31,8 @@ const typeLabels = new Map([
   [OWNER_APPLICATION_SUBMITTED, "Hồ sơ Chủ cơ sở"],
   ["OWNER_APPLICATION_DECIDED", "Kết quả hồ sơ"],
   [QUESTION_CREATED, "Câu hỏi mới"],
+  [LOCATION_UNLOCK_REQUESTED, "Yêu cầu mở khóa"],
+  [LOCATION_UNLOCK_REJECTED, "Từ chối mở khóa"],
 ]);
 
 interface NotificationBellProps {
@@ -50,6 +54,8 @@ export function NotificationBell({ userId, isAdmin, className, sidebar }: Notifi
   const targetOf = ({ type, message: text }: NotificationItem) => {
     if (isAdmin && type === OWNER_APPLICATION_SUBMITTED) return "/admin/owners";
     if (!isAdmin && type === QUESTION_CREATED) return "/owner/questions";
+    if (isAdmin && type === LOCATION_UNLOCK_REQUESTED) return "/admin/unlock-requests";
+    if (!isAdmin && type === LOCATION_UNLOCK_REJECTED) return "/owner/locations?status=locked";
     if (isAdmin && type === REFUND_REQUESTED) return "/admin/refunds";
     if (isAdmin && type === TRANSFER_ALERT) {
       // The alert carries no link; only its text tells what the money is for.

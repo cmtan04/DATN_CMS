@@ -25,6 +25,8 @@ it.each([
   [true, "NO_SHOW_DISPUTED", "Đơn B", "/admin/bookings?noShowState=DISPUTED"],
   [false, "NO_SHOW_DECIDED", "Đơn C", "/owner/bookings"],
   [false, "OWNER_PAYOUT", "Bạn sẽ nhận 5 VND", "/owner/payouts"],
+  [true, "LOCATION_UNLOCK_REQUESTED", "Chủ cơ sở xin mở khóa", "/admin/unlock-requests"],
+  [false, "LOCATION_UNLOCK_REJECTED", "Vẫn bị khóa", "/owner/locations?status=locked"],
 ])("opens the page for admin=%s %s: %s", async (isAdmin, type, message, target) => {
   item = { id: 1, type, title: "Tiêu đề", message, isRead: true, createdAt: "2026-12-20T03:00:00.000Z" };
   const client = new QueryClient();
