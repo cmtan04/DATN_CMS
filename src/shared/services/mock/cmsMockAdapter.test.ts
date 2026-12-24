@@ -112,6 +112,57 @@ describe("cmsMockAdapter", () => {
     });
   });
 
+  it("runs the whole unlock cycle of an account", async () => {
+    const email = "kiet.hoang@stayhub.vn";
+    const signIn = (address = email) =>
+      callMock("post", "/auth/sign-in", { email: address, password: "x" });
+    const lockOf = async () =>
+      signIn().then(() => undefined, ({ response }) => {
+        expect(response).toMatchObject({ status: 401, data: { code: "AUTH_ACCOUNT_BLOCKED" } });
+        return response.data.lock;
+      });
+    const ask = (message: string, address = email) =>
+      callMock("post", "/auth/unlock-requests", { email: address, password: "x", message });
+
+    expect(await lockOf()).toMatchObject({ unlockRequest: null });
+    await expect(ask("Xin mở", "huy.pham@stayhub.vn")).rejects.toMatchObject({ response: { status: 409 } });
+    const { data: first } = await ask("Tôi đã sửa");
+    expect(first).toMatchObject({ status: "PENDING", message: "Tôi đã sửa" });
+    await expect(ask("Nữa")).rejects.toMatchObject({ response: { status: 409 } });
+    expect((await lockOf()).unlockRequest).toEqual(first);
+
+    switchCmsMockRole("admin");
+    expect((await callMock("get", "/notifications/me")).data.items[0].type).toBe("ACCOUNT_UNLOCK_REQUESTED");
+    const queue = () =>
+      callMock("get", "/admin/account-unlock-requests", undefined, { status: "PENDING", search: "kiệt" });
+    expect((await queue()).data).toMatchObject({
+      pendingCount: 1,
+      data: [{ id: first.id, user: { id: 105, email, status: 2, userRole: 2 } }],
+    });
+    const reject = () =>
+      callMock("patch", `/admin/account-unlock-requests/${first.id}/reject`, { reason: "Chưa đủ" });
+    await reject();
+    await expect(reject()).rejects.toMatchObject({ response: { status: 409 } });
+    expect((await lockOf()).unlockRequest).toMatchObject({ status: "REJECTED", rejectReason: "Chưa đủ" });
+
+    await ask("Lần hai");
+    await callMock("patch", "/admin/users/105/status", { status: 0 });
+    expect(await lockOf()).toBeUndefined();
+    const all = await callMock("get", "/admin/account-unlock-requests");
+    expect(all.data).toMatchObject({
+      pendingCount: 0,
+      data: [{ status: "APPROVED", user: { status: 0 } }, { status: "REJECTED" }],
+    });
+
+    // Locked again, it starts over with the new reason.
+    await callMock("patch", "/admin/users/105/status", { status: 2, reason: "Spam" });
+    expect(await lockOf()).toMatchObject({
+      reason: "Spam",
+      lockedAt: expect.any(String),
+      unlockRequest: null,
+    });
+  });
+
   it("handles categories, refunds, and QR check-in/out", async () => {
     const cats = await callMock("get", "/locations/location-types");
     expect(cats.status).toBe(200);

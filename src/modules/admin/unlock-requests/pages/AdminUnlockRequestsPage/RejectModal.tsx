@@ -1,20 +1,29 @@
 import { Form, Input, Modal } from "antd";
 import type { ReactNode } from "react";
 import { useConfirmedAction } from "@shared/hooks";
-import { unlockRequestsApi, unlockRequestsKey, type AdminUnlockRequest } from "../../api";
+import { unlockRequestsKey } from "../../api";
 
 interface RejectModalProps {
-  request: AdminUnlockRequest;
+  name: string;
+  note: string;
   /** The request may be decided already. */
   isStale: boolean;
   notice: ReactNode;
+  onReject: (reason: string) => Promise<unknown>;
   onClose: () => void;
 }
 
-export function RejectModal({ request, isStale, notice, onClose }: RejectModalProps) {
+export function RejectModal({
+  name,
+  note,
+  isStale,
+  notice,
+  onReject,
+  onClose,
+}: RejectModalProps) {
   const [form] = Form.useForm<{ reason: string }>();
   const reject = useConfirmedAction({
-    mutationFn: (reason: string) => unlockRequestsApi.reject(request.id, reason),
+    mutationFn: onReject,
     fallback: "Không từ chối được yêu cầu.",
     refresh: [unlockRequestsKey],
     onDone: onClose,
@@ -24,7 +33,7 @@ export function RejectModal({ request, isStale, notice, onClose }: RejectModalPr
     <Modal
       open
       centered
-      title={`Từ chối mở khóa "${request.location.name}"`}
+      title={`Từ chối mở khóa "${name}"`}
       okText="Từ chối yêu cầu"
       cancelText="Quay lại"
       okButtonProps={{ danger: true, loading: reject.isPending, disabled: isStale }}
@@ -45,7 +54,7 @@ export function RejectModal({ request, isStale, notice, onClose }: RejectModalPr
         <Form.Item
           name="reason"
           label="Lý do từ chối"
-          extra="Gửi cho Chủ cơ sở. Địa điểm vẫn bị khóa, họ có thể sửa rồi gửi lại."
+          extra={note}
           rules={[{ required: true, whitespace: true, message: "Vui lòng nhập lý do." }]}
         >
           <Input.TextArea rows={3} maxLength={500} showCount />

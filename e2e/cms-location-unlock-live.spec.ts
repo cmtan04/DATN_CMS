@@ -43,6 +43,7 @@ test("a locked location is fixed, asked for, refused, asked for again and unlock
   };
   const admin = await signIn("admin");
   const owner = await signIn("owner");
+  const locationTab = admin.getByRole("tab", { name: /Địa điểm/ });
 
   await admin.goto("/admin/locations?limit=50");
   await row(admin).getByLabel("Khóa địa điểm").click();
@@ -96,14 +97,14 @@ test("a locked location is fixed, asked for, refused, asked for again and unlock
   expect((await told("LOCATION_UNLOCK_REQUESTED")).map(({ userId }) => userId)).toContain(fixture.admin.id);
 
   await admin.goto("/admin/unlock-requests");
-  await expect(admin.getByText("1 đang chờ")).toBeVisible();
+  await expect(locationTab.getByText("1 đang chờ")).toBeVisible();
   await press(admin, "Xem địa điểm");
   await expect(admin.locator(".location-detail-drawer video")).toHaveCount(1);
   await admin.keyboard.press("Escape");
   await row(admin).getByRole("button", { name: "Từ chối" }).click();
   await admin.getByLabel("Lý do từ chối").fill("Vẫn còn ảnh cũ");
   await press(admin, "Từ chối yêu cầu");
-  await expect(admin.getByText("0 đang chờ")).toBeVisible();
+  await expect(locationTab.getByText("0 đang chờ")).toBeVisible();
   expect(await told("LOCATION_UNLOCK_REJECTED")).toEqual([{ userId: fixture.owner.id }]);
 
   await owner.goto("/owner/locations?limit=50&status=locked");
@@ -114,7 +115,7 @@ test("a locked location is fixed, asked for, refused, asked for again and unlock
   await admin.goto("/admin/unlock-requests");
   await row(admin).getByRole("button", { name: "Mở khóa" }).click();
   await admin.locator(".ant-modal-confirm").getByRole("button", { name: "Mở khóa" }).click();
-  await expect(admin.getByText("0 đang chờ")).toBeVisible();
+  await expect(locationTab.getByText("0 đang chờ")).toBeVisible();
   expect(await requests()).toMatchObject([
     { status: "REJECTED", rejectReason: "Vẫn còn ảnh cũ", decidedBy: fixture.admin.id },
     { status: "APPROVED", message: "Đã xóa ảnh cũ", decidedBy: fixture.admin.id },

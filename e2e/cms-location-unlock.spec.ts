@@ -152,6 +152,7 @@ test("an admin comes from the bell, looks at the location, then decides", async 
   });
   let rows = [queue(5, "Nhà Bị Khóa"), queue(6, "Nhà Thứ Hai")];
   const seen: string[] = [];
+  const locationTab = page.getByRole("tab", { name: /Địa điểm/ });
   let unlocked: unknown;
   let rejected: unknown;
   await open(page, admin, "/admin/dashboard", {
@@ -160,7 +161,8 @@ test("an admin comes from the bell, looks at the location, then decides", async 
       unreadCount: 0,
     }),
     "GET /admin/location-unlock-requests": (_, url) => {
-      seen.push(url.search);
+      // The tabs count with calls of their own.
+      if (url.searchParams.get("limit") !== "1") seen.push(url.search);
       return pageOf(rows, { pendingCount: rows.length });
     },
     "GET /admin/locations/3": () => ({ ...detail, media: [...detail.media, { id: 10, type: "video", url: "https://img.test/v.mp4", displayOrder: 2 }] }),
@@ -178,7 +180,7 @@ test("an admin comes from the bell, looks at the location, then decides", async 
   await page.getByRole("button", { name: "Thông báo" }).first().click();
   await page.getByText("Chủ cơ sở xin mở khóa").click();
   await expect(page).toHaveURL(/\/admin\/unlock-requests$/);
-  await expect(page.getByText("2 đang chờ")).toBeVisible();
+  await expect(locationTab.getByText("2 đang chờ")).toBeVisible();
   expect(seen[0]).toContain("status=PENDING");
 
   const second = page.getByRole("row", { name: /Nhà Thứ Hai/ });
@@ -194,7 +196,7 @@ test("an admin comes from the bell, looks at the location, then decides", async 
   await expect(drawer.locator("video")).toHaveCount(1);
   await drawer.getByRole("button", { name: "Mở khóa" }).click();
   await page.locator(".ant-modal-confirm").getByRole("button", { name: "Mở khóa" }).click();
-  await expect(page.getByText("0 đang chờ")).toBeVisible();
+  await expect(locationTab.getByText("0 đang chờ")).toBeVisible();
   await expect(drawer.getByRole("button", { name: "Mở khóa" })).toHaveCount(0);
   expect(unlocked).toEqual({ isLocked: false });
 });
