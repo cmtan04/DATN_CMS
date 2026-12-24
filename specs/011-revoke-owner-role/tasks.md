@@ -44,7 +44,7 @@
 - [X] T013 [P] Thêm luồng bị chặn, kiểm tra lại rồi gỡ vào `e2e/uc09-admin-users-owners.spec.ts`, thành một test riêng vì giả lập cũ trả danh sách cho mọi `GET /admin/owners**`
 - [X] T014 [P] Viết `e2e/cms-revoke-owner-live.spec.ts` và `e2e/helpers/cms-revoke-owner-live-backend.cjs` cho kịch bản 15, chạy với backend thật (SC-001, SC-002)
 - [X] T015 Chạy toàn bộ [quickstart.md](quickstart.md), so với mốc ở T001 (SC-003, SC-004)
-- [ ] T016 Cập nhật `docs/task.md` và `docs/usecase-audit.md` (UC-09.5, ghi rõ SRS chưa có)
+- [X] T016 Cập nhật `docs/task.md` và `docs/usecase-audit.md` (UC-09.5, ghi rõ SRS chưa có)
 
 ## Dependencies
 

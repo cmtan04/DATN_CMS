@@ -13,12 +13,12 @@
 
 | Status | Count | Use Cases |
 | :--- | :---: | :--- |
-| **`PASS`** | **31** | `UC-01.1`–`UC-01.5`, `UC-02.1`–`UC-02.3`, `UC-05.2`, `UC-05.3`, `UC-06.2`–`UC-06.4`, `UC-07.1`–`UC-07.7`, `UC-08.1`–`UC-08.3`, `UC-09.1`–`UC-09.4`, `UC-10.1`–`UC-10.4` |
+| **`PASS`** | **32** | `UC-01.1`–`UC-01.5`, `UC-02.1`–`UC-02.3`, `UC-05.2`, `UC-05.3`, `UC-06.2`–`UC-06.4`, `UC-07.1`–`UC-07.7`, `UC-08.1`–`UC-08.3`, `UC-09.1`–`UC-09.5`, `UC-10.1`–`UC-10.4` |
 | **`PARTIAL`** | **0** | — |
 | **`MISMATCH`** | **0** | — |
 | **`MISSING`** | **0** | — |
 | **`N/A`** | **15** | `UC-01.6`, `UC-01.7`, `UC-02.4`, `UC-03.1`–`UC-03.5`, `UC-04.1`–`UC-04.5`, `UC-05.1`, `UC-06.1` |
-| **Total** | **46** | `UC-01.1` – `UC-10.4` (31 CMS-applicable) |
+| **Total** | **47** | `UC-01.1` – `UC-10.4` (32 CMS-applicable), with `UC-09.5`, which the SRS does not have yet |
 
 ---
 
@@ -218,6 +218,11 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 - **Status**: `[PASS]`
 - **Details**: `updateOwnerStatus` sends `rejectReason` (mandatory textarea when rejecting), hides approve/reject actions for non-`pending` records, waits for `mutateAsync` before updating Drawer state, and surfaces BE errors.
 - **Verification (`2026-12-21`)**: mocked Playwright `e2e/uc09-admin-users-owners.spec.ts` (`1/1`, `3.7s`).
+
+### `UC-09.5`: Gỡ vai trò Chủ cơ sở (chưa có trong SRS)
+- **Status**: `[PASS]`
+- **Details**: `RevokeOwnerModal` reads `GET /admin/owners/:userId/revocation`, shows what blocks the removal, then sends `POST /admin/owners/:userId/revoke` with a mandatory reason. Spec `011-revoke-owner-role`; proposed as a use case by `be-datn` spec 021.
+- **Verification (`2026-12-24`)**: unit, mocked `e2e/uc09-admin-users-owners.spec.ts`, live `e2e/cms-revoke-owner-live.spec.ts`, lint and build `0`, independent review with 0 blockers.
 
 ---
 

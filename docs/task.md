@@ -1,9 +1,9 @@
 # Session Handoff Task Checklist — `cms-datn`
 
 - **Updated**: `2026-12-24`
-- **Branch**: `009-location-unlock-request` (off `develop`)
+- **Branch**: `011-revoke-owner-role` (off `develop`)
 - **Mock Mode**: Disabled (`VITE_USE_MOCK=false`).
-- **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/cms-datn/docs/usecase-audit.md) (`31 PASS / 0 PARTIAL / 0 MISMATCH / 0 MISSING / 15 N/A`; 31 CMS-applicable — 100% Complete)
+- **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/cms-datn/docs/usecase-audit.md) (`32 PASS / 0 PARTIAL / 0 MISMATCH / 0 MISSING / 15 N/A`; 32 CMS-applicable — 100% Complete)
 - **Gap Doc**: [gap-analysis.md](file:///d:/DATN/CODE/cms-datn/docs/gap-analysis.md)
 - **Constitution**: [constitution.md](file:///d:/DATN/CODE/cms-datn/.specify/memory/constitution.md) (`v1.0.0`)
 
@@ -87,4 +87,9 @@
   - One button above the list in the bell, for unread notices that are not loaded too. Only the CMS side; the web and the app keep theirs.
   - The live bell test expected the owner application result in the CMS; since `be-datn` spec 019 it is on the web and the app only, so the test now expects an empty list.
   - Verified: lint/build `0`, unit `343/343`, mocked E2E `9/9` (bell, smoke, routes audit), live bell test `1/1` on a temporary schema. Independent review: 1 blocker (offline, the button waited without an error), fixed with a test.
+- [x] **Remove the owner role** (`2026-12-24`, spec [011-revoke-owner-role](../specs/011-revoke-owner-role/spec.md); needs `be-datn` spec 021) -> UC-09.5 `[PASS]`
+  - `/admin/owners`: a button in the row and in the profile. The dialog reads what is in the way first: bookings and payouts block it, with links to them; a debt without a bank account is only named. A reason is needed and is sent to the person.
+  - Known: closing the dialog does not put the keyboard focus back on the button; the dialog that locks a location does the same. The link to payouts is not filtered, that page has no search.
+  - Verified: lint/build `0`, unit `361/361`, live `cms-revoke-owner-live` `1/1` on a temporary schema, mocked E2E `uc09` and smoke `5/5` after the last edit. Independent review: 0 blockers, 3 suggestions, 2 fixed (not reviewed again).
+  - Whole mocked suite, before that last edit: `59` passed, `4` failed (`uc01` x2, `uc08`, `uc10`). `uc08` passed when run again. `uc01` and `uc10` fail with this machine's `.env` and pass `5/5` in a clean checkout of the same code. Port 5174 may be taken by `fe-datn`: set `PLAYWRIGHT_PORT`.
 - [ ] **NEXT ->** by hand: upload an image and a video to the real Cloudinary from the location form, then play the video on the web and mobile apps
