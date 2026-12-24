@@ -1,3 +1,5 @@
+import type { UnlockRequest } from "@shared/types";
+
 export interface UserProfile {
   fullName: string;
   phoneNumber: string;
@@ -24,6 +26,21 @@ export interface LoginRequest {
   password: string;
   rememberMe?: boolean;
   audience?: "cms";
+}
+
+/** Told only to someone who gave the right password. */
+export interface AccountLock {
+  /** Null for an account locked before reasons were saved. */
+  reason: string | null;
+  lockedAt: string | null;
+  /** The newest one since the account was locked. */
+  unlockRequest: UnlockRequest | null;
+}
+
+export interface AskUnlockInput {
+  email: string;
+  password: string;
+  message: string;
 }
 
 export interface AuthResponse {

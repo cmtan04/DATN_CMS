@@ -1,4 +1,5 @@
 import axios from "axios";
+import type { AccountLock } from "../types";
 
 export const getAuthErrorMessage = (error: unknown): string => {
   if (axios.isAxiosError(error)) {
@@ -42,3 +43,9 @@ export const getAuthErrorMessage = (error: unknown): string => {
   return "Không thể hoàn tất yêu cầu. Vui lòng thử lại.";
 };
 
+/** The lock that refused a sign-in, if that was the reason. */
+export const getAccountLock = (error: unknown): AccountLock | undefined => {
+  if (!axios.isAxiosError(error)) return undefined;
+  const data = error.response?.data as { code?: string; lock?: AccountLock } | undefined;
+  return data?.code === "AUTH_ACCOUNT_BLOCKED" ? data.lock : undefined;
+};

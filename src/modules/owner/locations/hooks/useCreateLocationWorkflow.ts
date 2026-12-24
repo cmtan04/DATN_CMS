@@ -1,7 +1,7 @@
 import { Form } from "antd";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LocationRecord, LocationTypeResponse } from "@shared/types";
-import { nightlyPriceOf } from "@shared/utils";
+import { nightlyPriceOf, NO_LOCK_REASON } from "@shared/utils";
 import type {
   CreateLocationFormValues,
   RentalMode,
@@ -9,7 +9,6 @@ import type {
   UpdateLocationPayload,
 } from "../types/createLocation";
 import {
-  NO_LOCK_REASON,
   mapCreateLocationFormToRequest,
   sameFiles,
   toServicePayload,

@@ -18,15 +18,19 @@ import {
   Input,
   Typography,
 } from "antd";
+import axios from "axios";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ThemeToggle } from "@shared/components/ThemeToggle";
+import { getAccountLock } from "../../api/auth.errors";
 import { useAuth } from "../../hooks";
-import type { LoginRequest } from "../../types";
+import type { AccountLock, LoginRequest } from "../../types";
 import {
   getUserRoleDashboardPath,
   getUserRoleName,
   isPathAllowedForUserRole,
 } from "../../utils/role";
+import { BlockedAccount } from "./BlockedAccount";
 import "./styles.scss";
 
 type SignInLocationState = {
@@ -37,20 +41,33 @@ type SignInLocationState = {
   };
 };
 
+/** The account was not judged, so what was known of it still holds. */
+const isUnanswered = (error: unknown) => {
+  if (!axios.isAxiosError(error)) return false;
+  const status = error.response?.status;
+  return status === undefined || status === 429 || status >= 500;
+};
+
 export function LoginPage() {
   const [form] = Form.useForm<LoginRequest>();
   const navigate = useNavigate();
   const location = useLocation();
   const { message } = AntdApp.useApp();
   const { isSigningIn, signIn, authError, clearError } = useAuth();
+  // In memory only: asking for unlocking needs the password again.
+  const [blocked, setBlocked] = useState<{ credentials: LoginRequest; lock: AccountLock }>();
+  const wasBlocked = useRef(false);
   const locationState = location.state as SignInLocationState | null;
 
+  useEffect(() => {
+    if (wasBlocked.current && !blocked) form.focusField("email");
+    wasBlocked.current = Boolean(blocked);
+  }, [blocked, form]);
+
   const handleSubmit = async (values: LoginRequest) => {
+    const credentials = { ...values, email: values.email.trim() };
     try {
-      const response = await signIn({
-        ...values,
-        email: values.email.trim(),
-      });
+      const response = await signIn(credentials);
       const user = response.user;
       const userRole = user?.userRole;
       const roleName = getUserRoleName(userRole);
@@ -73,8 +90,19 @@ export function LoginPage() {
           : (getUserRoleDashboardPath(userRole) ?? "/login");
 
       navigate(redirectPath, { replace: true });
-    } catch {
+    } catch (error) {
       // Error message is displayed via authError and Alert component
+      const lock = getAccountLock(error);
+      if (lock) {
+        // It says so itself, with the reason.
+        clearError();
+        if (blocked) message.info("Tài khoản vẫn đang bị khóa.");
+        // The form keeps its values while it is not shown.
+        form.setFieldValue("password", undefined);
+        setBlocked({ credentials, lock });
+      } else if (!isUnanswered(error)) {
+        setBlocked(undefined);
+      }
     }
   };
 
@@ -202,74 +230,88 @@ export function LoginPage() {
             />
           )}
 
-          <Form
-            form={form}
-            layout="vertical"
-            onFinish={handleSubmit}
-            requiredMark={false}
-            initialValues={{ rememberMe: true }}
-            className="login-page__form"
-          >
-            <Form.Item
-              label={<span className="login-page__label">Tài khoản / Email đăng nhập</span>}
-              name="email"
-              normalize={(value: string) =>
-                typeof value === "string" ? value.trim() : value
+          {blocked ? (
+            <BlockedAccount
+              credentials={blocked.credentials}
+              lock={blocked.lock}
+              isChecking={isSigningIn}
+              onAsk={clearError}
+              onAsked={(unlockRequest) =>
+                setBlocked({ ...blocked, lock: { ...blocked.lock, unlockRequest } })
               }
-              rules={[
-                { required: true, message: "Vui lòng nhập email đăng nhập." },
-                { type: "email", message: "Email không đúng định dạng." },
-              ]}
+              onCheck={() => void handleSubmit(blocked.credentials)}
+              onLeave={() => {
+                clearError();
+                setBlocked(undefined);
+              }}
+            />
+          ) : (
+            <Form
+              form={form}
+              layout="vertical"
+              onFinish={handleSubmit}
+              requiredMark={false}
+              initialValues={{ rememberMe: true }}
+              className="login-page__form"
             >
-              <Input
-                prefix={<MailOutlined className="login-page__input-icon" />}
-                placeholder="admin@stayhub.vn hoặc tài khoản chủ cơ sở"
-                onChange={clearError}
-                allowClear
-                autoComplete="email"
-                size="large"
-              />
-            </Form.Item>
-
-            <Form.Item
-              label={<span className="login-page__label">Mật khẩu</span>}
-              name="password"
-              rules={[{ required: true, message: "Vui lòng nhập mật khẩu." }]}
-            >
-              <Input.Password
-                prefix={<LockOutlined className="login-page__input-icon" />}
-                placeholder="Nhập mật khẩu"
-                onChange={clearError}
-                allowClear
-                autoComplete="current-password"
-                size="large"
-              />
-            </Form.Item>
-
-            <div className="login-page__options-row">
-              <Form.Item name="rememberMe" valuePropName="checked" noStyle>
-                <Checkbox className="login-page__remember">Ghi nhớ đăng nhập</Checkbox>
+              <Form.Item
+                label={<span className="login-page__label">Tài khoản / Email đăng nhập</span>}
+                name="email"
+                normalize={(value: string) =>
+                  typeof value === "string" ? value.trim() : value
+                }
+                rules={[
+                  { required: true, message: "Vui lòng nhập email đăng nhập." },
+                  { type: "email", message: "Email không đúng định dạng." },
+                ]}
+              >
+                <Input
+                  prefix={<MailOutlined className="login-page__input-icon" />}
+                  placeholder="admin@stayhub.vn hoặc tài khoản chủ cơ sở"
+                  onChange={clearError}
+                  allowClear
+                  autoComplete="email"
+                  size="large"
+                />
               </Form.Item>
-              <Link to="/forgot-password" className="login-page__forgot-link">
-                Quên mật khẩu?
-              </Link>
-            </div>
 
-            <Button
-              type="primary"
-              htmlType="submit"
-              block
-              size="large"
-              loading={isSigningIn}
-              className="login-page__submit-btn"
-            >
-              Đăng nhập hệ thống
-            </Button>
+              <Form.Item
+                label={<span className="login-page__label">Mật khẩu</span>}
+                name="password"
+                rules={[{ required: true, message: "Vui lòng nhập mật khẩu." }]}
+              >
+                <Input.Password
+                  prefix={<LockOutlined className="login-page__input-icon" />}
+                  placeholder="Nhập mật khẩu"
+                  onChange={clearError}
+                  allowClear
+                  autoComplete="current-password"
+                  size="large"
+                />
+              </Form.Item>
 
-            <div/>
+              <div className="login-page__options-row">
+                <Form.Item name="rememberMe" valuePropName="checked" noStyle>
+                  <Checkbox className="login-page__remember">Ghi nhớ đăng nhập</Checkbox>
+                </Form.Item>
+                <Link to="/forgot-password" className="login-page__forgot-link">
+                  Quên mật khẩu?
+                </Link>
+              </div>
 
-            
-          </Form>
+              <Button
+                type="primary"
+                htmlType="submit"
+                block
+                size="large"
+                loading={isSigningIn}
+                className="login-page__submit-btn"
+              >
+                Đăng nhập hệ thống
+              </Button>
+
+            </Form>
+          )}
 
           <footer className="login-page__footer">
             <div className="login-page__security-badge">
