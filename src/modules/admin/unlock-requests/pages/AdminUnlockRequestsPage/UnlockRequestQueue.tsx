@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Alert, App, Button, Card, Space, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DataTable, DataToolbar } from "@shared/components";
 import { useKeepPageInRange, useListParams } from "@shared/hooks";
 import type { SectionToolbarConfig, UnlockRequest } from "@shared/types";
@@ -70,7 +70,7 @@ export function UnlockRequestQueue<Row extends UnlockRequest>({
   onUnlock,
   details,
 }: UnlockRequestQueueProps<Row>) {
-  const { modal } = App.useApp();
+  const { message, modal } = App.useApp();
   const toolbarConfig = useMemo(() => toolbarOf(searchPlaceholder), [searchPlaceholder]);
   const list = useListParams(toolbarConfig, UNLOCK_REQUESTS_MAX_LIMIT);
   const status = list.filterValues.status ?? "PENDING";
@@ -116,6 +116,13 @@ export function UnlockRequestQueue<Row extends UnlockRequest>({
     (row) => row.id === rejectingId && row.status === "PENDING",
   );
 
+  // The confirmation outlives the render that opened it.
+  const canDecide = useRef<(id: number) => boolean>(() => false);
+  useEffect(() => {
+    canDecide.current = (id) =>
+      !isStale && rows.some((row) => row.id === id && row.status === "PENDING");
+  });
+
   const confirmUnlock = (row: Row) => {
     const dialog = modal.confirm({
       title: confirm.title,
@@ -125,6 +132,10 @@ export function UnlockRequestQueue<Row extends UnlockRequest>({
       centered: true,
       // The reason of a failure is shown in a message.
       onOk: () => {
+        if (!canDecide.current(row.id)) {
+          message.warning("Danh sách vừa thay đổi. Hãy xem lại trước khi mở khóa.");
+          return;
+        }
         // Closing it now would let the same action be sent again.
         dialog.update({ cancelButtonProps: { disabled: true }, keyboard: false });
         return onUnlock(row).catch(() => undefined);

@@ -18,7 +18,7 @@
 
 **Independent Test**: Kịch bản 1 đến 4b.
 
-- [X] T003 [P] [US1] Tạo hai tệp test với ca thất bại cho kịch bản 1 đến 4b: `src/modules/admin/users/components/LockUserModal/index.test.tsx` và `src/modules/admin/users/pages/AdminUsersPage/index.test.tsx` (gồm cả hook ở T002, là khung nên viết trước); sửa ô lý do trong `e2e/uc09-admin-users-owners.spec.ts` (FR-001, FR-002, FR-011)
+- [X] T003 [P] [US1] Thêm ca thất bại cho kịch bản 1 đến 4b: `src/modules/admin/users/pages/AdminUsersPage/index.test.tsx` (gồm cả hook ở T002, là khung nên viết trước); sửa ô lý do trong `e2e/uc09-admin-users-owners.spec.ts` (FR-001, FR-002, FR-011)
 - [X] T004 [US1] Viết `src/modules/admin/users/components/LockUserModal/index.tsx`; dùng nó và `useUserStatus` trong `src/modules/admin/users/hooks/useAdminUsers.ts` và `src/modules/admin/users/pages/AdminUsersPage/index.tsx`, bỏ mutation cũ (FR-001, FR-002, FR-011)
 
 ## Phase 4: User Story 2 - Người bị khóa xin mở khóa ở màn đăng nhập (P1)
@@ -44,8 +44,8 @@
 - [X] T013 [P] Thêm ca thất bại cho kịch bản 23 vào `src/shared/services/mock/cmsMockAdapter.test.ts`, rồi sửa `src/shared/services/mock/cmsMockAdapter.ts` và `src/modules/admin/users/api.ts` theo R10 (FR-015)
 - [X] T014 [P] Viết `e2e/cms-account-unlock.spec.ts` (API giả lập): khóa, đăng nhập bị khóa, gửi, xử lý; kèm kịch bản 25
 - [X] T015 [P] Viết `e2e/cms-account-unlock-live.spec.ts` (dùng lại dữ liệu nền có sẵn) cho kịch bản 24, chạy với backend thật (SC-001)
-- [ ] T016 Chạy toàn bộ [quickstart.md](quickstart.md), so với mốc ở T001 (SC-002, SC-003, SC-004)
-- [ ] T017 Cập nhật `docs/task.md` và `docs/usecase-audit.md` (UC-01.1, UC-09.2)
+- [X] T016 Chạy toàn bộ [quickstart.md](quickstart.md), so với mốc ở T001 (SC-002, SC-003, SC-004)
+- [X] T017 Cập nhật `docs/task.md` và `docs/usecase-audit.md` (UC-01.1, UC-09.2)
 
 ## Dependencies
 

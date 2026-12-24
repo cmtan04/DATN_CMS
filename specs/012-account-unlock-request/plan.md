@@ -83,7 +83,7 @@ src/modules/auth/
 src/modules/admin/users/
 ├── api.ts                                       # đổi trạng thái
 ├── hooks/{useUserStatus,useAdminUsers}.ts
-├── components/LockUserModal/index.tsx           # kèm test
+├── components/LockUserModal/index.tsx           # test ở trang dùng nó
 └── pages/AdminUsersPage/index.tsx               # kèm test
 src/modules/admin/unlock-requests/
 ├── api.ts                                       # API tài khoản

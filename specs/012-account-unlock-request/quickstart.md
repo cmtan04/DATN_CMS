@@ -24,7 +24,7 @@ $env:LIVE_E2E = '1'; npx playwright test cms-account-unlock-live.spec cms-locati
 | 9 | Lời nhắn trống; ô nhập giới hạn 1000 | Lỗi tại ô nhập; không gửi |
 | 10 | `lock.unlockRequest` bị từ chối | Lý do từ chối, lời nhắn cũ, ô gửi |
 | 11 | "Kiểm tra lại": thành công; `lock` mới; `401` khác; `429`; mất mạng | Vào CMS; cập nhật; về ô đăng nhập giữ email, bỏ mật khẩu; tiêu điểm ở ô email; giữ nguyên kèm lỗi (hai ca cuối); khi đang kiểm tra mọi nút khác bị khóa |
-| 12 | "Dùng tài khoản khác" | Ô đăng nhập, mật khẩu trống, không còn lý do hay câu lỗi cũ, tiêu điểm ở ô email |
+| 12 | "Dùng tài khoản khác" | Ô đăng nhập, email và mật khẩu trống, không còn lý do hay câu lỗi cũ, tiêu điểm ở ô email |
 | 13 | Gửi bị `401` khi trình duyệt còn `refreshToken` cũ | Không gọi `/auth/refresh-token`; token cũ còn nguyên |
 | 14 | Gửi bị `409`; gửi không có trả lời | Câu của hệ thống; "Chưa rõ kết quả"; lời nhắn còn nguyên; khi đang gửi mọi nút khác bị khóa |
 | 15 | Bộ đệm truy vấn và mutation sau khi gửi thành công và thất bại | Không chứa mật khẩu |

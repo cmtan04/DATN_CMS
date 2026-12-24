@@ -1,4 +1,5 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { onlineManager } from "@tanstack/react-query";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { axiosClient } from "@shared/services";
 import { renderAdmin } from "../../../bookings/testUtils";
@@ -160,6 +161,19 @@ it("offers no action on a list that is being read again", async () => {
     expect(within(other).getByRole("button", { name: "Mở khóa" })).toBeDisabled(),
   );
   expect(within(other).getByRole("button", { name: "Từ chối" })).toBeDisabled();
+});
+
+it("does not unlock from a confirmation left open after someone else decided", async () => {
+  open();
+  fireEvent.click(within(await row(/Khách 1/)).getByRole("button", { name: "Mở khóa" }));
+  const dialog = await screen.findByRole("dialog");
+  rows = [rowOf(2)];
+  act(() => onlineManager.setOnline(false));
+  act(() => onlineManager.setOnline(true));
+  await waitFor(() => expect(screen.queryByRole("row", { name: /Khách 1/ })).toBeNull());
+  fireEvent.click(within(dialog).getByRole("button", { name: "Mở khóa" }));
+  expect(await screen.findByText(/Danh sách vừa thay đổi/)).toBeInTheDocument();
+  expect(patch).not.toHaveBeenCalled();
 });
 
 it("goes back a page when the last one is empty", async () => {

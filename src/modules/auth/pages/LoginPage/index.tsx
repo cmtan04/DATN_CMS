@@ -242,6 +242,7 @@ export function LoginPage() {
               onCheck={() => void handleSubmit(blocked.credentials)}
               onLeave={() => {
                 clearError();
+                form.resetFields();
                 setBlocked(undefined);
               }}
             />

@@ -353,6 +353,7 @@ describe("LoginPage: locked account", () => {
     fireEvent.click(button("Kiểm tra lại"));
     await screen.findByText("Thử lại sau");
     fireEvent.click(button("Dùng tài khoản khác"));
+    expect(emailBox()).toHaveValue("");
     expect(screen.getByPlaceholderText("Nhập mật khẩu")).toHaveValue("");
     expect(screen.queryByText(/Đăng nội dung sai|Thử lại sau/)).toBeNull();
     await waitFor(() => expect(emailBox()).toHaveFocus());

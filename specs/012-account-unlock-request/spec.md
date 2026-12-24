@@ -41,7 +41,7 @@ Chủ cơ sở (hoặc Quản trị viên) bị khóa đăng nhập đúng mật
 2. **Given** đang ở đó, **When** gửi lời nhắn, **Then** thấy yêu cầu đang chờ kèm lời nhắn và thời điểm gửi; không còn ô gửi; vẫn chưa đăng nhập.
 3. **Given** yêu cầu trước bị từ chối, **When** đăng nhập lại, **Then** thấy lý do từ chối, lời nhắn cũ và gửi lại được.
 4. **Given** đang xem trạng thái khóa, **When** bấm "Kiểm tra lại", **Then** trạng thái được đọc mới; nếu tài khoản đã được mở khóa thì vào thẳng CMS.
-5. **Given** đang xem trạng thái khóa, **When** chọn dùng tài khoản khác, **Then** trở lại ô đăng nhập trống mật khẩu, không còn thông tin của tài khoản trước.
+5. **Given** đang xem trạng thái khóa, **When** chọn dùng tài khoản khác, **Then** trở lại ô đăng nhập trống cả email lẫn mật khẩu, không còn thông tin của tài khoản trước.
 6. **Given** sai mật khẩu, hoặc tài khoản bị khóa nhưng chưa xác thực email, **When** đăng nhập, **Then** chỉ có câu báo lỗi như trước, không có lý do và không có ô gửi yêu cầu.
 7. **Given** lời nhắn trống hoặc chỉ có khoảng trắng, **When** gửi, **Then** báo lỗi tại ô nhập và không gửi gì.
 
