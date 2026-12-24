@@ -21,26 +21,38 @@ export interface AdminUnlockRequest extends UnlockRequest {
   };
 }
 
-export interface AdminUnlockRequests extends PaginatedResponse<AdminUnlockRequest> {
+export interface AccountUnlockRequest extends UnlockRequest {
+  user: {
+    id: number;
+    fullName: string | null;
+    email: string;
+    phoneNumber: string | null;
+    userRole: number;
+    status: number;
+    /** Of the present lock; null once the account is unlocked. */
+    lockReason: string | null;
+    lockedAt: string | null;
+  };
+}
+
+interface UnlockRequests<Row> extends PaginatedResponse<Row> {
   /** Whatever the filter. */
   pendingCount: number;
 }
 
 export const unlockRequestsKey = ["admin", "unlock-requests"] as const;
 
-export const unlockRequestsApi = {
+const apiAt = <Row>(path: string) => ({
   async list(params: { page: number; limit: number; status?: string; search?: string }) {
-    const { data } = await axiosClient.get<AdminUnlockRequests>(
-      "/admin/location-unlock-requests",
-      { params },
-    );
+    const { data } = await axiosClient.get<UnlockRequests<Row>>(path, { params });
     return data;
   },
   async reject(id: number, reason: string) {
-    const { data } = await axiosClient.patch<UnlockRequest>(
-      `/admin/location-unlock-requests/${id}/reject`,
-      { reason },
-    );
+    const { data } = await axiosClient.patch<UnlockRequest>(`${path}/${id}/reject`, { reason });
     return data;
   },
-};
+});
+export type UnlockRequestApi<Row> = ReturnType<typeof apiAt<Row>>;
+
+export const locationRequestsApi = apiAt<AdminUnlockRequest>("/admin/location-unlock-requests");
+export const accountRequestsApi = apiAt<AccountUnlockRequest>("/admin/account-unlock-requests");

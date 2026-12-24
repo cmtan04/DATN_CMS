@@ -1,4 +1,8 @@
 .unlock-requests-page {
+  &__count {
+    margin: 0 0 0 8px;
+  }
+
   &__text {
     white-space: pre-wrap;
     overflow-wrap: anywhere;

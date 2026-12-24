@@ -21,6 +21,7 @@ const NO_SHOW_DISPUTED = "NO_SHOW_DISPUTED";
 const NO_SHOW_DECIDED = "NO_SHOW_DECIDED";
 const LOCATION_UNLOCK_REQUESTED = "LOCATION_UNLOCK_REQUESTED";
 const LOCATION_UNLOCK_REJECTED = "LOCATION_UNLOCK_REJECTED";
+const ACCOUNT_UNLOCK_REQUESTED = "ACCOUNT_UNLOCK_REQUESTED";
 const REVIEW_CREATED = "REVIEW_CREATED";
 const REVIEW_REPORTED = "REVIEW_REPORTED";
 const ownerBookingTypes = new Set([
@@ -54,6 +55,7 @@ const typeLabels = new Map([
   [QUESTION_CREATED, "Câu hỏi mới"],
   [LOCATION_UNLOCK_REQUESTED, "Yêu cầu mở khóa"],
   [LOCATION_UNLOCK_REJECTED, "Từ chối mở khóa"],
+  [ACCOUNT_UNLOCK_REQUESTED, "Yêu cầu mở khóa tài khoản"],
 ]);
 
 /** Notifications for the CMS carry no link; only their text names the booking. */
@@ -86,6 +88,9 @@ export function NotificationBell({ userId, isAdmin, className, sidebar }: Notifi
     if (isAdmin && type === OWNER_APPLICATION_SUBMITTED) return "/admin/owners";
     if (!isAdmin && type === QUESTION_CREATED) return "/owner/questions";
     if (isAdmin && type === LOCATION_UNLOCK_REQUESTED) return "/admin/unlock-requests";
+    if (isAdmin && type === ACCOUNT_UNLOCK_REQUESTED) {
+      return "/admin/unlock-requests?tab=accounts";
+    }
     if (!isAdmin && type === LOCATION_UNLOCK_REJECTED) return "/owner/locations?status=locked";
     if (isAdmin && type === REFUND_REQUESTED) return "/admin/refunds";
     if (isAdmin && type === TRANSFER_ALERT) {

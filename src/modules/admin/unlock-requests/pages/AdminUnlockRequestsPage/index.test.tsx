@@ -38,10 +38,12 @@ const detail = {
 
 let rows: object[];
 let totalPages = 1;
+/** Without the calls that only count, for the tabs. */
 const listCalls = () =>
   get.mock.calls
     .filter(([url]) => url === "/admin/location-unlock-requests")
-    .map(([, config]) => config?.params);
+    .map(([, config]) => config?.params)
+    .filter(({ limit }) => limit !== 1);
 const open = (url = "/admin/unlock-requests") => renderAdmin(<AdminUnlockRequestsPage />, url);
 const row = (name: RegExp) => screen.findByRole("row", { name });
 const conflict = Object.assign(new Error(), {
@@ -71,7 +73,7 @@ it("shows the waiting requests first, with who asks and why it is locked", async
   const first = await row(/Nhà A/);
   for (const text of ["Ảnh sai", "Trần Chủ", "chu@example.test", "0900000009", "Lời nhắn 1"])
     expect(within(first).getByText(new RegExp(text))).toBeInTheDocument();
-  expect(screen.getByText(/12 đang chờ/)).toBeInTheDocument();
+  expect(await screen.findByText(/12 đang chờ/)).toBeInTheDocument();
   expect(listCalls()[0]).toEqual({ page: 1, limit: 10, status: "PENDING", search: undefined });
 });
 
@@ -206,8 +208,11 @@ it("goes back a page when the last one is empty", async () => {
 });
 
 it("offers to read again after an error", async () => {
-  get.mockRejectedValueOnce(new Error("mạng"));
+  const read = get.getMockImplementation()!;
+  get.mockRejectedValue(new Error("mạng"));
   open();
-  fireEvent.click(await screen.findByRole("button", { name: "Thử lại" }));
+  const retry = await screen.findByRole("button", { name: "Thử lại" });
+  get.mockImplementation(read);
+  fireEvent.click(retry);
   expect(await row(/Nhà A/)).toBeInTheDocument();
 });

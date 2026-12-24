@@ -242,6 +242,10 @@ interface CmsMockUnlockRequest extends UnlockRequest {
   locationId: number;
 }
 
+interface CmsMockAccountUnlockRequest extends UnlockRequest {
+  userId: number;
+}
+
 interface CmsMockReview {
   id: number;
   locationId: number;
@@ -270,6 +274,7 @@ interface CmsMockState {
   questions: CmsMockQuestion[];
   /** Missing in state saved before this existed. */
   unlockRequests?: CmsMockUnlockRequest[];
+  accountUnlockRequests?: CmsMockAccountUnlockRequest[];
   payouts: CmsMockPayout[];
   transfers: CmsMockTransfer[];
   /** Bank account of each owner. */
@@ -1195,9 +1200,10 @@ const makeError = (
   config: InternalAxiosRequestConfig,
   status: number,
   message: string,
+  extra: object = {},
 ) =>
   new AxiosError(message, "ERR_BAD_REQUEST", config, undefined, {
-    data: { message, statusCode: status },
+    data: { message, statusCode: status, ...extra },
     status,
     statusText: message,
     headers: {},
@@ -1602,8 +1608,57 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
   const state = readState();
 
   // --- AUTH ---
+  // --- UNLOCK REQUESTS OF ACCOUNTS ---
+  const accountRequests = (state.accountUnlockRequests ??= []); // Newest first.
+  const lockedUserOf = (email: unknown) =>
+    state.users.find(
+      (user) =>
+        user.status === "LOCKED" && user.email === String(email).trim().toLowerCase(),
+    );
+  if (method === "post" && path === "/auth/unlock-requests") {
+    const user = lockedUserOf(body.email);
+    if (!user) throw makeError(config, 409, "Tài khoản này không bị khóa");
+    const userId = Number(user.id);
+    if (accountRequests.some((item) => item.userId === userId && item.status === "PENDING")) {
+      throw makeError(config, 409, "Bạn đã gửi yêu cầu mở khóa. Vui lòng đợi Quản trị viên xử lý.");
+    }
+    const created: CmsMockAccountUnlockRequest = {
+      id: accountRequests.length + 1,
+      userId,
+      message: String(body.message),
+      status: "PENDING",
+      rejectReason: null,
+      createdAt: nowIso(),
+      decidedAt: null,
+    };
+    accountRequests.unshift(created);
+    addMockNotification(state, {
+      userId: ADMIN_USER.id,
+      type: "ACCOUNT_UNLOCK_REQUESTED",
+      title: "Yêu cầu mở khóa tài khoản",
+      message: `${user.email}: ${created.message}`,
+    });
+    writeState(state);
+    return makeResponse(config, created, 201);
+  }
   if (method === "post" && path === "/auth/sign-in") {
     const email = String(body.email || "").toLowerCase();
+    const locked = lockedUserOf(email);
+    if (locked) {
+      throw makeError(config, 401, "Tài khoản đã bị khóa", {
+        code: "AUTH_ACCOUNT_BLOCKED",
+        lock: {
+          reason: locked.lockReason ?? null,
+          lockedAt: locked.lockedAt ?? null,
+          // One accepted belongs to an earlier lock.
+          unlockRequest:
+            accountRequests.find(
+              ({ userId, createdAt }) =>
+                userId === locked.id && createdAt >= String(locked.lockedAt ?? ""),
+            ) ?? null,
+        },
+      });
+    }
     const user = email.includes("owner") ? OWNER_USER : ADMIN_USER;
     state.currentUser = user;
     writeState(state);
@@ -2288,6 +2343,64 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
   }
 
   // --- USERS ---
+  if (method === "get" && path === "/admin/account-unlock-requests") {
+    const rows = accountRequests.flatMap(({ userId, ...item }) => {
+      const user = state.users.find(({ id }) => id === userId);
+      if (!user) return [];
+      return {
+        ...item,
+        user: {
+          ...user,
+          status: user.status === "LOCKED" ? 2 : 0,
+          lockReason: user.lockReason ?? null,
+          lockedAt: user.lockedAt ?? null,
+        },
+      };
+    });
+    const shown = rows.filter(
+      ({ status, user }) =>
+        (!params.status || status === params.status) &&
+        matches(...Object.values(user).map(String)),
+    );
+    return makeResponse(config, {
+      ...paginate(params.status === "PENDING" ? shown.reverse() : shown),
+      pendingCount: rows.filter(({ status }) => status === "PENDING").length,
+    });
+  }
+  const accountRejectMatch = path.match(/^\/admin\/account-unlock-requests\/(\d+)\/reject$/);
+  if (method === "patch" && accountRejectMatch) {
+    const item = accountRequests.find(({ id }) => id === Number(accountRejectMatch[1]));
+    if (!item) throw makeError(config, 404, "Không tìm thấy yêu cầu mở khóa");
+    if (item.status !== "PENDING") throw makeError(config, 409, "Yêu cầu này đã được xử lý");
+    Object.assign(item, {
+      status: "REJECTED",
+      rejectReason: String(body.reason),
+      decidedAt: nowIso(),
+    });
+    writeState(state);
+    return makeResponse(config, item);
+  }
+  const userStatusMatch = path.match(/^\/admin\/users\/(\d+)\/status$/);
+  if (method === "patch" && userStatusMatch) {
+    const userId = Number(userStatusMatch[1]);
+    const isLocked = Number(body.status) === 2;
+    // The sample users page has a person who is missing here.
+    const user = state.users.find(({ id }) => id === userId);
+    if (user) {
+      Object.assign(user, {
+        status: isLocked ? "LOCKED" : "ACTIVE",
+        lockReason: isLocked ? String(body.reason) : null,
+        lockedAt: isLocked ? nowIso() : null,
+      });
+    }
+    for (const item of accountRequests) {
+      if (!isLocked && item.userId === userId && item.status === "PENDING") {
+        Object.assign(item, { status: "APPROVED", decidedAt: nowIso() });
+      }
+    }
+    writeState(state);
+    return makeResponse(config, { id: userId, status: isLocked ? 2 : 0 });
+  }
   if (method === "get" && path === "/admin/users") {
     return makeResponse(config, {
       data: state.users,
