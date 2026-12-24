@@ -287,6 +287,19 @@ describe("LoginPage: locked account", () => {
     expect(client.getMutationCache().getAll()).toEqual([]);
   });
 
+  it("does not offer again a message that was sent without an answer", async () => {
+    await signInLocked();
+    post().mockRejectedValueOnce(Object.assign(new Error("Network Error"), { isAxiosError: true }));
+    ask("Xin mở");
+    await screen.findByText(/Chưa rõ kết quả/);
+    for (const unlockRequest of [request, { ...request, status: "REJECTED", rejectReason: "Chưa đủ" }]) {
+      post().mockRejectedValueOnce(locked({ unlockRequest }));
+      fireEvent.click(button("Kiểm tra lại"));
+      await screen.findByText(unlockRequest.rejectReason ? /Chưa đủ/ : /Đang chờ quản trị viên/);
+    }
+    expect(box()).toHaveValue("");
+  });
+
   it("allows nothing else while sending or checking", async () => {
     await signInLocked();
     let refuse: (error: unknown) => void = () => undefined;

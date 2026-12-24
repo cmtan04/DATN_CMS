@@ -77,6 +77,7 @@ export function LockNotice({
           >
             <Form.Item
               name="message"
+              preserve={false}
               label="Lời nhắn cho quản trị viên"
               rules={[{ required: true, whitespace: true, message: "Vui lòng nhập lời nhắn." }]}
             >
