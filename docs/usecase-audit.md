@@ -51,6 +51,7 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 - **Status**: `[PASS]`
 - **UI Finalized**: Redesigned `LoginPage`, `ForgotPasswordPage`, `Header` topbar + `AccountSettingsModal`, light/dark theme.
 - **Verification (`2026-12-21`)**: `npm run lint` (`0`), `npm run build` (`0`), `npm test` (`14/14` suites, `42/42` tests), mocked Playwright `e2e/uc01-account.spec.ts` (`4/4` passed), live full-stack `e2e/uc01-live-fullstack.spec.ts` (`1/1` passed), Independent Spec Reviewer `APPROVED`.
+- **Update (`2026-12-24`, spec `012-account-unlock-request`)**: a locked account sees the reason at sign-in and can ask for unlocking. Verified by unit, mocked and live `e2e/cms-account-unlock*.spec.ts`.
 - **Gap Ref**: Resolved (`CMS-01`, `CMS-12`, `CMS-19`).
 
 ### `UC-01.6`: Đăng ký tài khoản
@@ -206,7 +207,7 @@ Disabling `VITE_USE_MOCK` turns off `cmsMockAdapter`, `MockModeBanner`, and mock
 
 ### `UC-09.2`: Khóa / mở khóa tài khoản người dùng
 - **Status**: `[PASS]`
-- **Details**: Calls `PATCH /admin/users/:id/status` with `{ status: 2 | 0, reason? }`, adds optional lock reason textarea, disables self-lock (`record.statusReadonly`) against current `user.id`, and surfaces BE errors.
+- **Details**: Calls `PATCH /admin/users/:id/status` with `{ status: 2 | 0, reason? }`, requires a lock reason (spec `012-account-unlock-request`), disables self-lock (`record.statusReadonly`) against current `user.id`, and surfaces BE errors.
 - **Verification (`2026-12-21`)**: mocked Playwright `e2e/uc09-admin-users-owners.spec.ts` (`1/1`, `3.7s`).
 
 ### `UC-09.3`: Xem danh sách hồ sơ đăng ký Chủ cơ sở

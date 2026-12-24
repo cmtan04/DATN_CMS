@@ -1,7 +1,7 @@
 # Session Handoff Task Checklist — `cms-datn`
 
 - **Updated**: `2026-12-24`
-- **Branch**: `011-revoke-owner-role` (off `develop`)
+- **Branch**: `012-account-unlock-request` (off `develop`)
 - **Mock Mode**: Disabled (`VITE_USE_MOCK=false`).
 - **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/cms-datn/docs/usecase-audit.md) (`32 PASS / 0 PARTIAL / 0 MISMATCH / 0 MISSING / 15 N/A`; 32 CMS-applicable — 100% Complete)
 - **Gap Doc**: [gap-analysis.md](file:///d:/DATN/CODE/cms-datn/docs/gap-analysis.md)
@@ -92,4 +92,9 @@
   - Known: closing the dialog does not put the keyboard focus back on the button; the dialog that locks a location does the same. The link to payouts is not filtered, that page has no search.
   - Verified: lint/build `0`, unit `361/361`, live `cms-revoke-owner-live` `1/1` on a temporary schema, mocked E2E `uc09` and smoke `5/5` after the last edit. Independent review: 0 blockers, 3 suggestions, 2 fixed (not reviewed again).
   - Whole mocked suite, before that last edit: `59` passed, `4` failed (`uc01` x2, `uc08`, `uc10`). `uc08` passed when run again. `uc01` and `uc10` fail with this machine's `.env` and pass `5/5` in a clean checkout of the same code. Port 5174 may be taken by `fe-datn`: set `PLAYWRIGHT_PORT`.
+- [x] **Unlock requests of locked accounts** (`2026-12-24`, spec [012-account-unlock-request](../specs/012-account-unlock-request/spec.md); needs `be-datn` spec 023 and its migration `1798934400000-account-unlock-request`) -> UC-01.1, UC-09.2 `[PASS]`
+  - Locking an account now needs a reason; the backend refuses without one. A locked person sees it at sign-in and asks for unlocking there; the password stays in memory only.
+  - `/admin/unlock-requests` has a tab for places and one for accounts (`?tab=accounts`), and the bell opens the second.
+  - Verified: lint/build `0`, unit `398/398`, whole mocked E2E `67` passed, live `cms-account-unlock-live` `1/1` and `cms-location-unlock-live` `1/1` on temporary schemas with mail stubbed. Independent review: 0 blockers, 3 suggestions, all fixed (not reviewed again); after those fixes the related mocked specs `21/21` and both live specs were run again.
+  - Not checked: a real email.
 - [ ] **NEXT ->** by hand: upload an image and a video to the real Cloudinary from the location form, then play the video on the web and mobile apps
