@@ -20,7 +20,7 @@ const refresh = [
 
 interface RevokeOwnerModalProps {
   owner: OwnerLocationRecord;
-  /** `isGone`: the API says this account is not an owner. */
+  /** `isGone`: this account is not an owner any more, or may not be. */
   onClose: (isGone: boolean) => void;
   onRevoked: () => void;
 }
@@ -65,7 +65,8 @@ export function RevokeOwnerModal({ owner, onClose, onRevoked }: RevokeOwnerModal
     },
   });
   const pending = revoke.isPending;
-  const close = () => onClose(isGone);
+  // Until the read after a failed attempt is back, the role may be gone already.
+  const close = () => onClose(isGone || (revoke.isError && preview.isFetching));
 
   const data = preview.isError ? undefined : preview.data;
   const bookingsLink = owner.fullName
