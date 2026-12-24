@@ -15,6 +15,7 @@ import dayjs from "dayjs";
 import { PageHeader, DataTable, DataToolbar } from "@shared/components";
 import type { LocationRecord, RecordStatus } from "@shared/types";
 import { statusColor, statusLabel } from "@shared/utils";
+import { LockUserModal } from "../../components/LockUserModal";
 import { useAdminUsers } from "../../hooks";
 import "./styles.scss";
 
@@ -41,6 +42,8 @@ export function AdminUsersPage() {
     [],
   );
 
+  const handleStatusUnknown = useCallback(() => setSelectedUser(null), []);
+
   const {
     toolbarConfig,
     columns,
@@ -54,10 +57,12 @@ export function AdminUsersPage() {
     handlePaginationChange,
     handleToggleLock,
     isUpdatingUser,
+    lockModal,
     usersQuery,
   } = useAdminUsers({
     onView: handleView,
     onStatusUpdated: handleStatusUpdated,
+    onStatusUnknown: handleStatusUnknown,
   });
 
   const isSelectedLocked = selectedUser?.status === "locked";
@@ -162,6 +167,7 @@ export function AdminUsersPage() {
           </Space>
         ) : null}
       </Drawer>
+      {lockModal && <LockUserModal {...lockModal} />}
     </div>
   );
 }

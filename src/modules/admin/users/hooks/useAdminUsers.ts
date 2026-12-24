@@ -1,8 +1,8 @@
-import { createElement, useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { TablePaginationConfig } from "antd/es/table";
-import { App, Input } from "antd";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { App } from "antd";
+import { useQuery } from "@tanstack/react-query";
 import type {
   LocationRecord,
   ListRecordsParams,
@@ -13,13 +13,9 @@ import type {
 import { axiosClient, cmsMockService } from "@shared/services";
 import { isMockModeEnabled } from "@shared/services/mock/mockConfig";
 import { useAuth } from "@modules/auth";
-import {
-  ADMIN_USER_ROLE,
-  CUSTOMER_USER_ROLE,
-  OWNER_USER_ROLE,
-} from "@modules/auth/utils/role";
-import { extractApiError } from "@shared/utils";
+import { USER_ROLE_LABEL } from "@modules/auth/utils/role";
 import { userToolbarConfig, getUserColumns } from "../config";
+import { useUserStatus } from "./useUserStatus";
 
 interface AdminUserApiItem {
   id: number;
@@ -34,22 +30,17 @@ interface AdminUserApiItem {
   } | null;
 }
 
-const ROLE_LABEL: Record<number, string> = {
-  [ADMIN_USER_ROLE]: "Quản trị viên",
-  [OWNER_USER_ROLE]: "Chủ cơ sở",
-  [CUSTOMER_USER_ROLE]: "Khách hàng",
-};
-
 interface UseAdminUsersOptions {
   onView?: (record: LocationRecord) => void;
   onStatusUpdated?: (id: string, status: RecordStatus) => void;
+  /** Failed, or perhaps not: a row read before is not to be trusted. */
+  onStatusUnknown?: () => void;
 }
 
 export const useAdminUsers = (options: UseAdminUsersOptions = {}) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { message, modal } = App.useApp();
   const { user } = useAuth();
-  const queryClient = useQueryClient();
   const toolbarConfig = userToolbarConfig;
 
   const rawPage = parseInt(searchParams.get("page") || "1", 10);
@@ -195,7 +186,7 @@ export const useAdminUsers = (options: UseAdminUsersOptions = {}) => {
         return {
           id: String(item.id),
           title: fullName || item.email,
-          subtitle: ROLE_LABEL[item.userRole] || "Người dùng",
+          subtitle: USER_ROLE_LABEL[item.userRole] || "Người dùng",
           owner: phone ? `${item.email} / ${phone}` : item.email,
           thumbnailUrl: item.profile?.avatarUrl ?? undefined,
           status: item.status === 2 ? "locked" : "active",
@@ -212,46 +203,10 @@ export const useAdminUsers = (options: UseAdminUsersOptions = {}) => {
     placeholderData: (prev) => prev,
   });
 
-  const { onView, onStatusUpdated } = options;
+  const { onView, onStatusUpdated, onStatusUnknown } = options;
 
-  const updateUserStatus = useMutation({
-    mutationFn: async ({
-      recordId,
-      nextStatus,
-      reason,
-    }: {
-      recordId: string;
-      nextStatus: RecordStatus;
-      reason?: string;
-    }) => {
-      if (isMockModeEnabled()) {
-        return cmsMockService.updateRecordStatus("users", recordId, nextStatus);
-      }
-      const trimmedReason = reason?.trim();
-      const response = await axiosClient.patch(
-        `/admin/users/${recordId}/status`,
-        {
-          status: nextStatus === "locked" ? 2 : 0,
-          ...(trimmedReason ? { reason: trimmedReason } : {}),
-        },
-      );
-      return response.data;
-    },
-    onSuccess: async (_, variables) => {
-      message.success(
-        variables.nextStatus === "locked"
-          ? "Đã khóa tài khoản người dùng."
-          : "Đã mở khóa tài khoản người dùng.",
-      );
-      onStatusUpdated?.(variables.recordId, variables.nextStatus);
-      await queryClient.invalidateQueries({ queryKey: ["admin-users"] });
-    },
-    onError: (error: unknown) => {
-      message.error(
-        extractApiError(error, "Không thể cập nhật trạng thái tài khoản."),
-      );
-    },
-  });
+  const { mutate, mutateAsync, isPending, variables } = useUserStatus();
+  const [locking, setLocking] = useState<LocationRecord>();
 
   const handleToggleLock = useCallback(
     (record: LocationRecord) => {
@@ -259,59 +214,57 @@ export const useAdminUsers = (options: UseAdminUsersOptions = {}) => {
         message.warning("Không thể tự khóa tài khoản của chính mình.");
         return;
       }
-
-      const isLocked = record.status === "locked";
-      const nextStatus: RecordStatus = isLocked ? "active" : "locked";
-      let reason = "";
-
-      modal.confirm({
-        title: isLocked
-          ? "Mở khóa tài khoản người dùng"
-          : "Khóa tài khoản người dùng",
-        content: isLocked
-          ? `Xác nhận mở khóa tài khoản của "${record.title}"?`
-          : createElement(
-              "div",
-              null,
-              createElement(
-                "p",
-                null,
-                `Bạn có chắc chắn muốn khóa tài khoản của "${record.title}"? Người dùng này sẽ không thể đăng nhập hoặc đặt phòng trên hệ thống.`,
-              ),
-              createElement(Input.TextArea, {
-                rows: 2,
-                placeholder: "Lý do khóa tài khoản (không bắt buộc)",
-                onChange: (e) => {
-                  reason = e.target.value;
-                },
-              }),
-            ),
-        okText: isLocked ? "Mở khóa" : "Khóa tài khoản",
+      if (record.status !== "locked") {
+        setLocking(record);
+        return;
+      }
+      const dialog = modal.confirm({
+        title: "Mở khóa tài khoản người dùng",
+        content: `Xác nhận mở khóa tài khoản của "${record.title}"? Yêu cầu mở khóa đang chờ, nếu có, sẽ được chấp nhận.`,
+        okText: "Mở khóa",
         cancelText: "Hủy",
         centered: true,
-        okButtonProps: isLocked ? undefined : { danger: true },
         onOk: () => {
-          return updateUserStatus.mutateAsync({
-            recordId: record.id,
-            nextStatus,
-            reason: isLocked ? undefined : reason,
-          });
+          // Closing it now would let the same action be sent again.
+          dialog.update({ cancelButtonProps: { disabled: true }, keyboard: false });
+          return mutateAsync({ id: record.id, isLocked: false }).then(
+            () => onStatusUpdated?.(record.id, "active"),
+            // The reason of a failure is shown in a message.
+            () => onStatusUnknown?.(),
+          );
         },
       });
     },
-    [message, modal, updateUserStatus, user],
+    [message, modal, mutateAsync, onStatusUnknown, onStatusUpdated, user],
   );
 
+  /** Undefined while no account is being locked. */
+  const lockModal = locking && {
+    name: locking.title,
+    isSending: isPending,
+    onLock: (reason: string) =>
+      mutate(
+        { id: locking.id, isLocked: true, reason },
+        {
+          onSuccess: () => {
+            setLocking(undefined);
+            onStatusUpdated?.(locking.id, "locked");
+          },
+          onError: () => onStatusUnknown?.(),
+        },
+      ),
+    onClose: () => setLocking(undefined),
+  };
+
   const columns = useMemo(() => {
-    const isUpdating = (id: string) =>
-      updateUserStatus.isPending && updateUserStatus.variables?.recordId === id;
+    const isUpdating = (id: string) => isPending && variables?.id === id;
 
     return getUserColumns({
       onView,
       onToggleLock: handleToggleLock,
       isUpdating,
     });
-  }, [handleToggleLock, onView, updateUserStatus]);
+  }, [handleToggleLock, isPending, onView, variables]);
 
   return {
     toolbarConfig,
@@ -327,7 +280,8 @@ export const useAdminUsers = (options: UseAdminUsersOptions = {}) => {
     handleSortChange,
     handlePaginationChange,
     handleToggleLock,
-    isUpdatingUser: updateUserStatus.isPending,
+    isUpdatingUser: isPending,
+    lockModal,
     usersQuery,
   };
 };
