@@ -1,5 +1,6 @@
 export const AUTH_ENDPOINT = {
   signIn: "/auth/sign-in",
+  unlockRequests: "/auth/unlock-requests",
   logout: "/auth/logout",
   refreshToken: "/auth/refresh-token",
   resetPassword: "/auth/reset-password",

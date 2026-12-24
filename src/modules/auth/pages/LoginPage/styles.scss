@@ -311,6 +311,11 @@
     margin-bottom: 0 !important;
   }
 
+  // Focused by the page itself, not by the keyboard.
+  &__blocked:focus {
+    outline: none;
+  }
+
   &__form {
     .ant-form-item {
       margin-bottom: 18px;

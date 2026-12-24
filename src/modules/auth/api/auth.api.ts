@@ -1,7 +1,9 @@
 import { axiosClient } from "@shared/services";
 import { getAccessToken } from "./auth.storage";
 import { AUTH_ENDPOINT } from "./auth.endpoints";
+import type { UnlockRequest } from "@shared/types";
 import type {
+  AskUnlockInput,
   AuthResponse,
   ChangePasswordRequest,
   LoginRequest,
@@ -45,6 +47,15 @@ export const authApi = {
       ...data,
       user: data.user ? normalizeUser(data.user) : undefined,
     };
+  },
+
+  /** For someone who cannot sign in: the password proves the account is theirs. */
+  async askUnlock(input: AskUnlockInput): Promise<UnlockRequest> {
+    const { data } = await axiosClient.post<UnlockRequest>(
+      AUTH_ENDPOINT.unlockRequests,
+      input,
+    );
+    return data;
   },
 
   async logout(refreshToken?: string | null): Promise<{ message: string }> {

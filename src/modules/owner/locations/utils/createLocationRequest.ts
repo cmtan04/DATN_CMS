@@ -16,9 +16,6 @@ import type {
 const MAX_LOCATION_FILES = 8;
 const MB = 1024 * 1024;
 
-/** Locations locked before reasons were saved have none. */
-export const NO_LOCK_REASON = "Không có lý do được lưu";
-
 export const getUploadFileList = (
   event: { fileList?: UploadFile[] } | UploadFile[],
 ) => (Array.isArray(event) ? event : event?.fileList);

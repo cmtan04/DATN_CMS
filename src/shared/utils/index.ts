@@ -10,4 +10,5 @@ export {
   isOutcomeUnknown,
   NotSentError,
 } from './apiError'
+export { NO_LOCK_REASON } from './lock'
 export { noShowStatus, type NoShowState } from './noShow'

@@ -62,6 +62,7 @@ const processQueue = (error: unknown, token: string | null = null) => {
 
 const isSkippedAuthEndpoint = (url: string): boolean =>
   url.includes("/auth/sign-in") ||
+  url.includes("/auth/unlock-requests") ||
   url.includes("/auth/refresh-token") ||
   url.includes("/auth/logout") ||
   url.includes("/auth/reset-password") ||
