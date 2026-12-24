@@ -5,6 +5,12 @@ export const ADMIN_USER_ROLE = 0;
 export const OWNER_USER_ROLE = 1;
 export const CUSTOMER_USER_ROLE = 2;
 
+export const USER_ROLE_LABEL: Record<number, string> = {
+  [ADMIN_USER_ROLE]: "Quản trị viên",
+  [OWNER_USER_ROLE]: "Chủ cơ sở",
+  [CUSTOMER_USER_ROLE]: "Khách hàng",
+};
+
 export type RoleRouteKey = "dashboard" | "reports" | "questions" | "unlock-requests" | CmsSection;
 
 export const roleRouteKeys: Record<UserRole, RoleRouteKey[]> = {

@@ -142,7 +142,7 @@ test("Admin UC-09 manages users (self-lock guard + lock reason) and owners (mand
   const customerRow = page.getByRole("row", { name: /Nguyen Van Khach/ });
   await customerRow.getByLabel("Khóa tài khoản").click();
   await page
-    .getByPlaceholder("Lý do khóa tài khoản (không bắt buộc)")
+    .getByLabel("Lý do")
     .fill("Vi pham chinh sach");
   await page
     .getByRole("dialog")
