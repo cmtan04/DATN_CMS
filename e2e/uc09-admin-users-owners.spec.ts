@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { admin, open, pageOf, press } from "./helpers/mock-api";
 
 test("Admin UC-09 manages users (self-lock guard + lock reason) and owners (mandatory rejectReason + application details)", async ({
   page,
@@ -173,4 +174,87 @@ test("Admin UC-09 manages users (self-lock guard + lock reason) and owners (mand
       status: "rejected",
       rejectReason: "Thieu giay phep kinh doanh",
     });
+});
+
+test("Admin removes the owner role once nothing is left to do", async ({ page }) => {
+  const none = { count: 0, amount: 0 };
+  let openBookings = 1;
+  let isOwner = true;
+  const sent: unknown[] = [];
+  await open(page, admin, "/admin/owners", {
+    "GET /admin/owners": () =>
+      pageOf(
+        isOwner
+          ? [
+              {
+                id: 10,
+                email: "chu@example.test",
+                userRole: 1,
+                ownerRequestStatus: 2,
+                updatedAt: "2026-12-03T00:00:00.000Z",
+                profile: { fullName: "Trần Chủ", phoneNumber: "0900000010" },
+              },
+            ]
+          : [],
+      ),
+    "GET /admin/owners/10/revocation": () => ({
+      canRevoke: openBookings === 0,
+      openBookings,
+      processingPayouts: none,
+      payablePayouts: none,
+      payoutsWithoutAccount: { count: 1, amount: 150_000 },
+      activeLocations: 2,
+    }),
+    "POST /admin/owners/10/revoke": (request) => {
+      sent.push(request.postDataJSON());
+      isOwner = false;
+      return { id: 10, userRole: 2, hiddenLocations: 2 };
+    },
+  });
+
+  await page.getByRole("row", { name: /Trần Chủ/ }).getByLabel("Gỡ vai trò").click();
+  const dialog = page.getByRole("dialog", { name: "Gỡ vai trò chủ phòng" });
+  await expect(dialog.getByText("1 đơn chưa kết thúc")).toBeVisible();
+  await expect(dialog.getByText(/Còn nợ 1 khoản, tổng 150\.000/)).toBeVisible();
+  await expect(dialog.getByLabel("Lý do")).toHaveCount(0);
+
+  openBookings = 0;
+  await press(page, "Kiểm tra lại");
+  await expect(dialog.getByText("2 địa điểm đang bật sẽ bị ẩn.")).toBeVisible();
+  await dialog.getByLabel("Lý do").fill("Cung cấp thông tin sai");
+  await dialog.getByRole("button", { name: "Gỡ vai trò" }).click();
+
+  await expect(page.getByText("Đã gỡ vai trò chủ phòng. Đã ẩn 2 địa điểm.")).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("row", { name: /Trần Chủ/ })).toHaveCount(0);
+  expect(sent).toEqual([{ reason: "Cung cấp thông tin sai" }]);
+});
+
+test("Admin goes from what blocks the removal to the owner's bookings", async ({ page }) => {
+  const none = { count: 0, amount: 0 };
+  await open(page, admin, "/admin/owners", {
+    "GET /admin/owners": () =>
+      pageOf([
+        {
+          id: 10,
+          email: "chu@example.test",
+          userRole: 1,
+          ownerRequestStatus: 2,
+          updatedAt: "2026-12-03T00:00:00.000Z",
+          profile: { fullName: "Trần Chủ", phoneNumber: "0900000010" },
+        },
+      ]),
+    "GET /admin/owners/10/revocation": () => ({
+      canRevoke: false,
+      openBookings: 1,
+      processingPayouts: none,
+      payablePayouts: none,
+      payoutsWithoutAccount: none,
+      activeLocations: 2,
+    }),
+  });
+  await page.getByRole("row", { name: /Trần Chủ/ }).getByLabel("Gỡ vai trò").click();
+  await page.getByRole("link", { name: "Xem đơn" }).click();
+  await expect(page).toHaveURL(/\/admin\/bookings\?search=/);
+  await expect(page.getByPlaceholder("Tìm mã đơn, khách, chủ cơ sở...")).toHaveValue("Trần Chủ");
 });

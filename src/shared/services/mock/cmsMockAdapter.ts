@@ -2184,7 +2184,8 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
 
   // --- OWNERS ---
   if (method === "get" && path === "/admin/owners") {
-    let filtered = [...state.owners];
+    // Someone who lost the role is off the list until they apply again.
+    let filtered = state.owners.filter((owner) => owner.ownerRequestStatus !== 0);
     const keyword = String(params.keyword || "").trim().toLowerCase();
     const status = String(params.status || "").trim().toLowerCase();
     if (keyword) {
@@ -2219,6 +2220,71 @@ export const cmsMockAdapter: AxiosAdapter = async (config) => {
     );
     writeState(state);
     return makeResponse(config, state.owners.find((owner) => owner.id === id) ?? {});
+  }
+
+  const revocationMatch = path.match(/^\/admin\/owners\/(\d+)\/(revocation|revoke)$/);
+  if (revocationMatch) {
+    const id = Number(revocationMatch[1]);
+    const owner = state.owners.find((item) => item.id === id);
+    if (!owner) throw makeError(config, 404, "Không tìm thấy người dùng");
+    if (owner.userRole !== 1 || owner.ownerRequestStatus !== 2) {
+      throw makeError(config, 400, "Tài khoản này không phải Chủ cơ sở");
+    }
+    const places = state.locations.filter(({ ownerId }) => ownerId === id);
+    const placeIds = places.map((place) => place.id);
+    const total = (rows: CmsMockPayout[]) => ({
+      count: rows.length,
+      amount: rows.reduce((sum, { amount }) => sum + amount, 0),
+    });
+    const payouts = state.payouts.filter(({ ownerId }) => ownerId === id);
+    const unpaid = payouts.filter(isWaiting);
+    const hasAccount = Boolean(state.bankAccounts[id]);
+    const openBookings = state.bookings.filter(
+      ({ locationId, status, noShowState }) =>
+        placeIds.includes(Number(locationId)) &&
+        (["PENDING", "CONFIRMED", "CHECKED_IN"].includes(String(status)) ||
+          (status === "NO_SHOW" && noShowState !== "CLOSED")),
+    ).length;
+    const processingPayouts = total(payouts.filter(({ status }) => status === "PROCESSING"));
+    const payablePayouts = total(hasAccount ? unpaid : []);
+    const preview = {
+      canRevoke: !openBookings && !processingPayouts.count && !payablePayouts.count,
+      openBookings,
+      processingPayouts,
+      payablePayouts,
+      payoutsWithoutAccount: total(hasAccount ? [] : unpaid),
+      activeLocations: places.filter(({ isActive }) => isActive).length,
+    };
+    if (method === "get" && revocationMatch[2] === "revocation") {
+      return makeResponse(config, preview);
+    }
+    if (method === "post" && revocationMatch[2] === "revoke") {
+      if (!preview.canRevoke) {
+        throw makeError(config, 409, "Chưa thể gỡ vai trò: còn đơn hoặc khoản chi trả chưa xong.");
+      }
+      Object.assign(owner, { userRole: 2, ownerRequestStatus: 0, updatedAt: nowIso() });
+      const user = state.users.find((item) => item.id === id);
+      if (user) user.userRole = 2;
+      for (const place of places) {
+        place.isActive = false;
+        if (!place.isLocked) place.status = "hidden";
+      }
+      for (const item of unlockRequests) {
+        if (placeIds.includes(item.locationId) && item.status === "PENDING") {
+          Object.assign(item, {
+            status: "REJECTED",
+            rejectReason: "Vai trò Chủ cơ sở đã bị gỡ.",
+            decidedAt: nowIso(),
+          });
+        }
+      }
+      writeState(state);
+      return makeResponse(config, {
+        id,
+        userRole: 2,
+        hiddenLocations: preview.activeLocations,
+      });
+    }
   }
 
   // --- USERS ---

@@ -2,6 +2,7 @@ import { createElement, useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { TablePaginationConfig } from "antd/es/table";
 import { App, Input } from "antd";
+import { useKeepPageInRange } from "@shared/hooks";
 import type { LocationRecord, RecordStatus, SortOrder } from "@shared/types";
 import type { AdminOwnerListQuery, AdminOwnerSortBy } from "../types";
 import { ownerToolbarConfig, getOwnerColumns } from "../config";
@@ -10,10 +11,12 @@ import {
   mapRecordStatusToUpdateOwnerStatus,
   useAdminOwnerList,
   useUpdateAdminOwnerStatus,
+  type OwnerLocationRecord,
 } from "./useAdminOwnerQueries";
 
 interface UseAdminOwnerManagementOptions {
   onViewProfile?: (record: LocationRecord) => void;
+  onRevoke?: (record: OwnerLocationRecord) => void;
 }
 
 export const useAdminOwnerManagement = (
@@ -125,6 +128,10 @@ export const useAdminOwnerManagement = (
   );
 
   const ownersQuery = useAdminOwnerList(queryParams);
+  useKeepPageInRange(
+    { page, update: updateQueryParams },
+    ownersQuery.isPlaceholderData ? undefined : ownersQuery.data?.meta.totalPages,
+  );
   const updateStatus = useUpdateAdminOwnerStatus();
 
   const handleStatusChange = useCallback(
@@ -195,7 +202,7 @@ export const useAdminOwnerManagement = (
     [message, modal, updateStatus],
   );
 
-  const { onViewProfile } = options;
+  const { onViewProfile, onRevoke } = options;
   const columns = useMemo(() => {
     const isUpdating = (id: string) =>
       updateStatus.isPending && updateStatus.variables?.userId === id;
@@ -203,9 +210,10 @@ export const useAdminOwnerManagement = (
     return getOwnerColumns({
       onViewProfile,
       onStatusChange: handleStatusChange,
+      onRevoke,
       isUpdating,
     });
-  }, [handleStatusChange, onViewProfile, updateStatus]);
+  }, [handleStatusChange, onViewProfile, onRevoke, updateStatus]);
 
   return {
     toolbarConfig,

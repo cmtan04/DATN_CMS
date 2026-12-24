@@ -16,6 +16,9 @@ import { adminOwnerQueryKeys } from "./queryKeys";
 
 export type OwnerLocationRecord = LocationRecord & {
   application?: AdminOwnerApplication | null;
+  fullName?: string;
+  /** An approved owner who still has the role. */
+  canRevoke: boolean;
 };
 
 const extractApiError = (error: unknown, fallback: string): string => {
@@ -75,6 +78,8 @@ export const mapOwnerToRecord = (owner: AdminOwner): OwnerLocationRecord => {
     status,
     date: owner.updatedAt,
     application: owner.application ?? null,
+    fullName: fullName || undefined,
+    canRevoke: Number(owner.userRole) === 1 && status === "active",
     availableStatuses:
       status === "pending"
         ? (["pending", "active", "rejected"] as RecordStatus[])

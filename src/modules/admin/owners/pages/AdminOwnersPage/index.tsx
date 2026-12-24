@@ -16,6 +16,7 @@ import {
   ClockCircleOutlined,
   CloseCircleOutlined,
   CloseOutlined,
+  UserDeleteOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { PageHeader, DataTable, DataToolbar } from "@shared/components";
@@ -24,6 +25,7 @@ import {
   useAdminOwnerManagement,
   type OwnerLocationRecord,
 } from "../../hooks";
+import { RevokeOwnerModal } from "../../components/RevokeOwnerModal";
 import "./styles.scss";
 
 const getInitials = (name: string): string => {
@@ -36,6 +38,7 @@ const getInitials = (name: string): string => {
 export function AdminOwnersPage() {
   const [selectedOwner, setSelectedOwner] =
     useState<OwnerLocationRecord | null>(null);
+  const [revoking, setRevoking] = useState<OwnerLocationRecord | null>(null);
 
   const handleViewProfile = useCallback((record: LocationRecord) => {
     setSelectedOwner(record as OwnerLocationRecord);
@@ -55,7 +58,10 @@ export function AdminOwnersPage() {
     handleStatusChange,
     isUpdatingOwner,
     ownersQuery,
-  } = useAdminOwnerManagement({ onViewProfile: handleViewProfile });
+  } = useAdminOwnerManagement({
+    onViewProfile: handleViewProfile,
+    onRevoke: setRevoking,
+  });
 
   const handleDrawerStatusAction = (
     owner: OwnerLocationRecord,
@@ -65,6 +71,7 @@ export function AdminOwnersPage() {
       setSelectedOwner({
         ...owner,
         status: nextStatus,
+        canRevoke: nextStatus === "active",
         application: owner.application
           ? {
               ...owner.application,
@@ -142,6 +149,15 @@ export function AdminOwnersPage() {
                 Từ chối
               </Button>
             </Space>
+          ) : selectedOwner?.canRevoke ? (
+            <Button
+              danger
+              size="small"
+              icon={<UserDeleteOutlined />}
+              onClick={() => setRevoking(selectedOwner)}
+            >
+              Gỡ vai trò
+            </Button>
           ) : null
         }
       >
@@ -229,6 +245,20 @@ export function AdminOwnersPage() {
           </Space>
         ) : null}
       </Drawer>
+
+      {revoking ? (
+        <RevokeOwnerModal
+          owner={revoking}
+          onClose={(isGone) => {
+            setRevoking(null);
+            if (isGone) setSelectedOwner(null);
+          }}
+          onRevoked={() => {
+            setRevoking(null);
+            setSelectedOwner(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

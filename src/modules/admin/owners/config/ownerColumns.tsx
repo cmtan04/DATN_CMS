@@ -5,13 +5,16 @@ import {
   ClockCircleOutlined,
   CloseCircleOutlined,
   EyeOutlined,
+  UserDeleteOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import type { LocationRecord, RecordStatus } from "@shared/types";
+import type { OwnerLocationRecord } from "../hooks/useAdminOwnerQueries";
 
 export interface OwnerActionHandlers {
   onViewProfile?: (record: LocationRecord) => void;
   onStatusChange?: (record: LocationRecord, status: RecordStatus) => void;
+  onRevoke?: (record: OwnerLocationRecord) => void;
   isUpdating?: (id: string) => boolean;
 }
 
@@ -156,6 +159,18 @@ export const getOwnerColumns = (
                 />
               </Tooltip>
             </>
+          ) : null}
+          {(record as OwnerLocationRecord).canRevoke ? (
+            <Tooltip title="Gỡ vai trò">
+              <Button
+                type="text"
+                danger
+                size="small"
+                icon={<UserDeleteOutlined />}
+                onClick={() => handlers.onRevoke?.(record as OwnerLocationRecord)}
+                aria-label="Gỡ vai trò"
+              />
+            </Tooltip>
           ) : null}
         </Space>
       );
