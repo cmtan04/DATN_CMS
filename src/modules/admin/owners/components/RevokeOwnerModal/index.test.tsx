@@ -72,6 +72,7 @@ it("shows what it does, needs a reason, and sends it once", async () => {
   expect(screen.getByText("Gửi cho người này.")).toBeInTheDocument();
   expect(screen.queryByText(/Còn nợ/)).toBeNull();
 
+  expect(screen.getByLabelText("Lý do")).toHaveAttribute("maxlength", "500");
   type("   ");
   fireEvent.click(confirm());
   expect(await screen.findByText("Vui lòng nhập lý do.")).toBeInTheDocument();
@@ -197,6 +198,10 @@ it("does not guess after a lost answer, and finds out it was done", async () => 
   expect(await screen.findByText(/^Chưa rõ kết quả/)).toBeInTheDocument();
   await waitFor(() => expect(preview).toHaveBeenCalledTimes(2));
   expect(confirm()).toBeDisabled();
+  // It may be done already, so an open profile cannot be trusted.
+  await waitFor(() => expect(button("Quay lại")).toBeEnabled());
+  fireEvent.click(button("Quay lại"));
+  expect(onClose).toHaveBeenLastCalledWith(true);
 
   read(refusal("Tài khoản này không phải Chủ cơ sở", 400));
   expect(await screen.findByText("Tài khoản này không phải Chủ cơ sở")).toBeInTheDocument();
