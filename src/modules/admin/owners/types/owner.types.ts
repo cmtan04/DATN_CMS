@@ -45,3 +45,29 @@ export interface AdminOwnersResponse {
   data: AdminOwner[];
   meta: PaginatedMeta;
 }
+
+export interface PayoutTotals {
+  count: number;
+  /** VND */
+  amount: number;
+}
+
+export interface OwnerRevocationPreview {
+  canRevoke: boolean;
+  /** Blocks: bookings that are not finished. */
+  openBookings: number;
+  /** Blocks: transfers that are running. */
+  processingPayouts: PayoutTotals;
+  /** Blocks: unpaid, the bank account is known. */
+  payablePayouts: PayoutTotals;
+  /** Does not block: owed, but there is no bank account to pay to. */
+  payoutsWithoutAccount: PayoutTotals;
+  /** Places that are on and will be hidden. */
+  activeLocations: number;
+}
+
+export interface RevokeOwnerResult {
+  id: number;
+  userRole: number;
+  hiddenLocations: number;
+}

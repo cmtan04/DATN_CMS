@@ -4,7 +4,7 @@
 npm run lint; npm test; npm run build; npx playwright test uc09-admin-users-owners.spec smoke.spec routes-ui-audit.spec
 ```
 
-Bộ live dùng `be-datn` `develop` đã build, MySQL local với schema tạm và tài khoản `e2e-*`, tự xóa khi xong. Đặt `BE_WORKTREE` và thông tin MySQL như các bộ live khác; không ghi giá trị vào tài liệu.
+Bộ live dùng `be-datn` `develop` đã build, MySQL local với schema tạm và tài khoản `e2e-*`, tự xóa khi xong. Đặt `VITE_API_BASE_URL` (địa chỉ `127.0.0.1` và cổng còn trống), `BE_WORKTREE` nếu không dùng `../be-datn`, và `PLAYWRIGHT_PORT` nếu cổng 5174 đang chạy app khác; không ghi giá trị vào tài liệu.
 
 ```powershell
 $env:LIVE_E2E = '1'; npx playwright test cms-revoke-owner-live.spec; Remove-Item Env:LIVE_E2E

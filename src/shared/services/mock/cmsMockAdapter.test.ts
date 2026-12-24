@@ -167,6 +167,36 @@ describe("cmsMockAdapter", () => {
     expect(updated.data.ownerRequestStatus).toBe(2);
   });
 
+  it("blocks removing the role of an owner with open bookings", async () => {
+    const { data } = await callMock("get", "/admin/owners/102/revocation");
+    expect(data).toMatchObject({ canRevoke: false, payoutsWithoutAccount: { count: 0 } });
+    expect(data.openBookings).toBeGreaterThan(0);
+    expect(data.payablePayouts.count).toBeGreaterThan(0);
+    await expect(
+      callMock("post", "/admin/owners/102/revoke", { reason: "Vi phạm" }),
+    ).rejects.toMatchObject({ response: { status: 409 } });
+  });
+
+  it("removes the owner role, hides the places and keeps the debt", async () => {
+    expect((await callMock("get", "/admin/owners/205/revocation")).data.canRevoke).toBe(true);
+    expect((await callMock("get", "/admin/owners/202/revocation")).data).toMatchObject({
+      canRevoke: true,
+      payoutsWithoutAccount: { count: 1, amount: 150_000 },
+      activeLocations: 1,
+    });
+    const { data } = await callMock("post", "/admin/owners/202/revoke", { reason: "Vi phạm" });
+    expect(data).toEqual({ id: 202, userRole: 2, hiddenLocations: 1 });
+
+    const owners = (await callMock("get", "/admin/owners")).data.data as { id: number }[];
+    expect(owners.map(({ id }) => id)).not.toContain(202);
+    const places = (await callMock("get", "/admin/locations", undefined, { limit: 50 })).data
+      .data as { id: number; isActive: boolean }[];
+    expect(places.find(({ id }) => id === 5)?.isActive).toBe(false);
+    await expect(callMock("get", "/admin/owners/202/revocation")).rejects.toMatchObject({
+      response: { status: 400 },
+    });
+  });
+
   it("filters location reviews and persists reply and visibility updates", async () => {
     const res = await callMock("get", "/location-reviews/location/1");
     expect(res.status).toBe(200);
